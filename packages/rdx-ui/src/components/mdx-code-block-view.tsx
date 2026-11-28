@@ -144,6 +144,7 @@ export function MdxCodeBlockView({
             size="icon-xs"
             aria-label={messages.wrapCode}
             title={messages.wrapCode}
+            active={wrap}
             aria-pressed={wrap}
             onClick={() => {
               setAnimateSize(false)

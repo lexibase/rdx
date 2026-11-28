@@ -3,14 +3,15 @@
 import { useMessages } from '../providers/locale-provider'
 
 import {
+  BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Languages,
   Menu,
-  SidebarClose,
-  SidebarOpen,
+  PanelRightClose,
+  PanelRightOpen,
   X,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
@@ -125,7 +126,7 @@ export function MobileNavigation({
         data-rdx-mobile-close
       >
         {docs ? (
-          <SidebarClose className="size-4" aria-hidden="true" />
+          <PanelRightClose className="size-4" aria-hidden="true" />
         ) : (
           <X className="size-4" aria-hidden="true" />
         )}
@@ -232,7 +233,7 @@ export function MobileNavigation({
             {docs &&
               drill(
                 'docs',
-                <SidebarOpen className="size-4" aria-hidden="true" />,
+                <BookOpen className="size-4" aria-hidden="true" />,
                 messages.documentationPages
               )}
             {currentVersion &&
@@ -375,8 +376,9 @@ export function MobileNavigation({
           <Menu className="size-4" aria-hidden="true" />
           <span className="sr-only">{messages.openMenu}</span>
         </span>
+        {/* The drawer opens from the right, so its icons point that way. */}
         <span className="hidden [body:has([data-rdx-sidebar])_&]:contents">
-          <SidebarOpen className="size-4" aria-hidden="true" />
+          <PanelRightOpen className="size-4" aria-hidden="true" />
           <span className="sr-only">{messages.openSidebar}</span>
         </span>
       </SheetTrigger>
