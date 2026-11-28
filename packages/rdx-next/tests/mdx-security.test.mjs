@@ -985,9 +985,14 @@ test('code blocks can start wrapped while keeping the wrap action', async () => 
     wrapped,
     /aria-label="Wrap lines"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Wrap lines"/
   )
+  // The pressed action looks active, not only announced as pressed.
+  const wrapButton = (html) =>
+    html.match(/<button\b[^>]*aria-label="Wrap lines"[^>]*>/)[0]
+  assert.match(wrapButton(wrapped), /\bbg-accent\b/)
   const plain = await render(getMdxComponents('en'))
   assert.doesNotMatch(plain, /data-wrap=/)
   assert.doesNotMatch(plain, /aria-pressed="true"/)
+  assert.doesNotMatch(wrapButton(plain), /(?:^|\s)bg-accent\b/)
 })
 
 test('MDX keeps Markdown, links, images, fenced code and registered JSX components usable', async () => {
