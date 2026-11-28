@@ -91,7 +91,7 @@ const en = {
   openInClaude: 'Open in Claude',
   openInChatGpt: 'Open in ChatGPT',
   openInAssistantPrompt:
-    'Read {page} from the {project} documentation. Every page is listed at {index}. Use them to answer my questions about {project}.',
+    'Read {page}, a page from {project}. Every page is listed at {index}. Use them to answer my questions about {project}.',
   pageCopied: 'Page Markdown copied to clipboard.',
   copyPageError:
     'Could not copy the page. Open View Markdown to copy it manually.',

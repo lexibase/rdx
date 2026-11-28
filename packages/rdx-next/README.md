@@ -111,7 +111,8 @@ export default defineConfig({
 })
 ```
 
-The starter provides `metadata.applicationName: 'My documentation'`. This name
+New projects start with `metadata.applicationName` set to the project name.
+This name
 is required and supplies browser titles (including the `%s | Name` page title
 template), social preview defaults, accessible logo labels, the footer and the
 built-in homepage fallback. `navbar.title` is independent and optional. Custom

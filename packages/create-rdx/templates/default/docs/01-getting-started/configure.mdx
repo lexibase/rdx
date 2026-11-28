@@ -5,9 +5,10 @@ description: Set your site identity and enable optional documentation features.
 order: 3
 ---
 
-Edit `rdx.config.ts` at the root of your project. Set
-`metadata.applicationName` for the site name and `metadata.metadataBase`
-to the public origin for the sitemap and absolute URLs in Markdown exports.
+Edit `rdx.config.ts` at the root of your project. `metadata.applicationName`
+is the site name and starts as the name you gave the project; change it to the
+name readers should see. Set `metadata.metadataBase` to the public origin for
+the sitemap and absolute URLs in Markdown exports.
 
 ```ts title="rdx.config.ts"
 import { defineConfig } from '@lexibase/rdx'

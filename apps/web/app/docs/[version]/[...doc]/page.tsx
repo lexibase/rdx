@@ -62,7 +62,8 @@ export default async function DocPage({
   const result = await compileDocument(
     version,
     slug,
-    getMdxComponents(config.lang),
+    // The RDX site wraps long code lines from the start; projects opt in per block.
+    getMdxComponents(config.lang, { wrapCode: true }),
     documentation
   )
   if (!result) return notFound()

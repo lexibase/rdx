@@ -182,6 +182,12 @@ async function main() {
             `since: ${new Date().getFullYear()},`
           )
           .replace("lang: 'en',", `lang: '${lang}',`)
+          // Validated names hold only letters, digits, dots, dashes and
+          // underscores, so they are safe inside the quoted string.
+          .replace(
+            "applicationName: 'My documentation',",
+            `applicationName: '${projectName}',`
+          )
       )
 
       const gitignoreTemplatePath = path.join(targetDir, 'gitignore.template')

@@ -52,8 +52,11 @@ export function MdxCodeBlock({
   'data-rdx-code-title': title,
   'data-rdx-code-line-numbers': numbered,
   'data-rdx-code-start-line': firstLine,
+  wrap,
   ...props
 }: ComponentProps<'pre'> & {
+  /** Wrap long lines when the page loads. */
+  wrap?: boolean
   'data-rdx-code-mode'?: 'folder' | 'diff' | 'mermaid'
   'data-rdx-code-title'?: string
   'data-rdx-code-line-numbers'?: string
@@ -77,6 +80,7 @@ export function MdxCodeBlock({
         lineNumbers={numbered === 'true'}
         startLine={firstLine === undefined ? undefined : Number(firstLine)}
         preProps={props}
+        defaultWrap={wrap}
       />
     )
   }
@@ -154,6 +158,7 @@ export function MdxCodeBlock({
       value={value}
       lineNumbers={lineNumbers}
       startLine={firstLine === undefined ? undefined : Number(firstLine)}
+      defaultWrap={wrap}
       preProps={{
         ...props,
         className: [props.className, language && `language-${language}`]

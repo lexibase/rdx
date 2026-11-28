@@ -1476,16 +1476,13 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           (await blocks.nth(1).boundingBox()).height <= 96,
           'A single-line code block should remain compact'
         )
+        // Wrapping starts off, and its action is available on every screen.
         assert.equal(
           await blocks
             .first()
-            .getByRole('button', {
-              name: 'Wrap lines',
-              exact: true,
-              includeHidden: true,
-            })
+            .getByRole('button', { name: 'Wrap lines', exact: true })
             .isVisible(),
-          false
+          true
         )
         await page.setViewportSize({ width: 390, height: 844 })
         const wrap = blocks
