@@ -42,6 +42,7 @@ export function MdxCodeBlockView({
   lineNumbers,
   startLine,
   preProps,
+  defaultWrap = false,
   children,
 }: {
   label: string
@@ -50,9 +51,11 @@ export function MdxCodeBlockView({
   lineNumbers?: boolean
   startLine?: number
   preProps: ComponentProps<'pre'>
+  /** Initial wrapping state; readers can still toggle it. */
+  defaultWrap?: boolean
   children: ReactNode
 }) {
-  const [wrap, setWrap] = useState(false)
+  const [wrap, setWrap] = useState(defaultWrap)
   const [expanded, setExpanded] = useState(false)
   const [previewHeight, setPreviewHeight] = useState<number | null>(null)
   const [fullHeight, setFullHeight] = useState(0)
@@ -139,7 +142,6 @@ export function MdxCodeBlockView({
           <Button
             variant="ghost"
             size="icon-xs"
-            className="md:hidden"
             aria-label={messages.wrapCode}
             title={messages.wrapCode}
             aria-pressed={wrap}

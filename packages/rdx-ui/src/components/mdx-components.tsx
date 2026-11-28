@@ -215,14 +215,20 @@ export const mdxComponents = {
 }
 
 /** Bind server-rendered MDX labels to the same locale as interactive components. */
-export function getMdxComponents(lang?: string) {
+export function getMdxComponents(
+  lang?: string,
+  options: {
+    /** Wrap long code lines when a page loads. Readers can still toggle it. */
+    wrapCode?: boolean
+  } = {}
+) {
   return {
     ...mdxComponents,
     KeyboardShortcut: (props: { children?: ReactNode }) => (
       <MdxKeyboardShortcut {...props} lang={lang} />
     ),
     pre: (props: ComponentProps<'pre'>) => (
-      <MdxCodeBlock {...props} lang={lang} />
+      <MdxCodeBlock {...props} lang={lang} wrap={options.wrapCode} />
     ),
     table: (props: ComponentProps<'table'>) => (
       <MdxTable {...props} lang={lang} />

@@ -1092,7 +1092,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
                 assert.equal(await link.getAttribute('target'), '_blank')
                 assert.equal(
                   url.searchParams.get('q'),
-                  `Read ${origin}/minha-tool/rdx-markdown/changelog/1.0.0.md from the Locale Docs documentation. Every page is listed at ${origin}/minha-tool/llms.txt. Use them to answer my questions about Locale Docs.`
+                  `Read ${origin}/minha-tool/rdx-markdown/changelog/1.0.0.md, a page from Locale Docs. Every page is listed at ${origin}/minha-tool/llms.txt. Use them to answer my questions about Locale Docs.`
                 )
               }
               await page.keyboard.press('Escape')

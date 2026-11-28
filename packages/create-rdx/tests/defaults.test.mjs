@@ -123,7 +123,8 @@ test('generated projects expose homepage and navbar defaults without activating 
   assert.match(config, /TOC:\s*false/)
   assert.match(config, /search:\s*false/)
   assert.match(config, /metadata:\s*\{/)
-  assert.match(config, /applicationName:\s*'My documentation'/)
+  // The site starts with the name chosen for the project, as typed.
+  assert.match(config, /applicationName:\s*'rdx-defaults'/)
   assert.doesNotMatch(config, /^  title:/m)
   assert.doesNotMatch(config, /^\s*metadataBase:\s*['"]/m)
   assert.doesNotMatch(config, /plugins\s*:/)

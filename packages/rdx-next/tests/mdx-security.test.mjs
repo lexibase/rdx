@@ -13,7 +13,7 @@ const jiti = createJiti(import.meta.url, {
   jsx: { runtime: 'automatic' },
 })
 const { compileDocumentation } = await jiti.import('../src/runtime/mdx.ts')
-const { mdxComponents } = await jiti.import(
+const { mdxComponents, getMdxComponents } = await jiti.import(
   '../../rdx-ui/src/components/mdx-components.tsx'
 )
 const { Callout } = await jiti.import('../../rdx-ui/src/components/callout.tsx')
@@ -962,6 +962,32 @@ test('code blocks preserve text and language while inline code has no copy butto
   )
   assert.match(html, / Code<\/div>/)
   assert.match(html, />inline<\/code>/)
+})
+
+test('code blocks can start wrapped while keeping the wrap action', async () => {
+  const source = [
+    '```ts',
+    'const value = 1',
+    '```',
+    '',
+    '```mermaid',
+    'graph TD',
+    '  A --> B',
+    '```',
+  ].join('\n')
+  const render = async (components) =>
+    renderToStaticMarkup(
+      (await compileDocumentation(source, components)).content
+    )
+  const wrapped = await render(getMdxComponents('en', { wrapCode: true }))
+  assert.match(wrapped, /<pre[^>]*data-wrap="true"/)
+  assert.match(
+    wrapped,
+    /aria-label="Wrap lines"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Wrap lines"/
+  )
+  const plain = await render(getMdxComponents('en'))
+  assert.doesNotMatch(plain, /data-wrap=/)
+  assert.doesNotMatch(plain, /aria-pressed="true"/)
 })
 
 test('MDX keeps Markdown, links, images, fenced code and registered JSX components usable', async () => {

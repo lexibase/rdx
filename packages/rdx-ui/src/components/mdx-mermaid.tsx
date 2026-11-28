@@ -43,19 +43,22 @@ export function MdxMermaid({
   lineNumbers,
   startLine,
   preProps,
+  defaultWrap = false,
 }: {
   value: string
   title?: string
   lineNumbers?: boolean
   startLine?: number
   preProps: ComponentProps<'pre'>
+  /** Initial wrapping state of the source view. */
+  defaultWrap?: boolean
 }) {
   const messages = useMessages()
   const { resolvedTheme } = useTheme()
   const block = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   const [sourceView, setSourceView] = useState(false)
-  const [wrap, setWrap] = useState(false)
+  const [wrap, setWrap] = useState(defaultWrap)
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{
     source: string
@@ -201,7 +204,6 @@ export function MdxMermaid({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="md:hidden"
               aria-label={messages.wrapCode}
               title={messages.wrapCode}
               aria-pressed={wrap}

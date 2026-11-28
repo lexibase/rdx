@@ -657,8 +657,8 @@ async function verifySite(
       const html = await (
         await request(base, '/docs/getting-started/intro')
       ).text()
-      assert.match(html, /<title>Introduction \| My documentation<\/title>/)
-      assert.match(docsRoot, /<title>Introduction \| My documentation<\/title>/)
+      assert.match(html, /<title>Introduction \| project<\/title>/)
+      assert.match(docsRoot, /<title>Introduction \| project<\/title>/)
       assert.match(
         html,
         /<meta name="description" content="Start building your documentation with RDX\."/
@@ -666,16 +666,10 @@ async function verifySite(
       const secondPage = await (
         await request(base, '/docs/getting-started/writing-pages')
       ).text()
-      assert.match(
-        secondPage,
-        /<title>Writing pages \| My documentation<\/title>/
-      )
-      assert.match(
-        html,
-        /<meta name="application-name" content="My documentation"/
-      )
-      assert.match(html, /aria-label="My documentation"/)
-      assert.match(html, /<strong>My documentation<\/strong>/)
+      assert.match(secondPage, /<title>Writing pages \| project<\/title>/)
+      assert.match(html, /<meta name="application-name" content="project"/)
+      assert.match(html, /aria-label="project"/)
+      assert.match(html, /<strong>project<\/strong>/)
       assert.ok(html.includes(translated(locale, 'Powered by')))
       assert.ok(html.includes(`lang="${locale}"`))
       const markdown = await (
@@ -859,7 +853,7 @@ async function verifySite(
         assert.ok(snapshot.includes(original))
         assert.match(
           snapshot,
-          /<title>Snapshot introduction \| My documentation<\/title>/
+          /<title>Snapshot introduction \| project<\/title>/
         )
         assert.match(
           snapshot,
