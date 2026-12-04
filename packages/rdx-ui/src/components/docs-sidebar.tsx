@@ -111,13 +111,13 @@ export function DocsSidebar({
       rect.top - box.top - (aside.clientHeight - rect.height) / 2
   }, [pathname])
   return (
-    // On wide screens the page spans the window and the tree floats centered
-    // in the space left of the content, mirroring the table of contents. Only
+    // On wide screens the page spans the window and the tree sits against the
+    // left edge of the centered text, mirroring the table of contents. Only
     // the tree itself scrolls; the empty space around it scrolls the page.
     <aside
       ref={asideRef}
       data-rdx-sidebar
-      className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:left-[calc((100%-720px)/4-8rem)] xl:z-10 xl:w-64"
+      className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:right-[calc(50%+var(--rdx-page-width)/2+1rem)] xl:z-10 xl:w-64"
     >
       <DocsSidebarNavigation categories={categories} pathname={pathname} />
     </aside>

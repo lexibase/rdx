@@ -91,7 +91,7 @@ export default async function DocPage({
           <main
             id="rdx-main"
             tabIndex={-1}
-            className="w-full flex flex-col gap-5 md:mx-auto md:max-w-[720px] flex-1 outline-none"
+            className="w-full flex flex-col gap-5 md:mx-auto md:max-w-(--rdx-page-width) flex-1 outline-none"
           >
             <header className="mb-6">
               <VersionBanner

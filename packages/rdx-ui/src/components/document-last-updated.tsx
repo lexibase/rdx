@@ -24,7 +24,7 @@ export function DocumentLastUpdated({
   }
 
   return (
-    <p className="mb-4 w-full text-sm text-muted-foreground md:mx-auto md:max-w-[720px]">
+    <p className="mb-4 w-full text-sm text-muted-foreground md:mx-auto md:max-w-(--rdx-page-width)">
       <time dateTime={date}>
         {formatMessage(getMessages(lang).lastUpdated, { date: formatted })}
       </time>

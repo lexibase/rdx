@@ -17,7 +17,7 @@ export function EditPageLink({
   return (
     <div
       data-rdx-edit-page
-      className={cn('w-full md:mx-auto md:max-w-[720px]', className)}
+      className={cn('w-full md:mx-auto md:max-w-(--rdx-page-width)', className)}
     >
       <Button
         variant="link"

@@ -50,7 +50,7 @@ export async function DocFooter({
           <DocumentLastUpdated date={lastUpdated} lang={config.lang} />
         </div>
       )}
-      <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-[720px]">
+      <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-(--rdx-page-width)">
         {prevLink ? (
           <Button
             variant="outline"

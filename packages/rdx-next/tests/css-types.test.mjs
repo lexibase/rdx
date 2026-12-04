@@ -52,7 +52,7 @@ test('installed runtime layout styles survive a consumer ignoring nested dist di
     '.px-7',
     '.gap-5',
     '.md\\:mx-auto',
-    '.md\\:max-w-\\[720px\\]',
+    '.md\\:max-w-\\(--rdx-page-width\\)',
     '.md\\:py-8',
     '.rdx-scroll-fade',
   ])
