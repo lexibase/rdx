@@ -26,6 +26,7 @@ import { verifyKeyboardShortcuts } from './helpers/keyboard-browser.mjs'
 import { verifySkipLink } from './helpers/skip-link-browser.mjs'
 import { verifySidebarReflow } from './helpers/sidebar-reflow-browser.mjs'
 import { verifyPageWidth } from './helpers/page-width-browser.mjs'
+import { verifyTableWrapping } from './helpers/table-wrap-browser.mjs'
 import { launchBrowser } from './helpers/browser.mjs'
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -295,6 +296,11 @@ test(
         ),
         'utf8'
       )) +
+        '\n\n| Setting | What it does |\n| --- | --- |\n| `atlas.diagnostics.enabledSeverities` | ' +
+        'Chooses which problems Atlas reports while you edit, from errors ' +
+        'that stop a build to hints about style, so the editor shows only ' +
+        'what your team wants to fix before reviewing a change. |\n' +
+        '| `atlas.format` | Formats files when you save them. |\n' +
         '\n\n| Wide column | Status |\n| --- | --- |\n| ' +
         'LongTableValue'.repeat(30) +
         ' | Ready |\n\n```text\n' +
@@ -996,12 +1002,14 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
             (element) => element.scrollWidth > element.clientWidth
           )
         )
+        // Cells wrap like prose; the table scrolls only when it still needs
+        // more room than the page, as with five columns on a phone.
         assert.ok(
           await wideTable
             .locator('tbody tr:first-child td')
             .evaluateAll((cells) =>
               cells.every(
-                (cell) => getComputedStyle(cell).whiteSpace === 'nowrap'
+                (cell) => getComputedStyle(cell).whiteSpace === 'normal'
               )
             )
         )
@@ -1905,6 +1913,7 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         await verifyKeyboardShortcuts(page, running.base)
         await verifySkipLink(page, running.base)
         await verifySidebarReflow(page, running.base)
+        await verifyTableWrapping(page, running.base, '/docs/init/components')
         await verifyPageWidth(page, running.base, [
           '/',
           '/docs/init/intro',
