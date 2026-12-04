@@ -17,4 +17,5 @@ Give documentation pages a calmer, symmetric layout.
 - With a table of contents on the page, **Edit this page** sits under the list
   instead of at the end of the page.
 - The sidebar opens scrolled to the current page.
-- Changelog entries use the same 720px width as documentation pages.
+- Changelog entries use the same 720px width and, on wide screens, the same
+  centered position as documentation pages.

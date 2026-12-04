@@ -136,7 +136,10 @@ export function ChangelogContent({
   }, [selected])
 
   return (
-    <div className="mx-auto grid max-w-[calc(720px+15.5rem)] gap-x-10 px-6 py-10 sm:py-14 md:grid-cols-[10rem_minmax(0,1fr)]">
+    // Medium screens place the version list in a column beside the entries.
+    // On wide screens the entries center on their own, like documentation
+    // pages, and the list hangs just outside their left edge.
+    <div className="relative mx-auto max-w-[calc(720px+15.5rem)] gap-x-10 px-6 py-10 sm:py-14 md:grid md:grid-cols-[10rem_minmax(0,1fr)] xl:block xl:max-w-[calc(720px+3rem)]">
       <div className="mb-8 flex flex-wrap items-center gap-2 md:col-start-2 md:row-start-1">
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">
@@ -187,7 +190,11 @@ export function ChangelogContent({
           </div>
         )}
       </div>
-      {versions.length > 0 && <ChangelogVersions versions={versions} />}
+      {versions.length > 0 && (
+        <div className="mb-8 md:col-start-1 md:row-span-2 md:row-start-1 md:mb-0 xl:absolute xl:inset-y-0 xl:right-[calc(100%+1rem)] xl:w-40 xl:py-14">
+          <ChangelogVersions versions={versions} />
+        </div>
+      )}
       <div className="min-w-0 md:col-start-2 md:row-start-2">
         {releases.length === 0 && (
           <p className="text-muted-foreground">{messages.changelogEmpty}</p>
@@ -333,7 +340,7 @@ function ChangelogVersions({ versions }: { versions: string[] }) {
     <nav
       ref={navigation}
       aria-label={messages.changelogVersions}
-      className="mb-8 self-start md:sticky md:top-6 md:col-start-1 md:row-span-2 md:row-start-1 md:mb-0 md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto"
+      className="md:sticky md:top-6 md:max-h-[calc(100dvh-7rem)] md:overflow-y-auto"
     >
       <p className="text-sm font-medium md:mb-3 md:flex md:h-14 md:items-end">
         {messages.changelogVersions}
