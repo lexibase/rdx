@@ -273,7 +273,7 @@ function PageToc({ contentId }: { contentId: string }) {
     // A zero-height sticky anchor follows the docs scroller without taking
     // space from the page, whatever the navbar height.
     <div data-rdx-toc className="sticky top-0 z-30 hidden h-0 xl:block">
-      <aside className="absolute right-8 top-8 flex max-h-[calc(100dvh-9rem)] w-60 flex-col gap-3">
+      <aside className="absolute right-[calc((100%-720px)/4-7.5rem)] top-8 flex max-h-[calc(100dvh-9rem)] w-60 flex-col gap-3">
         <p className="text-sm font-medium text-foreground">
           {messages.onThisPage}
         </p>

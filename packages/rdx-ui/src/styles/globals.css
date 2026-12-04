@@ -172,6 +172,18 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Scrolling areas fade at their top and bottom edges, so content does not
+   appear abruptly. The mask follows the area, not the scrolled content. */
+@utility rdx-scroll-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 1.5rem,
+    black calc(100% - 1.5rem),
+    transparent
+  );
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -99,9 +99,12 @@ export function DocsSidebar({
   const docs = useMemo(() => ({ categories, pathname }), [categories, pathname])
   useRegisterMobileNavigation('docs', docs)
   return (
+    // On wide screens the page spans the window and the tree floats centered
+    // in the space left of the content, mirroring the table of contents. Only
+    // the tree itself scrolls; the empty space around it scrolls the page.
     <aside
       data-rdx-sidebar
-      className="hidden md:block h-full w-40 lg:w-56 shrink-0 border-r border-border overflow-y-auto scrollbar-none p-4"
+      className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:left-[calc((100%-720px)/4-8rem)] xl:z-10 xl:w-64"
     >
       <DocsSidebarNavigation categories={categories} pathname={pathname} />
     </aside>

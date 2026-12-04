@@ -54,7 +54,7 @@ test('installed runtime layout styles survive a consumer ignoring nested dist di
     '.md\\:mx-auto',
     '.md\\:max-w-\\[720px\\]',
     '.md\\:py-8',
-    '.xl\\:pr-\\[19rem\\]',
+    '.rdx-scroll-fade',
   ])
     assert.ok(
       result.css.includes(selector),

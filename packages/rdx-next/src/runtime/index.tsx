@@ -301,7 +301,7 @@ export async function ChangelogPage({
       <main
         id="rdx-main"
         tabIndex={-1}
-        className="relative min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth"
+        className="rdx-scroll-fade relative min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth"
       >
         <ChangelogContent
           feedHref={withBasePath('/changelog/rss.xml', config.basePath)}
@@ -398,7 +398,7 @@ export function HomePage({
       <main
         id="rdx-main"
         tabIndex={-1}
-        className="relative flex-1 min-h-0 overflow-y-auto"
+        className="rdx-scroll-fade relative flex-1 min-h-0 overflow-y-auto"
       >
         {CustomHome ? (
           <CustomHome
@@ -641,16 +641,14 @@ export async function DocsPage({
         />
         <div
           data-rdx-docs-scroll
-          className="relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
+          className="rdx-scroll-fade relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
         >
           {project.config.TOC && <DocsToc key={hrefFor(currentSlug)} />}
           <DocsPageTransition
             previousHref={previous ? hrefFor(previous.slug) : undefined}
             nextHref={next ? hrefFor(next.slug) : undefined}
           >
-            <section
-              className={`w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8 ${project.config.TOC ? 'xl:pr-[19rem]' : ''}`}
-            >
+            <section className="w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8">
               <main
                 id="rdx-main"
                 lang={contentLanguage}

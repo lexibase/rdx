@@ -79,7 +79,7 @@ export function HomeHero({ children }: { children: ReactNode }) {
   return (
     <div
       data-rdx-home
-      className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
+      className="rdx-scroll-fade relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
     >
       <HomeHeroLayout
         aria-labelledby="home-title"

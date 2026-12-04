@@ -17,7 +17,7 @@ export default async function DocsLayout({
       <Sidebar categories={categories} />
       <div
         data-rdx-docs-scroll
-        className="relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
+        className="rdx-scroll-fade relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
       >
         {children}
       </div>

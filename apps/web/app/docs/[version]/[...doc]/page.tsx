@@ -81,9 +81,7 @@ export default async function DocPage({
         previousHref={pages[pageIndex - 1]?.href}
         nextHref={pages[pageIndex + 1]?.href}
       >
-        <section
-          className={`w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8 ${config.TOC ? 'xl:pr-[19rem]' : ''}`}
-        >
+        <section className="w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8">
           <main
             id="rdx-main"
             tabIndex={-1}
