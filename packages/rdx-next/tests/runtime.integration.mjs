@@ -700,9 +700,6 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         await failedSearch.getByRole('option').first().waitFor()
         await unavailable.close()
         await page.goto(`${running.base}/docs/init/short-end`)
-        await page
-          .getByRole('button', { name: 'On this page', exact: true })
-          .hover()
         const shortToc = page.getByRole('navigation', {
           name: 'On this page',
           exact: true,
@@ -731,18 +728,16 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           'Fragment navigation must never scroll hidden layout ancestors'
         )
         await page.goto(`${running.base}/docs/init/toc`)
-        const tocTrigger = page.getByRole('button', {
-          name: 'On this page',
-          exact: true,
-        })
-        await tocTrigger.waitFor()
-        assert.equal(await tocTrigger.locator('span').count(), 3)
-        await tocTrigger.hover()
+        // The TOC stays on the page: no trigger to hover or click.
         const tocNav = page.getByRole('navigation', {
           name: 'On this page',
           exact: true,
         })
         await tocNav.waitFor()
+        assert.equal(
+          await page.getByRole('button', { name: 'On this page' }).count(),
+          0
+        )
         assert.deepEqual(await tocNav.getByRole('link').allTextContents(), [
           'First section',
           'Nested section',
@@ -760,25 +755,18 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           await nested.evaluate(
             (element) => getComputedStyle(element).paddingLeft
           ),
-          '20px'
+          '24px'
         )
-        await tocNav.hover()
-        await page.waitForTimeout(250)
-        assert.equal(
-          await tocNav.isVisible(),
-          true,
-          'Moving from marks into the popup must keep it open'
+        const tocProgress = page.locator('[data-rdx-toc-progress]')
+        const progressHeight = () =>
+          tocProgress.evaluate((element) =>
+            Number(element.getAttribute('data-rdx-toc-progress'))
+          )
+        const nestedTop = await nested.evaluate((element) => element.offsetTop)
+        assert.ok(
+          (await progressHeight()) <= nestedTop,
+          'At the top, the progress line must not pass the first section'
         )
-        await page.keyboard.press('Escape')
-        await tocNav.waitFor({ state: 'hidden' })
-        await tocTrigger.focus()
-        await page.keyboard.press('Enter')
-        await tocNav.waitFor()
-        await page.keyboard.press('Escape')
-        await tocNav.waitFor({ state: 'hidden' })
-        await page.mouse.move(700, 100)
-        await tocTrigger.hover()
-        await tocNav.waitFor()
         // RDX enables smooth scrolling and must land on the section; whether
         // Chromium animates it varies by platform, so frames are not sampled.
         const tocScroller = page.locator('[data-rdx-docs-scroll]').first()
@@ -792,12 +780,6 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           .getByRole('link', { name: 'Last section', exact: true })
           .click()
         await page.waitForURL('**/docs/init/toc#last-section')
-        await page.waitForTimeout(250)
-        assert.equal(
-          await tocNav.isVisible(),
-          true,
-          'Following a TOC link must keep the hovered popup open'
-        )
         await page.waitForFunction(
           () =>
             Math.abs(
@@ -816,6 +798,18 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           await tocNav.locator('[aria-current="location"]').textContent(),
           'Last section'
         )
+        const lastTop = await tocNav
+          .getByRole('link', { name: 'Last section', exact: true })
+          .evaluate((element) => element.offsetTop)
+        await page.waitForFunction(
+          (top) =>
+            Number(
+              document
+                .querySelector('[data-rdx-toc-progress]')
+                .getAttribute('data-rdx-toc-progress')
+            ) >= top,
+          lastTop
+        )
         await page.emulateMedia({ reducedMotion: 'reduce' })
         assert.equal(
           await tocScroller.evaluate(
@@ -827,20 +821,16 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           .getByRole('link', { name: 'First section', exact: true })
           .click()
         await page.waitForURL('**/docs/init/toc#first-section')
-        await page.emulateMedia({ reducedMotion: 'no-preference' })
-        await page.waitForTimeout(250)
-        assert.equal(
-          await tocNav.isVisible(),
-          true,
-          'Multiple section jumps must keep the popup open'
+        await tocNav
+          .locator('a[href="#first-section"][aria-current="location"]')
+          .waitFor()
+        assert.ok(
+          (await progressHeight()) < lastTop,
+          'Scrolling back up must shorten the progress line'
         )
-        await page.mouse.move(700, 100)
-        await tocNav.waitFor({ state: 'hidden' })
-        await tocTrigger.hover()
-        await tocNav.waitFor()
-        await page.keyboard.press('Escape')
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
         await page.setViewportSize({ width: 390, height: 844 })
-        assert.equal(await tocTrigger.isVisible(), false)
+        assert.equal(await tocNav.isVisible(), false)
         await page.setViewportSize({ width: 1872, height: 955 })
         await page.goto(`${running.base}/docs/init/intro`)
         await page
@@ -862,7 +852,6 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         )
         await page.locator('#configuration').waitFor()
         assert.equal(await page.locator('#configuration-1').count(), 1)
-        await tocTrigger.hover()
         await tocNav.waitFor()
         assert.deepEqual(
           await tocNav
@@ -872,7 +861,6 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
             ),
           ['#configuration', '#configuration-1']
         )
-        await page.keyboard.press('Escape')
         await page.goto(`${running.base}/docs/init/quotes`)
         const quote = page.locator('blockquote').first()
         await quote.waitFor()

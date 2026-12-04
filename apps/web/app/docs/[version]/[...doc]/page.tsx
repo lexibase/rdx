@@ -82,7 +82,7 @@ export default async function DocPage({
         nextHref={pages[pageIndex + 1]?.href}
       >
         <section
-          className={`w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8 ${config.TOC ? 'xl:pr-20' : ''}`}
+          className={`w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8 ${config.TOC ? 'xl:pr-[19rem]' : ''}`}
         >
           <main
             id="rdx-main"
