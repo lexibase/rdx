@@ -146,6 +146,13 @@ export const mdxComponents = {
   pre: MdxCodeBlock,
   code: ({ className, ...props }: ComponentProps<'code'>) => (
     <code
+      // A single token, such as a setting name, is marked so table cells can
+      // keep it whole while longer expressions wrap between words.
+      data-rdx-token={
+        typeof props.children === 'string' && !/\s/.test(props.children)
+          ? ''
+          : undefined
+      }
       className={cn(
         'bg-secondary text-secondary-foreground rounded-sm px-1 py-0.5',
         className
@@ -170,7 +177,17 @@ export const mdxComponents = {
   th: ({ className, scope = 'col', ...props }: ComponentProps<'th'>) => (
     <TableHead scope={scope} className={className} {...props} />
   ),
-  td: TableCell,
+  // Documentation cells wrap like prose so a description column fits the page.
+  // A code token stays whole; a table wider than the page still scrolls.
+  td: ({ className, ...props }: ComponentProps<'td'>) => (
+    <TableCell
+      className={cn(
+        'whitespace-normal [&_code[data-rdx-token]]:whitespace-nowrap',
+        className
+      )}
+      {...props}
+    />
+  ),
   CodeBlock,
   CodeBlockActions,
   CodeBlockContent,
