@@ -659,7 +659,7 @@ export async function DocsPage({
                 id="rdx-main"
                 lang={contentLanguage}
                 tabIndex={-1}
-                className="w-full flex flex-col gap-5 md:mx-auto md:max-w-(--rdx-page-width) flex-1 outline-none"
+                className="w-full flex flex-col gap-5 md:mx-auto md:max-w-page flex-1 outline-none"
               >
                 {fallback && (
                   <Callout
@@ -773,7 +773,7 @@ export async function DocsPage({
                     />
                   </div>
                 )}
-                <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-(--rdx-page-width)">
+                <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-page">
                   {previous ? (
                     <Button
                       variant="outline"

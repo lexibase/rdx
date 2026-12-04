@@ -27,7 +27,7 @@ function DocumentLinkRow({
   return (
     <nav
       aria-label={label}
-      className={`flex w-full flex-wrap items-baseline gap-x-4 gap-y-2 text-sm ${prerequisites ? 'mt-4' : 'md:mx-auto md:max-w-(--rdx-page-width)'}`}
+      className={`flex w-full flex-wrap items-baseline gap-x-4 gap-y-2 text-sm ${prerequisites ? 'mt-4' : 'md:mx-auto md:max-w-page'}`}
     >
       <span className="font-medium text-muted-foreground">{label}</span>
       {links.map(({ href, label }, index) => (

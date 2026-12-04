@@ -159,7 +159,7 @@ export function Home({
                   {title}
                 </div>
                 <div className="flex min-h-72">
-                  <div className="w-36 shrink-0 border-r border-border p-3">
+                  <div className="w-36 shrink-0 p-3">
                     <p className="rounded-md bg-accent px-2 py-1.5 text-xs font-medium text-accent-foreground">
                       {previewTitle}
                     </p>

@@ -106,6 +106,33 @@ section can contain headings, images, buttons, or other React components.
 Pass `preview` to `<Home>` to replace the decorative hero preview. To compose
 every section yourself, use `<HomeSections>` as the outer wrapper.
 
+### Style your homepage
+
+Use Tailwind CSS classes in `components/home.tsx`, as in the example above. For
+styles that need plain CSS, such as an animation, define a class in
+[rdx.css](./appearance.mdx) and use it in your component:
+
+```css title="rdx.css"
+.hero-glow {
+  animation: hero-glow 4s ease-in-out infinite alternate;
+}
+
+@keyframes hero-glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+```
+
+```tsx title="components/home.tsx"
+<h2 id="quickstart" className="hero-glow text-3xl font-semibold">
+  Try it yourself
+</h2>
+```
+
 ## Activate your homepage
 
 Import the default export of `components/home.tsx` in `rdx.config.ts`. Set

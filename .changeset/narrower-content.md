@@ -19,3 +19,6 @@ Give documentation pages a calmer, symmetric layout.
 - The sidebar opens scrolled to the current page.
 - Changelog entries use the same 720px width and, on wide screens, the same
   centered position as documentation pages.
+- The documentation version button keeps one width across editions, so the
+  navbar no longer shifts when readers switch versions.
+- The default homepage preview drops its sidebar divider, matching the pages.

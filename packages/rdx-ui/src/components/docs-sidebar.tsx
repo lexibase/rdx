@@ -117,7 +117,7 @@ export function DocsSidebar({
     <aside
       ref={asideRef}
       data-rdx-sidebar
-      className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:right-[calc(50%+var(--rdx-page-width)/2+1rem)] xl:z-10 xl:w-64"
+      className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:right-[calc(50%+--theme(--container-page)/2+1rem)] xl:z-10 xl:w-64"
     >
       <DocsSidebarNavigation categories={categories} pathname={pathname} />
     </aside>

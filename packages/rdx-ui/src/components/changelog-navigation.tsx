@@ -139,7 +139,7 @@ export function ChangelogContent({
     // Medium screens place the version list in a column beside the entries.
     // On wide screens the entries center on their own, like documentation
     // pages, and the list hangs just outside their left edge.
-    <div className="relative mx-auto max-w-[calc(var(--rdx-page-width)+15.5rem)] gap-x-10 px-6 py-10 sm:py-14 md:grid md:grid-cols-[10rem_minmax(0,1fr)] xl:block xl:max-w-[calc(var(--rdx-page-width)+3rem)]">
+    <div className="relative mx-auto max-w-[calc(--theme(--container-page)+15.5rem)] gap-x-10 px-6 py-10 sm:py-14 md:grid md:grid-cols-[10rem_minmax(0,1fr)] xl:block xl:max-w-[calc(--theme(--container-page)+3rem)]">
       <div className="mb-8 flex flex-wrap items-center gap-2 md:col-start-2 md:row-start-1">
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">
