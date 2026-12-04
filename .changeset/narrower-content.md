@@ -11,5 +11,8 @@ Give documentation pages a calmer, symmetric layout.
 - On wide screens, the page sits in the middle of the window, with the sidebar
   centered in the space on its left and the table of contents in the space on
   its right. Scrolling over the empty space beside the sidebar scrolls the page.
-- The sidebar no longer has a dividing line. The sidebar and the page fade in
-  and out at their top and bottom edges while scrolling.
+- The sidebar no longer has a dividing line or separators between categories.
+  The sidebar and the page fade in and out at their top and bottom edges while
+  scrolling.
+- With a table of contents on the page, **Edit this page** sits under the list
+  instead of at the end of the page.

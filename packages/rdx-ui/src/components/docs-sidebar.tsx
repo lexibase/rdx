@@ -9,7 +9,6 @@ import { useRegisterMobileNavigation } from '../lib/mobile-navigation'
 
 import { Button } from './button'
 import { HighlightDot } from './highlight-dot'
-import { Separator } from './separator'
 
 export type SidebarCategory = {
   title: string
@@ -38,7 +37,7 @@ export function DocsSidebarNavigation({
       {categories.map((category, index) => (
         <div
           key={`${index}:${category.title}`}
-          className="flex min-w-0 flex-col gap-0.5 mb-3 first:mt-4"
+          className="flex min-w-0 flex-col gap-0.5 mb-6 first:mt-4"
         >
           <p className="text-xs text-ring font-semibold uppercase mb-1 [overflow-wrap:anywhere]">
             {category.title}
@@ -78,7 +77,6 @@ export function DocsSidebarNavigation({
               )}
             </Button>
           ))}
-          {index < categories.length - 1 && <Separator className="my-4" />}
         </div>
       ))}
     </nav>

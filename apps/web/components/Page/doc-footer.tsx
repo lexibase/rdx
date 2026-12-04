@@ -40,7 +40,13 @@ export async function DocFooter({
       <RelatedDocuments links={relatedLinks} lang={config.lang} />
       {(editHref || lastUpdated) && (
         <div className="flex flex-col gap-2 not-first:mt-4">
-          {editHref && <EditPageLink href={editHref} lang={config.lang} />}
+          {editHref && (
+            <EditPageLink
+              href={editHref}
+              lang={config.lang}
+              className="xl:[body:has([data-rdx-toc])_&]:hidden"
+            />
+          )}
           <DocumentLastUpdated date={lastUpdated} lang={config.lang} />
         </div>
       )}

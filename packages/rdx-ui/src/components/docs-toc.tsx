@@ -6,6 +6,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
 import { cn } from '@lexibase/rdx-ui/lib/utils'
+import { EditPageLink } from './edit-page-link'
+import { Separator } from './separator'
 
 type Heading = { id: string; title: string; depth: number }
 type HeadingNode = Heading & { children: HeadingNode[] }
@@ -100,12 +102,36 @@ function HeadingLinks({
 }
 
 /** Read the rendered MDX, sharing exactly the IDs used by document links. */
-export function DocsToc({ contentId = 'rdx-main' }: { contentId?: string }) {
+export function DocsToc({
+  contentId = 'rdx-main',
+  editHref,
+  lang,
+}: {
+  contentId?: string
+  /** Shown under the list; the page footer hides its own copy meanwhile. */
+  editHref?: string
+  lang?: string
+}) {
   const pathname = usePathname()
-  return <PageToc key={pathname} contentId={contentId} />
+  return (
+    <PageToc
+      key={pathname}
+      contentId={contentId}
+      editHref={editHref}
+      lang={lang}
+    />
+  )
 }
 
-function PageToc({ contentId }: { contentId: string }) {
+function PageToc({
+  contentId,
+  editHref,
+  lang,
+}: {
+  contentId: string
+  editHref?: string
+  lang?: string
+}) {
   const messages = useMessages()
   const [headings, setHeadings] = useState<Heading[]>([])
   const [activeId, setActiveId] = useState('')
@@ -323,6 +349,16 @@ function PageToc({ contentId }: { contentId: string }) {
             />
           </div>
         </nav>
+        {editHref && (
+          <>
+            <Separator className="shrink-0" />
+            <EditPageLink
+              href={editHref}
+              lang={lang}
+              className="shrink-0 md:mx-0 md:max-w-none"
+            />
+          </>
+        )}
       </aside>
     </div>
   )

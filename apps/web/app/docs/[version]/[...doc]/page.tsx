@@ -76,7 +76,13 @@ export default async function DocPage({
 
   return (
     <>
-      {config.TOC && <DocsToc key={`${version}/${doc.join('/')}`} />}
+      {config.TOC && (
+        <DocsToc
+          key={`${version}/${doc.join('/')}`}
+          editHref={documentation.editPageHref(version, document.sourcePath)}
+          lang={config.lang}
+        />
+      )}
       <DocsPageTransition
         previousHref={pages[pageIndex - 1]?.href}
         nextHref={pages[pageIndex + 1]?.href}

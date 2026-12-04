@@ -643,7 +643,13 @@ export async function DocsPage({
           data-rdx-docs-scroll
           className="rdx-scroll-fade relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
         >
-          {project.config.TOC && <DocsToc key={hrefFor(currentSlug)} />}
+          {project.config.TOC && (
+            <DocsToc
+              key={hrefFor(currentSlug)}
+              editHref={editHref}
+              lang={project.config.lang}
+            />
+          )}
           <DocsPageTransition
             previousHref={previous ? hrefFor(previous.slug) : undefined}
             nextHref={next ? hrefFor(next.slug) : undefined}
@@ -758,6 +764,7 @@ export async function DocsPage({
                       <EditPageLink
                         href={editHref}
                         lang={project.config.lang}
+                        className="xl:[body:has([data-rdx-toc])_&]:hidden"
                       />
                     )}
                     <DocumentLastUpdated

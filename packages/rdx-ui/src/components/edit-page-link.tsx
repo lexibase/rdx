@@ -1,12 +1,24 @@
 import { Pencil } from 'lucide-react'
 
 import { getMessages } from '../lib/i18n'
+import { cn } from '../lib/utils'
 import { Button } from './button'
 
-export function EditPageLink({ href, lang }: { href: string; lang?: string }) {
+export function EditPageLink({
+  href,
+  lang,
+  className,
+}: {
+  href: string
+  lang?: string
+  className?: string
+}) {
   const messages = getMessages(lang)
   return (
-    <div className="w-full md:mx-auto md:max-w-[720px]">
+    <div
+      data-rdx-edit-page
+      className={cn('w-full md:mx-auto md:max-w-[720px]', className)}
+    >
       <Button
         variant="link"
         size="link"
