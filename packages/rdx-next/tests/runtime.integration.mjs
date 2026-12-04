@@ -841,6 +841,29 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
           0,
           'One heading does not need a TOC'
         )
+        // Opening a page low in a long tree must show its sidebar link.
+        await page.setViewportSize({ width: 1440, height: 320 })
+        const lastDocument = await page
+          .locator('[data-rdx-sidebar] a')
+          .last()
+          .getAttribute('href')
+        await page.goto(`${running.base}${lastDocument}`)
+        await page.locator('[data-rdx-sidebar] [aria-current="page"]').waitFor()
+        assert.deepEqual(
+          await page.locator('[data-rdx-sidebar]').evaluate((sidebar) => {
+            const link = sidebar
+              .querySelector('[aria-current="page"]')
+              .getBoundingClientRect()
+            const box = sidebar.getBoundingClientRect()
+            return {
+              overflows: sidebar.scrollHeight > sidebar.clientHeight,
+              visible: link.top >= box.top && link.bottom <= box.bottom,
+            }
+          }),
+          { overflows: true, visible: true },
+          'The sidebar must scroll to the current page'
+        )
+        await page.setViewportSize({ width: 1872, height: 955 })
         await page.goto(`${running.base}/docs/1.0.0/init/links`)
         const crossCategoryLink = page.getByRole('link', {
           name: 'Cross category',

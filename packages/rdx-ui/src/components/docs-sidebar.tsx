@@ -2,7 +2,7 @@
 
 import { useMessages } from '../providers/locale-provider'
 
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { RdxPageHighlight } from '@lexibase/rdx-types'
 
 import { useRegisterMobileNavigation } from '../lib/mobile-navigation'
@@ -96,11 +96,26 @@ export function DocsSidebar({
 }) {
   const docs = useMemo(() => ({ categories, pathname }), [categories, pathname])
   useRegisterMobileNavigation('docs', docs)
+  const asideRef = useRef<HTMLElement | null>(null)
+  // A page opened directly, from search or from a link may sit far down the
+  // tree: bring its link into view, centered, without animating. Links
+  // already visible, such as one just clicked, leave the scroll alone.
+  useLayoutEffect(() => {
+    const aside = asideRef.current
+    const link = aside?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!aside || !link) return
+    const box = aside.getBoundingClientRect()
+    const rect = link.getBoundingClientRect()
+    if (rect.top >= box.top && rect.bottom <= box.bottom) return
+    aside.scrollTop +=
+      rect.top - box.top - (aside.clientHeight - rect.height) / 2
+  }, [pathname])
   return (
     // On wide screens the page spans the window and the tree floats centered
     // in the space left of the content, mirroring the table of contents. Only
     // the tree itself scrolls; the empty space around it scrolls the page.
     <aside
+      ref={asideRef}
       data-rdx-sidebar
       className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:left-[calc((100%-720px)/4-8rem)] xl:z-10 xl:w-64"
     >
