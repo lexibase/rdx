@@ -129,6 +129,30 @@ jobs:
       - name: Publish verified archives in dependency order
         run: node scripts/publish-release.mjs publish "$RELEASE_VERSION" "$RUNNER_TEMP/rdx-archives"
 
+  github-release:
+    needs: publish
+    if: inputs.publish && github.repository == 'lexibase/rdx' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      # Full history: the tag goes on the commit that prepared the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Tag the release and publish its GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/tag-release.mjs "$RELEASE_VERSION"
+
   deploy-changelog:
     needs: [pack, publish]
     if: inputs.publish && needs.pack.outputs.has_changelog_note == 'true'
