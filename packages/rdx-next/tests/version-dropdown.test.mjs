@@ -84,9 +84,24 @@ test('version trigger shows the short label while the name stays complete', () =
     label: 'Version 6.6.6',
     shortLabel: '6.6.6',
   }
-  const tree = composition({ options: [edition], currentId: 'version' })
+  const tree = composition({
+    options: [option('live'), edition],
+    currentId: 'version',
+  })
   const trigger = Children.toArray(tree.props.children)[0]
-  assert.equal(Children.toArray(trigger.props.children)[0], '6.6.6')
+  // Every label shares one cell so the trigger keeps the widest one's width;
+  // only the current label shows and reaches assistive technology.
+  const labels = Children.toArray(
+    Children.toArray(trigger.props.children)[0].props.children
+  ).map((label) => ({
+    text: label.props.children,
+    hidden: label.props.className.includes('invisible'),
+    ariaHidden: label.props['aria-hidden'] === true,
+  }))
+  assert.deepEqual(labels, [
+    { text: 'live', hidden: true, ariaHidden: true },
+    { text: '6.6.6', hidden: false, ariaHidden: false },
+  ])
   assert.equal(
     trigger.props.render.props['aria-label'],
     'Documentation version: Version 6.6.6'

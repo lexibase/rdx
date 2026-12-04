@@ -52,14 +52,20 @@ test('installed runtime layout styles survive a consumer ignoring nested dist di
     '.px-7',
     '.gap-5',
     '.md\\:mx-auto',
-    '.md\\:max-w-\\[860px\\]',
+    '.md\\:max-w-page',
     '.md\\:py-8',
-    '.xl\\:pr-20',
+    '.rdx-scroll-fade',
   ])
     assert.ok(
       result.css.includes(selector),
       `Missing runtime layout rule: ${selector}`
     )
+  // The page width is built in: projects customize highlights, not layout.
+  assert.match(result.css, /\.md\\:max-w-page\s*\{\s*max-width:\s*720px/)
+  assert.doesNotMatch(
+    result.css,
+    /--(?:container-page|rdx-page-width)\s*:|var\(--(?:container-page|rdx-page-width)\b/
+  )
 })
 
 test('shared PostCSS config exposes a Node-loadable plugin through the published UI export', async () => {

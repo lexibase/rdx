@@ -76,18 +76,22 @@ export default async function DocPage({
 
   return (
     <>
-      {config.TOC && <DocsToc key={`${version}/${doc.join('/')}`} />}
+      {config.TOC && (
+        <DocsToc
+          key={`${version}/${doc.join('/')}`}
+          editHref={documentation.editPageHref(version, document.sourcePath)}
+          lang={config.lang}
+        />
+      )}
       <DocsPageTransition
         previousHref={pages[pageIndex - 1]?.href}
         nextHref={pages[pageIndex + 1]?.href}
       >
-        <section
-          className={`w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8 ${config.TOC ? 'xl:pr-20' : ''}`}
-        >
+        <section className="w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8">
           <main
             id="rdx-main"
             tabIndex={-1}
-            className="w-full flex flex-col gap-5 md:mx-auto md:max-w-[860px] flex-1 outline-none"
+            className="w-full flex flex-col gap-5 md:mx-auto md:max-w-page flex-1 outline-none"
           >
             <header className="mb-6">
               <VersionBanner

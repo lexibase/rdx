@@ -115,7 +115,20 @@ export function VersionDropdown({
           />
         }
       >
-        {current.shortLabel ?? current.label}
+        {/* Every label shares one grid cell and only the current one shows,
+            so the trigger keeps the widest label's width and the navbar does
+            not shift when readers switch editions. */}
+        <span className="grid">
+          {options.map((option) => (
+            <span
+              key={option.id}
+              aria-hidden={option.id === current.id ? undefined : true}
+              className={`col-start-1 row-start-1 text-left ${option.id === current.id ? '' : 'invisible'}`}
+            >
+              {option.shortLabel ?? option.label}
+            </span>
+          ))}
+        </span>
         <DropdownMenuShortcut
           className={`ml-0 ${versionIconColor(current.kind)}`}
         >

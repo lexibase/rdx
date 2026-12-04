@@ -79,7 +79,7 @@ export function HomeHero({ children }: { children: ReactNode }) {
   return (
     <div
       data-rdx-home
-      className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
+      className="rdx-scroll-fade relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
     >
       <HomeHeroLayout
         aria-labelledby="home-title"
@@ -180,7 +180,7 @@ export function HomeHero({ children }: { children: ReactNode }) {
               <div className="flex min-h-[430px]">
                 <aside
                   aria-label="Preview navigation"
-                  className="rdx-home-preview-sidebar hidden w-36 shrink-0 border-r border-border p-3 sm:block"
+                  className="rdx-home-preview-sidebar hidden w-36 shrink-0 p-3 sm:block"
                 >
                   <p className="mb-3 mt-2 text-[10px] uppercase text-muted-foreground">
                     Getting started
@@ -261,6 +261,7 @@ export function HomeHero({ children }: { children: ReactNode }) {
                     Your content stays in docs/. RDX handles the rest.
                   </Callout>
                 </article>
+                <PreviewContents />
               </div>
             </HomePreviewFrame>
             <p
@@ -298,5 +299,92 @@ export function HomeHero({ children }: { children: ReactNode }) {
       />
       {children}
     </div>
+  )
+}
+
+// A static picture of the table of contents: the sections of the preview
+// article, with the reading line stepping in beside a nested heading.
+const previewContents = [
+  { title: 'Start writing', level: 0 },
+  { title: 'Install', level: 0 },
+  { title: 'Package managers', level: 1 },
+  { title: 'Keep it simple', level: 0 },
+]
+const PREVIEW_ROW = 20
+const PREVIEW_INDENT = 10
+
+function previewContentsPath() {
+  const x = (level: number) => 1 + level * PREVIEW_INDENT
+  let path = `M${x(previewContents[0]!.level)} 0`
+  previewContents.forEach((item, index) => {
+    const bottom = (index + 1) * PREVIEW_ROW
+    const next = previewContents[index + 1]
+    if (!next || next.level === item.level) {
+      path += ` L${x(item.level)} ${bottom}`
+      return
+    }
+    path +=
+      ` L${x(item.level)} ${bottom - 5}` +
+      ` C${x(item.level)} ${bottom} ${x(next.level)} ${bottom} ${x(next.level)} ${bottom + 5}`
+  })
+  return path
+}
+
+function PreviewContents() {
+  const path = previewContentsPath()
+  const height = previewContents.length * PREVIEW_ROW
+  return (
+    <aside
+      aria-label="Preview contents"
+      className="hidden w-36 shrink-0 py-7 pr-4 xl:block"
+    >
+      <p className="mb-2 text-[11px] font-medium">On this page</p>
+      <div className="relative">
+        <svg
+          aria-hidden="true"
+          width={PREVIEW_INDENT + 2}
+          height={height}
+          className="absolute left-0 top-0 overflow-visible"
+        >
+          <defs>
+            <clipPath id="preview-contents-read">
+              {/* The reader is halfway through Install. */}
+              <rect
+                x={-2}
+                y={0}
+                width={PREVIEW_INDENT + 6}
+                height={PREVIEW_ROW * 1.5}
+              />
+            </clipPath>
+          </defs>
+          <path
+            d={path}
+            fill="none"
+            strokeWidth={2}
+            strokeLinecap="round"
+            className="stroke-border"
+          />
+          <path
+            d={path}
+            fill="none"
+            strokeWidth={2}
+            strokeLinecap="round"
+            clipPath="url(#preview-contents-read)"
+            className="stroke-rdx-selected"
+          />
+        </svg>
+        <ol className="text-[11px] leading-5 text-muted-foreground">
+          {previewContents.map((item, index) => (
+            <li
+              key={item.title}
+              style={{ paddingLeft: 10 + item.level * PREVIEW_INDENT }}
+              className={`truncate ${index === 1 ? 'font-medium text-rdx-selected' : ''}`}
+            >
+              {item.title}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </aside>
   )
 }

@@ -2,14 +2,13 @@
 
 import { useMessages } from '../providers/locale-provider'
 
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { RdxPageHighlight } from '@lexibase/rdx-types'
 
 import { useRegisterMobileNavigation } from '../lib/mobile-navigation'
 
 import { Button } from './button'
 import { HighlightDot } from './highlight-dot'
-import { Separator } from './separator'
 
 export type SidebarCategory = {
   title: string
@@ -38,7 +37,7 @@ export function DocsSidebarNavigation({
       {categories.map((category, index) => (
         <div
           key={`${index}:${category.title}`}
-          className="flex min-w-0 flex-col gap-0.5 mb-3 first:mt-4"
+          className="flex min-w-0 flex-col gap-0.5 mb-6 first:mt-4"
         >
           <p className="text-xs text-ring font-semibold uppercase mb-1 [overflow-wrap:anywhere]">
             {category.title}
@@ -78,7 +77,6 @@ export function DocsSidebarNavigation({
               )}
             </Button>
           ))}
-          {index < categories.length - 1 && <Separator className="my-4" />}
         </div>
       ))}
     </nav>
@@ -98,10 +96,28 @@ export function DocsSidebar({
 }) {
   const docs = useMemo(() => ({ categories, pathname }), [categories, pathname])
   useRegisterMobileNavigation('docs', docs)
+  const asideRef = useRef<HTMLElement | null>(null)
+  // A page opened directly, from search or from a link may sit far down the
+  // tree: bring its link into view, centered, without animating. Links
+  // already visible, such as one just clicked, leave the scroll alone.
+  useLayoutEffect(() => {
+    const aside = asideRef.current
+    const link = aside?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!aside || !link) return
+    const box = aside.getBoundingClientRect()
+    const rect = link.getBoundingClientRect()
+    if (rect.top >= box.top && rect.bottom <= box.bottom) return
+    aside.scrollTop +=
+      rect.top - box.top - (aside.clientHeight - rect.height) / 2
+  }, [pathname])
   return (
+    // On wide screens the page spans the window and the tree sits against the
+    // left edge of the centered text, mirroring the table of contents. Only
+    // the tree itself scrolls; the empty space around it scrolls the page.
     <aside
+      ref={asideRef}
       data-rdx-sidebar
-      className="hidden md:block h-full w-40 lg:w-56 shrink-0 border-r border-border overflow-y-auto scrollbar-none p-4"
+      className="rdx-scroll-fade hidden md:block h-full w-40 lg:w-56 shrink-0 overflow-y-auto scrollbar-none p-4 xl:absolute xl:inset-y-0 xl:right-[calc(50%+--theme(--container-page)/2+1rem)] xl:z-10 xl:w-64"
     >
       <DocsSidebarNavigation categories={categories} pathname={pathname} />
     </aside>

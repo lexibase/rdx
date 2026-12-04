@@ -2,20 +2,47 @@
 
 import { useMessages } from '../providers/locale-provider'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
 import { cn } from '@lexibase/rdx-ui/lib/utils'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-  type PopoverActions,
-} from './popover'
+import { EditPageLink } from './edit-page-link'
+import { Separator } from './separator'
 
 type Heading = { id: string; title: string; depth: number }
 type HeadingNode = Heading & { children: HeadingNode[] }
+
+// Each heading level indents its link and the progress line by one step.
+const INDENT = 12
+const LINE_WIDTH = 2
+const CURVE = 6
+
+/** The line's x position for a link nested `level` steps deep. */
+const lineX = (level: number) => LINE_WIDTH / 2 + level * INDENT
+
+/**
+ * Draw one line down the list that runs beside each link at its own indent,
+ * curving in beside nested headings and back out after them.
+ */
+function trackPath(links: HTMLElement[]) {
+  let path = ''
+  links.forEach((link, index) => {
+    const x = lineX(Number(link.dataset.level))
+    const top = link.offsetTop
+    const bottom = top + link.offsetHeight
+    const next = links[index + 1]
+    const nextX = next ? lineX(Number(next.dataset.level)) : x
+    if (!index) path += `M${x} ${top}`
+    if (nextX === x) {
+      path += ` L${x} ${bottom}`
+      return
+    }
+    path +=
+      ` L${x} ${bottom - CURVE}` +
+      ` C${x} ${bottom} ${nextX} ${bottom} ${nextX} ${bottom + CURVE}`
+  })
+  return path
+}
 
 function headingTree(headings: Heading[]) {
   const roots: HeadingNode[] = []
@@ -44,17 +71,19 @@ function HeadingLinks({
   activeId: string
 }) {
   return (
-    <ol className="space-y-0.5">
+    <ol>
       {nodes.map((heading) => (
         <li key={heading.id}>
           <a
             href={`#${encodeURIComponent(heading.id)}`}
             aria-current={heading.id === activeId ? 'location' : undefined}
-            style={{ paddingLeft: 8 + (heading.depth - baseDepth) * 12 }}
+            data-level={heading.depth - baseDepth}
+            style={{
+              paddingLeft: INDENT + (heading.depth - baseDepth) * INDENT,
+            }}
             className={cn(
-              'block rounded-md py-1.5 pr-2 text-xs leading-5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              heading.id === activeId &&
-                'bg-accent/60 font-medium text-rdx-selected'
+              'block rounded-sm py-1 pr-2 text-sm leading-5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              heading.id === activeId && 'font-medium text-rdx-selected'
             )}
           >
             {heading.title}
@@ -73,16 +102,47 @@ function HeadingLinks({
 }
 
 /** Read the rendered MDX, sharing exactly the IDs used by document links. */
-export function DocsToc({ contentId = 'rdx-main' }: { contentId?: string }) {
+export function DocsToc({
+  contentId = 'rdx-main',
+  editHref,
+  lang,
+}: {
+  contentId?: string
+  /** Shown under the list; the page footer hides its own copy meanwhile. */
+  editHref?: string
+  lang?: string
+}) {
   const pathname = usePathname()
-  return <PageToc key={pathname} contentId={contentId} />
+  return (
+    <PageToc
+      key={pathname}
+      contentId={contentId}
+      editHref={editHref}
+      lang={lang}
+    />
+  )
 }
 
-function PageToc({ contentId }: { contentId: string }) {
+function PageToc({
+  contentId,
+  editHref,
+  lang,
+}: {
+  contentId: string
+  editHref?: string
+  lang?: string
+}) {
   const messages = useMessages()
   const [headings, setHeadings] = useState<Heading[]>([])
   const [activeId, setActiveId] = useState('')
-  const actions = useRef<PopoverActions | null>(null)
+  // How far the reader is through the active section, from 0 to 1.
+  const [sectionProgress, setSectionProgress] = useState(0)
+  const navRef = useRef<HTMLElement | null>(null)
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const fillRef = useRef<SVGRectElement | null>(null)
+  // React IDs may hold characters that url(#...) references cannot.
+  const clipId = `rdx-toc-${useId().replace(/[^\w-]/g, '')}`
+  const [track, setTrack] = useState({ path: '', width: 0, height: 0 })
 
   useEffect(() => {
     const content = document.getElementById(contentId)
@@ -107,28 +167,41 @@ function PageToc({ contentId }: { contentId: string }) {
     function updateActive() {
       frame = 0
       const top = (scrollRoot?.getBoundingClientRect().top ?? 0) + 96
-      let current = elements[0]?.id ?? ''
-      for (const heading of elements) {
-        if (heading.getBoundingClientRect().top > top) break
-        current = heading.id
+      let index = 0
+      for (let i = 0; i < elements.length; i++) {
+        if (elements[i]!.getBoundingClientRect().top > top) break
+        index = i
       }
+      const remaining =
+        scrollElement.scrollHeight -
+        scrollElement.clientHeight -
+        scrollElement.scrollTop
       // A short final section cannot reach the top: there is no content left
       // to scroll. Reaching the document's bottom must still activate it.
-      if (
-        elements.length &&
+      const atBottom =
+        elements.length > 0 &&
         scrollElement.scrollHeight > scrollElement.clientHeight + 2 &&
-        scrollElement.scrollTop + scrollElement.clientHeight >=
-          scrollElement.scrollHeight - 2
-      )
-        current = elements[elements.length - 1]!.id
-      setActiveId(current)
+        remaining <= 2
+      if (atBottom) index = elements.length - 1
+      let progress = 1
+      const heading = elements[index]
+      if (heading && !atBottom) {
+        const read = top - heading.getBoundingClientRect().top
+        const next = elements[index + 1]
+        // The last section ends where the document stops scrolling.
+        const length = next
+          ? next.getBoundingClientRect().top -
+            heading.getBoundingClientRect().top
+          : read + Math.max(remaining, 0)
+        progress = length > 0 ? Math.min(Math.max(read / length, 0), 1) : 0
+      }
+      setActiveId(heading?.id ?? '')
+      setSectionProgress(Math.round(progress * 100) / 100)
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(updateActive)
     }
     function collect() {
-      if (!window.matchMedia('(min-width: 1280px)').matches)
-        actions.current?.close()
       elements = Array.from(
         content!.querySelectorAll<HTMLHeadingElement>(
           'h2[id], h3[id], h4[id], h5[id], h6[id]'
@@ -180,59 +253,113 @@ function PageToc({ contentId }: { contentId: string }) {
     }
   }, [contentId])
 
+  // Measure the rendered links so the line follows their indents.
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const links = Array.from(
+      list.querySelectorAll<HTMLElement>('a[data-level]')
+    )
+    const deepest = Math.max(
+      0,
+      ...links.map((link) => Number(link.dataset.level))
+    )
+    setTrack({
+      path: trackPath(links),
+      width: lineX(deepest) + LINE_WIDTH,
+      height: list.offsetHeight,
+    })
+  }, [headings])
+
+  // The line fills down to the reading position: through the active link,
+  // as far as the reader has gone in its section.
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const fill = fillRef.current
+    const link = list?.querySelector<HTMLElement>('a[aria-current]')
+    if (!list || !fill) return
+    const filled = link
+      ? link.offsetTop + sectionProgress * link.offsetHeight
+      : 0
+    fill.setAttribute('height', String(filled))
+    fill.setAttribute('data-rdx-toc-progress', String(Math.round(filled)))
+    // Long lists scroll on their own; keep the active link in view.
+    const nav = navRef.current
+    if (!nav || !link || nav.scrollHeight <= nav.clientHeight) return
+    const linkTop = link.offsetTop
+    const linkBottom = linkTop + link.offsetHeight
+    if (linkTop < nav.scrollTop) nav.scrollTop = linkTop
+    else if (linkBottom > nav.scrollTop + nav.clientHeight)
+      nav.scrollTop = linkBottom - nav.clientHeight
+  }, [activeId, sectionProgress, track])
+
   if (headings.length < 2) return null
   const baseDepth = Math.min(...headings.map((heading) => heading.depth))
   return (
-    <aside
-      data-rdx-toc
-      className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 xl:block"
-    >
-      <Popover actionsRef={actions}>
-        <PopoverTrigger
-          openOnHover
-          delay={120}
+    // A zero-height sticky anchor follows the docs scroller without taking
+    // space from the page, whatever the navbar height.
+    <div data-rdx-toc className="sticky top-0 z-30 hidden h-0 xl:block">
+      <aside className="absolute left-[calc(50%+--theme(--container-page)/2+2.5rem)] top-8 flex max-h-[calc(100dvh-9rem)] w-56 flex-col gap-3">
+        <p className="text-sm font-medium text-foreground">
+          {messages.onThisPage}
+        </p>
+        <nav
+          ref={navRef}
           aria-label={messages.onThisPage}
-          className="flex max-h-[40vh] w-12 flex-col items-end gap-2 overflow-hidden rounded-md p-3 text-muted-foreground/40 outline-none transition-colors hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-0 overflow-y-auto scrollbar-none"
         >
-          {headings.map((heading) => (
-            <span
-              key={heading.id}
+          <div ref={listRef} className="relative">
+            <svg
               aria-hidden="true"
-              className={cn(
-                'h-0.5 shrink-0 rounded-full bg-current transition-colors',
-                heading.depth === baseDepth ? 'w-5' : 'w-3',
-                heading.id === activeId && 'text-rdx-selected'
-              )}
-            />
-          ))}
-        </PopoverTrigger>
-        <PopoverContent
-          side="left"
-          sideOffset={0}
-          onMouseLeave={(event) => {
-            // Base UI keeps click-opened popovers pinned; the TOC instead
-            // stays open only while the pointer is over its popup or marks.
-            if (
-              event.relatedTarget instanceof Element &&
-              event.relatedTarget.closest('[data-rdx-toc]')
-            )
-              return
-            actions.current?.close()
-          }}
-          className="hidden max-h-[min(60vh,var(--available-height))] w-64 overflow-y-auto xl:flex"
-        >
-          <PopoverTitle className="px-2 pt-1 text-xs text-muted-foreground">
-            {messages.onThisPage}
-          </PopoverTitle>
-          <nav aria-label={messages.onThisPage}>
+              width={track.width}
+              height={track.height}
+              className="pointer-events-none absolute left-0 top-0 overflow-visible"
+            >
+              <defs>
+                <clipPath id={clipId}>
+                  <rect
+                    ref={fillRef}
+                    x={-4}
+                    y={0}
+                    width={track.width + 8}
+                    height={0}
+                  />
+                </clipPath>
+              </defs>
+              <path
+                d={track.path}
+                fill="none"
+                strokeWidth={LINE_WIDTH}
+                strokeLinecap="round"
+                className="stroke-border"
+              />
+              <path
+                d={track.path}
+                fill="none"
+                strokeWidth={LINE_WIDTH}
+                strokeLinecap="round"
+                clipPath={`url(#${clipId})`}
+                className="stroke-rdx-selected"
+              />
+            </svg>
             <HeadingLinks
               nodes={headingTree(headings)}
               baseDepth={baseDepth}
               activeId={activeId}
             />
-          </nav>
-        </PopoverContent>
-      </Popover>
-    </aside>
+          </div>
+        </nav>
+        {editHref && (
+          <>
+            <Separator className="shrink-0" />
+            <EditPageLink
+              href={editHref}
+              lang={lang}
+              className="shrink-0 md:mx-0 md:max-w-none"
+            />
+          </>
+        )}
+      </aside>
+    </div>
   )
 }

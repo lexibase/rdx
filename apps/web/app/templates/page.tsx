@@ -49,7 +49,7 @@ export default async function TemplatesPage() {
     <main
       id="rdx-main"
       tabIndex={-1}
-      className="relative min-h-0 flex-1 overflow-y-auto outline-none"
+      className="rdx-scroll-fade relative min-h-0 flex-1 overflow-y-auto outline-none"
     >
       <div className="mx-auto w-full max-w-6xl px-6 py-14 md:px-10 md:py-20">
         <header className="mx-auto max-w-2xl text-center">

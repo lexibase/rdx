@@ -313,7 +313,7 @@ async function verifyDevelopmentAfterBuild(project) {
             await request(base, href.replaceAll('&amp;', '&'))
           ).text()
         assert.ok(
-          css.includes('.px-7') && css.includes('860px'),
+          css.includes('.px-7') && css.includes('720px'),
           'Layout must remain styled after build -> dev'
         )
         assert.equal(
@@ -814,7 +814,7 @@ async function verifySite(
         '.px-7',
         '.gap-5',
         '.md\\:mx-auto',
-        '.md\\:max-w-\\[860px\\]',
+        '.md\\:max-w-page',
         '.md\\:py-8',
       ])
         assert.ok(
