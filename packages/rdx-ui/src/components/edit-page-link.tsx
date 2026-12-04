@@ -6,7 +6,7 @@ import { Button } from './button'
 export function EditPageLink({ href, lang }: { href: string; lang?: string }) {
   const messages = getMessages(lang)
   return (
-    <div className="w-full md:mx-auto md:max-w-[860px]">
+    <div className="w-full md:mx-auto md:max-w-[720px]">
       <Button
         variant="link"
         size="link"

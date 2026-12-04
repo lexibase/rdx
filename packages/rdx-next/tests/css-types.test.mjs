@@ -52,9 +52,9 @@ test('installed runtime layout styles survive a consumer ignoring nested dist di
     '.px-7',
     '.gap-5',
     '.md\\:mx-auto',
-    '.md\\:max-w-\\[860px\\]',
+    '.md\\:max-w-\\[720px\\]',
     '.md\\:py-8',
-    '.xl\\:pr-20',
+    '.xl\\:pr-\\[19rem\\]',
   ])
     assert.ok(
       result.css.includes(selector),
