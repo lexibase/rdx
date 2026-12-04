@@ -101,9 +101,8 @@ reported command to finish the remaining steps; consumed notes and updated
 versions stay available for review. Install workspace dependencies first so the
 offline lockfile update has the required metadata.
 
-GitHub Releases are optional announcements. A release can contain a tag, notes
-and links to the npm packages without any binary attachments. Create it manually
-after checking npm publication if you want that announcement.
+Preparation creates no tag or GitHub Release. Publication does, as described in
+[Tag the release on GitHub](#tag-the-release-on-github).
 
 ## Release workflow: one PR
 
@@ -172,6 +171,30 @@ stops partway through, rerun it for the same version. Existing versions with the
 correct tag are skipped. If a version already exists under a different tag,
 inspect it on npm before retrying.
 
+### Tag the release on GitHub
+
+After npm publication, the workflow's `github-release` job tags the commit that
+prepared the release as `v<version>` and creates its GitHub Release. The commit
+comes from the history of `release-manifest.json`, so the tag stays correct even
+when other commits reach `main` before publication. The Release title and
+introduction come from the public note in `apps/web/changelog/`, followed by a
+link to the full note on the site and the published packages. A release without
+a note uses its section of the root `CHANGELOG.md`. The newest version is marked
+as the latest Release.
+
+The job is safe to rerun: an existing Release is kept, and a tag that points to a
+different commit stops the job. After a terminal publication, or to fill in
+missing Releases, run the same script with your GitHub CLI login. Preview first:
+
+```sh
+pnpm release:tag 7.2.0 --dry-run
+pnpm release:tag 7.2.0
+```
+
+`pnpm release:tag --all` covers every version recorded in `release-manifest.json`
+and published to npm, oldest first, so the newest Release ends up on top.
+Versions before 5.0.0 predate the manifest and are not tagged.
+
 ### Publish the official changelog
 
 Keep the note in the release PR. Preview deployments show all notes for review.
@@ -221,7 +244,8 @@ pnpm --filter @lexibase/create-rdx publish --tag latest --access public
 
 Check exact versions with `npm view <package>@<version> version` and dist-tags
 with `npm view <package> dist-tags`. Then verify a fresh registry installation.
-The documentation snapshot ships in this same PR.
+The publish workflow tags the release on GitHub. After a terminal publication,
+run `pnpm release:tag 7.2.0`. The documentation snapshot ships in this same PR.
 
 ## Previous grouped release: RDX 7.1.0
 
