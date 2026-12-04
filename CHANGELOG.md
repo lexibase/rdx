@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+## 7.2.0 — Prepared
+
+- Show the wrap-lines action on every screen and name new sites after the project.
+
+- The wrap-lines action in code block and diagram source headers is no longer
+  limited to small screens. Wrapping still starts off.
+- `getMdxComponents` accepts `{ wrapCode: true }` to start code blocks wrapped.
+- `create-rdx` sets `metadata.applicationName` to the project name, exactly as
+  typed, instead of `My documentation`.
+- The **Open in Claude** and **Open in ChatGPT** prompt reads naturally with any
+  site name. Its English text changed, so a translation of the previous prompt
+  in `_labels.json` must be translated again; `rdx check` reports the old entry.
+
+- Give documentation pages a calmer, symmetric layout.
+
+- Page content is at most 720px wide, a more comfortable line length. Code
+  blocks wrap or scroll and tables scroll sideways as before.
+- On wide screens, the page sits in the middle of the window, with the sidebar
+  and the table of contents beside it, like a book. Scrolling over the empty
+  space beside the sidebar scrolls the page.
+- The sidebar no longer has a dividing line or separators between categories.
+  The sidebar and the page fade in and out at their top and bottom edges while
+  scrolling.
+- With a table of contents on the page, **Edit this page** sits under the list
+  instead of at the end of the page.
+- The sidebar opens scrolled to the current page.
+- Changelog entries use the same 720px width and, on wide screens, the same
+  centered position as documentation pages.
+- The documentation version button keeps one width across editions, so the
+  navbar no longer shifts when readers switch versions.
+- The default homepage preview drops its sidebar divider, matching the pages.
+- `@lexibase/rdx-next` now requires `@lexibase/rdx-ui` 4.2.0 or later, which
+  provides the new page width and scroll fade.
+
+- Show the table of contents on the page.
+
+- With `TOC: true`, large screens show the **On this page** list beside the
+  content instead of marks that open a panel on hover.
+- A line along the list steps in beside nested headings and fills with the
+  highlight color as the reader moves down the page.
+
+- Polish code blocks and the mobile drawer.
+
+- The wrap-lines action in code block and diagram source headers is highlighted
+  while wrapping is on.
+- On phones, the documentation drawer button points left, toward where the
+  drawer opens, and its close button points right, toward where it leaves.
+  **Documentation pages** in the main menu shows a book icon.
+
 ## 7.1.0 — Prepared
 
 - Point AI coding agents to the documentation of the installed RDX version with bundled Markdown docs, a managed `AGENTS.md` and `llms.txt` indexes for the site and each edition. Add Open in Claude and Open in ChatGPT to the page menu, and start new projects as a Git repository.
