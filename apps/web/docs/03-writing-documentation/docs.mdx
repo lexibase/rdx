@@ -6,35 +6,46 @@ order: 1
 
 ## Your project
 
-Organize your documentation, assets, and custom React components as follows:
+The creator generates this project:
 
 ```folder
 my-docs/
-  components/
-    home.tsx
-    logo.tsx
   docs/
     01-getting-started/
-      01-intro.mdx
-      02-installation.mdx
+      configure.mdx
+      intro.mdx
+      writing-pages.mdx
     02-examples/
-      markdown.mdx
+      callouts.mdx
+      code-blocks.mdx
+      markdown.md
   public/
+    downloads/
     images/
+  .rdx/
+  .gitignore
+  AGENTS.md
   package.json
   rdx.config.ts
-  tsconfig.json
-  .gitignore
   README.md
-  .rdx/
+  tsconfig.json
 ```
 
 Use `docs/` for content, `public/` for public files, and `rdx.config.ts` for
 configuration. Write pages as `.md` or `.mdx`; both formats use the same
-sidebar and page URLs. The creator includes example pages that you can replace.
+sidebar and page URLs. The example pages in `02-examples/`, shortened here, can
+be replaced or deleted. [`AGENTS.md`](../05-guides/ai-agents.mdx) tells AI
+coding agents where to find the documentation of your RDX version.
 
-For theme customization, create [rdx.css](../04-features/appearance.mdx) beside
-`rdx.config.ts`.
+Add these files when you need them:
+
+| File or folder    | Purpose                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `rdx.css`         | [Highlight color](../04-features/appearance.mdx) and styles for your own homepage                               |
+| `_labels.json`    | [Interface text and category names](../04-features/languages.mdx#translate-the-interface-and-categories)        |
+| `components/`     | React components for a [custom logo](../04-features/custom-logo.mdx) or [homepage](../04-features/homepage.mdx) |
+| `locale/`         | Translated documents, with the [languages plugin](../04-features/languages.mdx)                                 |
+| `versioned_docs/` | Published editions, with the [versioning plugin](../04-features/versioning.mdx)                                 |
 
 ## Custom components
 

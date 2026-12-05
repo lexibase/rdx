@@ -92,7 +92,8 @@ export default defineConfig({
 })
 ```
 
-Replace the GitHub action's `#` placeholder with your own repository URL.
+New projects start with `url: '#'` in the GitHub action. Replace it with your
+repository URL, as in this example.
 
 `lang` sets the documentation's primary language, used for the HTML language
 and the interface:
@@ -221,11 +222,11 @@ URL, the sitemap contains no entries and robots.txt omits the sitemap address.
 
 | Content                                                 | Included in the sitemap and eligible for search results |
 | ------------------------------------------------------- | ------------------------------------------------------- |
-| Current documentation without versioning                | Yes                                                     |
+| Documentation without versioning                        | Yes                                                     |
 | Enabled homepage                                        | Yes                                                     |
 | Published editions, including previous majors           | Yes                                                     |
-| Live Current/Canary with a published edition            | No                                                      |
-| Live Current/Canary without a published edition         | Yes                                                     |
+| Live docs (**Current**) when an edition is published    | No                                                      |
+| Live docs (**Current**) before any edition is published | Yes                                                     |
 | Archived editions                                       | No                                                      |
 | Historical redirect URLs, internal search and 404 pages | No                                                      |
 
@@ -285,5 +286,8 @@ See [Plugins](../04-features/plugins.mdx) for activation commands and
 plugin-specific configuration.
 
 Write your documentation in `docs/`.
-Do not edit files inside `.rdx/`. Restart development after changing configuration,
-and rebuild/redeploy for production.
+
+> [!WARNING] After changing the configuration
+> Do not edit files inside `.rdx/`: RDX regenerates them. Restart the
+> development server after changing `rdx.config.ts`, and rebuild and redeploy
+> for production.
