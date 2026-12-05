@@ -1,7 +1,7 @@
 ---
 title: Search
 description: Local, version-aware documentation search with no external service.
-order: 2
+order: 3
 ---
 
 ## Enable search
@@ -22,10 +22,11 @@ plugin, or versioning package.
 
 ## Try it here
 
-Use the search button in this site's navbar or press **Ctrl+K** / **⌘K**.
+Use the search button in this site's navbar or press :kbd[Ctrl + K] or :kbd[⌘ + K].
 Try searching for `homepage`, `code blocks`, or `snapshot`.
 
-Arrow keys select a result, Enter opens it, and Escape closes the dialog.
+Press :kbd[↑] or :kbd[↓] to select a result, :kbd[Enter] to open it, and
+:kbd[Esc] to close the dialog.
 Results include titles, sections, excerpts, and the page's category.
 
 ## What gets searched?
@@ -50,5 +51,6 @@ they are not sent to an external search provider.
 Rebuild and redeploy to publish changed search content. Disabling search and
 rebuilding removes the search UI and makes index endpoints return 404.
 
-Documentation and its search indexes are public. Never put secrets in your
-content or code examples. Disabling search is not access control.
+> [!WARNING] Search is not access control
+> Documentation and its search indexes are public. Never put secrets in your
+> content or code examples. Disabling search does not hide a page.

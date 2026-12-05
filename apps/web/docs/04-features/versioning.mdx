@@ -1,7 +1,7 @@
 ---
 title: Versioning
 description: Keep released documentation separate from your current work.
-order: 5
+order: 6
 ---
 
 ## Activate the plugin
@@ -192,6 +192,11 @@ two arrays in `versions.json`.
 ## Delete a version
 
 Use the exact version label to permanently remove its documentation snapshot.
+
+> [!DANGER] Deleting cannot be undone
+> `rdx delete` removes the snapshot files. To hide an edition and keep its
+> content, [archive it](#archive-an-older-edition) instead. Commit your work
+> first, so Git can restore the files if you delete the wrong version.
 
 :::tabs
 

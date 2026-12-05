@@ -127,6 +127,26 @@ sendo `apps/web`, com componentes compartilhados em `packages/rdx-ui`.
       versão instalada. Avaliar depois de observar o uso real de `AGENTS.md` e
       `llms.txt` nos projetos que usam a 7.1.
 
+- [ ] Componentes próprios em páginas `.mdx`. Hoje o runtime compila as páginas
+      com `blockJS` e `blockDangerousJS`, então uma página não importa um
+      componente React do projeto, como `components/`. A homepage e o logo
+      aceitam componentes; o conteúdo não. Definir como um projeto registra
+      componentes para o MDX (por exemplo, um arquivo de componentes conhecido
+      pela RDX) sem reabrir a execução de JavaScript arbitrário nas páginas.
+
+- [ ] Controlar a superfície de personalização. O `rdx.css` foi criado para a
+      cor de destaque, mas é uma folha CSS comum carregada depois do tema, então
+      também altera o layout da documentação. A RDX deve bloquear no código o
+      que não é personalizável, em vez de depender da documentação. Avaliar
+      junto com o item anterior: o que o projeto pode trocar (destaque,
+      homepage, logo, componentes do MDX) e o que é da framework.
+
+- [ ] Revisar o `rdx.config.ts`. O arquivo deve configurar a framework; opções
+      de apresentação do conteúdo, como a quebra de linha inicial dos blocos de
+      código, precisam de um lugar próprio, talvez um grupo dedicado ou outro
+      arquivo. Reorganizar opções existentes quebra projetos e exige major com
+      guia de migração. Decidir o formato antes de acrescentar opções novas.
+
 ## Final da lista
 
 - [x] Primeira camada de autoria Markdown sobre os componentes existentes:

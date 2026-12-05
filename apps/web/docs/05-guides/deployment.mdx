@@ -48,8 +48,9 @@ yarn build
 The generated scripts call
 `rdx build` and `rdx start`; they run Next.js against the internal `.rdx/` app.
 
-Do not deploy the development server. Test your pages, assets, navigation,
-search, and a nonexistent URL before making a deployment public.
+> [!WARNING] Deploy a production build
+> Do not deploy the development server. Test your pages, assets, navigation,
+> search, and a nonexistent URL before making a deployment public.
 
 ## Deploy under a subpath
 
@@ -118,8 +119,10 @@ Your build environment needs `docs/`, `public/`, `rdx.config.ts`, the package
 manifest and lockfile, and any imported React components. With versioning,
 include `versions.json` and `versioned_docs/` too.
 
-Do not upload only `.rdx/.next`. Do not commit generated `.rdx/` files or copy
-Windows dependencies into a Linux build environment. Install and build on the host.
+> [!WARNING] Build on the host
+> Do not upload only `.rdx/.next`. Do not commit generated `.rdx/` files or copy
+> Windows dependencies into a Linux build environment. Install and build on the
+> host.
 
 ## Vercel
 

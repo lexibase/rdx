@@ -10,6 +10,23 @@ The creator, `@lexibase/create-rdx`, generates a new directory. The runtime comm
 `rdx`, belongs to the installed `@lexibase/rdx` package and works inside an
 existing documentation project. You do not need a global RDX installation.
 
+| Command                       | What it does                                                                    |
+| :---------------------------- | :------------------------------------------------------------------------------ |
+| `rdx dev`                     | [Start the development server](#development-and-production)                     |
+| `rdx build`                   | Check the documentation and build the site for production                       |
+| `rdx start`                   | Serve the production build                                                      |
+| `rdx check`                   | [Check links, anchors and local assets](#check-documentation)                   |
+| `rdx prepare`                 | [Prepare `.rdx/` without starting a server](#prepare-without-starting-a-server) |
+| `rdx add <plugin>`            | [Install `versioning`, `i18n` or `changelog`](#plugins-and-snapshots)           |
+| `rdx i18n sync`               | Add missing entries to the language catalogs                                    |
+| `rdx version <version>`       | Publish `docs/` as an edition (versioning plugin)                               |
+| `rdx archive <version>`       | Archive an edition, keeping its content (versioning plugin)                     |
+| `rdx unarchive <version>`     | Restore an archived edition (versioning plugin)                                 |
+| `rdx delete <version>`        | Permanently remove an edition (versioning plugin)                               |
+| `rdx changelog new <version>` | [Create a release note](../04-features/changelog.mdx) (changelog plugin)        |
+
+Run the commands through your package manager, as in the examples below.
+
 ## Create a project
 
 :::tabs
@@ -216,9 +233,14 @@ yarn rdx unarchive 1.0.0
 plugin is configured. `version` publishes the ready `docs/` content, replacing
 the published edition of the same major or adding a new major. Superseded URLs
 redirect to the updated edition. Archiving and restoring update the manifest without
-modifying snapshot contents. `rdx delete <version>` permanently removes the
-snapshot. See [Delete a version](../04-features/versioning.mdx#delete-a-version)
-for how it handles superseded versions and frozen translations.
+modifying snapshot contents.
+
+> [!DANGER] Deleting cannot be undone
+> `rdx delete <version>` permanently removes the snapshot. To hide an edition
+> and keep its content, use `rdx archive`. See
+> [Delete a version](../04-features/versioning.mdx#delete-a-version) for how it
+> handles superseded versions and frozen translations.
+
 See [Plugins](../04-features/plugins.mdx) and [Versioning](../04-features/versioning.mdx)
 before creating snapshots. `rdx --help` lists the built-in command usage.
 

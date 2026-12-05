@@ -140,6 +140,12 @@ Choose `.md` for Markdown content, including literal braces such as
 `{placeholder}`. Choose `.mdx` when you need MDX syntax. RDX's built-in
 components use the same Markdown notation in either format.
 
+In `.mdx`, RDX compiles pages without running code: `import`, `export` and
+JavaScript expressions such as `{1 + 1}` are removed from the page. A page
+cannot import a React component from your project. Use the built-in components through their
+Markdown syntax; React components in `components/` are for the homepage and
+the logo.
+
 Search, section links, and the table of contents use both formats. Translated
 pages match the original by their path without the extension, so an original
 `guides/first-page.mdx` can have a `guides/first-page.md` translation.
@@ -166,27 +172,11 @@ For a custom homepage or logo, create `components/home.tsx` or
 
 ## Content you publish
 
-Write and review documentation as project-owned content. RDX blocks JavaScript
-expressions in Markdown and MDX pages. Treat configuration, plugins, and React
-components as trusted code, and keep untrusted uploads out of your docs.
-
-## Page navigation
-
-Press Tab when opening a page to reveal **Skip to content**. Press Enter to
-move keyboard focus past the navbar and sidebar to the page title and content.
-Continue with Tab to reach the links and controls that follow.
-
-On screens narrower than 768px, the navbar keeps the logo and search, and a
-menu button opens the rest in one drawer. On documentation pages the button
-shows the sidebar icon and opens straight to the page tree. **Main menu** leads
-to the edition and language (when those plugins are installed), the site links,
-GitHub and the theme toggle. The edition and language each open their list in
-the same drawer, with **Back** to return.
-
-On mobile, swipe left across the page text to open the next document, or right
-to return to the previous one. Page order follows the sidebar. Start away from
-the screen edges; code blocks, tables and interactive components keep their own
-touch interactions. The previous and next buttons also remain available.
+> [!NOTE] Pages are content, not code
+> Write and review documentation as project-owned content. RDX blocks
+> JavaScript expressions in Markdown and MDX pages. Treat configuration,
+> plugins, and React components as trusted code, and keep untrusted uploads out
+> of your docs.
 
 ## Preview and publish
 

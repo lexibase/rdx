@@ -1,0 +1,47 @@
+---
+title: Reader navigation
+navTitle: Navigation
+description: How readers move through your documentation with the keyboard, the sidebar and touch gestures.
+order: 2
+related:
+  - ./search.mdx
+  - ./toc.mdx
+---
+
+RDX builds the navigation from your folders and frontmatter. These behaviors
+need no configuration.
+
+## Sidebar
+
+The sidebar lists your categories and pages in the order described in
+[Categories and URLs](../03-writing-documentation/docs.mdx#categories-and-urls).
+The current page is highlighted. When a page opens from search, a link or a
+direct URL and sits further down a long tree, the sidebar scrolls to show it.
+
+Below each document, previous and next buttons follow the same order.
+
+## Keyboard
+
+Press :kbd[Tab] when a page opens to reveal **Skip to content**. Press
+:kbd[Enter] to move keyboard focus past the navbar and sidebar to the page title
+and content. Continue with :kbd[Tab] to reach the links and controls that
+follow.
+
+With [search](./search.mdx) enabled, :kbd[Ctrl + K] or :kbd[⌘ + K] opens it
+from any page.
+
+## Small screens
+
+On screens narrower than 768px, the navbar keeps the logo and search, and a
+menu button opens the rest in one drawer. On documentation pages the button
+shows the sidebar icon and opens straight to the page tree. **Main menu** leads
+to the edition and language (when those plugins are installed), the site links,
+GitHub and the theme toggle. The edition and language each open their list in
+the same drawer, with **Back** to return.
+
+## Swipe between pages
+
+On mobile, swipe left across the page text to open the next document, or
+right to return to the previous one. Page order follows the sidebar. Start away
+from the screen edges; code blocks, tables and interactive components keep their
+own touch interactions. The previous and next buttons remain available.

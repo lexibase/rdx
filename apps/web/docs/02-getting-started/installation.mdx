@@ -48,18 +48,10 @@ creates that directory and installs its dependencies. For a language other than 
 also creates `_labels.json` with the interface text to translate; see
 [Translate the interface and categories](../04-features/languages.mdx#translate-the-interface-and-categories).
 
-The terminal reports three stages: creating project files, installing dependencies,
-and preparing the runtime. Each completed stage shows its elapsed time. With pnpm,
-an activity indicator stays moving while a progress bar tracks package linking.
-The terminal shows cache and download counts; the bar starts filling once pnpm
-reports the package total. Warnings and errors remain visible. Non-interactive
-logs use periodic status lines, and npm/Yarn retain their package-manager output.
-The first installation may need to download dependencies;
-subsequent installations can reuse the package manager's cache.
-
-In a monorepo, the package manager can also process workspace dependencies during
-installation. The printed stage timings help distinguish that work from RDX's
-runtime preparation.
+The terminal then reports three stages, each with its elapsed time: creating
+project files, installing dependencies, and preparing the runtime. Warnings and
+errors stay visible. The first installation may need to download dependencies;
+later ones can reuse the package manager's cache.
 
 ## Run locally
 
@@ -180,11 +172,15 @@ project becomes part of that repository and no new one is created.
 
 Create the project inside a directory included by your workspace's `packages`
 patterns, such as `apps/docs`. Turborepo is optional. The generated application
-uses the workspace dependency installation and shared lockfile.
+uses the workspace dependency installation and shared lockfile. The printed
+stage timings help distinguish workspace installation from RDX's runtime
+preparation.
 
-The creator consolidates existing exact-version RDX approvals in
-`minimumReleaseAgeExclude` before installation and runtime preparation,
-preserving the workspace's release-age threshold and strict mode.
+### Release-age policies
+
+pnpm can delay newly published packages with `minimumReleaseAge`. The creator
+keeps the workspace's threshold and strict mode, and consolidates existing
+exact-version RDX approvals in `minimumReleaseAgeExclude` before installing.
 
 To allow new Lexibase releases immediately, add this pattern to
 `minimumReleaseAgeExclude` in the workspace-root `pnpm-workspace.yaml`:
@@ -195,18 +191,19 @@ minimumReleaseAgeExclude:
 ```
 
 The `*` matches every package in the `@lexibase` scope, across all versions,
-including RDX's internal dependencies and creator. This lets subsequent RDX
-updates install without adding an exception for each new version. Other packages
-keep the workspace's configured release-age policy, such as the default 24-hour
-delay in pnpm 11.
+including RDX's internal dependencies and creator, so later RDX updates install
+without a new exception for each version. Other packages keep the workspace's
+policy, such as the default 24-hour delay in pnpm 11.
 
 Use this pattern when you trust releases from the Lexibase organization. Keep
 unrelated exclusions already in the list; existing exact-version Lexibase entries
 can be replaced by this pattern. Wildcard exclusions require pnpm 10.17 or later.
 
-If installation fails, keep the generated project and follow the reported error;
-you do not need to recreate your documents. The generator version can be checked
-with `pnpm create @lexibase/rdx@latest --version`. To refresh a cached creator:
+## If installation fails
+
+Keep the generated project and follow the reported error; you do not need to
+recreate your documents. Check the creator's version with
+`pnpm create @lexibase/rdx@latest --version`. To refresh a cached creator:
 
 :::tabs
 
@@ -229,4 +226,5 @@ to check the selected version and configure exclusions when needed.
 
 Explore the [project structure](../03-writing-documentation/docs.mdx), write your
 [first page](../03-writing-documentation/create-docs.mdx), and set your
-[application name and metadata](./config.mdx).
+[application name and metadata](./config.mdx). The [CLI reference](./cli.mdx)
+lists every `rdx` command.
