@@ -29,8 +29,14 @@ yarn rdx add i18n
 :::
 
 The command uses `lang` from `rdx.config.ts` as the primary language and asks
-for additional language tags, separated by commas, such as `en, es-ES`. It
-installs the plugin, adds its configuration and prepares the translation folders
+for additional language tags, separated by commas. With `lang: 'pt-BR'`, your
+terminal shows:
+
+```text title="Terminal"
+✔ Additional languages (primary: pt-BR; e.g. en, es-ES) … en, es-ES
+```
+
+It installs the plugin, adds its configuration and prepares the translation folders
 and runtime. Display labels use each language's native name when available; edit `label`
 to customize them. Empty folders include `.gitkeep` so they can be committed.
 

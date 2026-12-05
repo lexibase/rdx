@@ -35,10 +35,16 @@ yarn dlx @lexibase/create-rdx@latest
 
 The Yarn creator examples use `yarn dlx` (Yarn 2+).
 
-The prompt asks **What is your project named?** Enter a name such as `my-docs`.
-It then asks for the **primary language** of your documentation; press Enter to
-keep English, or type a tag such as `pt-BR` or `es-ES`. RDX creates that
-directory and installs its dependencies. For a language other than English, it
+The creator asks two questions. After you answer them, your terminal shows:
+
+```text title="Terminal"
+✔ What is your project named? … my-docs
+✔ What is the primary language of your documentation? … en
+```
+
+Enter a name such as `my-docs` for the project. For the primary language, press
+Enter to keep English (`en`), or type a tag such as `pt-BR` or `es-ES`. RDX
+creates that directory and installs its dependencies. For a language other than English, it
 also creates `_labels.json` with the interface text to translate; see
 [Translate the interface and categories](../04-features/languages.mdx#translate-the-interface-and-categories).
 
