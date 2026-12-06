@@ -27,6 +27,7 @@ import { verifySkipLink } from './helpers/skip-link-browser.mjs'
 import { verifySidebarReflow } from './helpers/sidebar-reflow-browser.mjs'
 import { verifyPageWidth } from './helpers/page-width-browser.mjs'
 import { verifyTableWrapping } from './helpers/table-wrap-browser.mjs'
+import { verifySteps } from './helpers/steps-browser.mjs'
 import { launchBrowser } from './helpers/browser.mjs'
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -305,7 +306,9 @@ test(
         'LongTableValue'.repeat(30) +
         ' | Ready |\n\n```text\n' +
         'LongCodeValue'.repeat(60) +
-        '\n```\n'
+        '\n```\n\n:::steps\n\n### Short step\n\nOne line.\n\n### Tall step\n\n' +
+        'A paragraph that makes this step tall.\n\n'.repeat(12) +
+        ':::\n'
     )
     await writeFile(
       configPath,
@@ -1914,6 +1917,7 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         await verifySkipLink(page, running.base)
         await verifySidebarReflow(page, running.base)
         await verifyTableWrapping(page, running.base, '/docs/init/components')
+        await verifySteps(page, running.base, '/docs/init/components')
         await verifyPageWidth(page, running.base, [
           '/',
           '/docs/init/intro',

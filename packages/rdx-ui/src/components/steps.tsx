@@ -1,20 +1,34 @@
 'use client'
 
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  Children,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
 import { cn } from '../lib/utils'
 import { formatMessage } from '../lib/i18n'
 import { useMessages } from '../providers/locale-provider'
 import { Button } from './button'
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from './card'
+import { Card, CardContent, CardHeader, CardTitle } from './card'
+
+// Layout effects only run in the browser; the server render keeps every panel.
+const useBrowserLayoutEffect =
+  typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 function StepPanel({
   children,
   active,
+  panelRef,
 }: {
   children: ReactNode
   active: boolean
+  panelRef: (element: HTMLDivElement | null) => void
 }) {
   const panel = useRef<HTMLDivElement>(null)
   const wasActive = useRef(active)
@@ -27,7 +41,10 @@ function StepPanel({
 
   return (
     <div
-      ref={panel}
+      ref={(element) => {
+        panel.current = element
+        panelRef(element)
+      }}
       data-slot="step-panel"
       tabIndex={-1}
       inert={!active}
@@ -45,9 +62,28 @@ export function Steps({ children }: { children: ReactNode }) {
   const steps = Children.toArray(children)
   const [page, setPage] = useState(0)
   const index = Math.min(page, steps.length - 1)
+  const card = useRef<HTMLDivElement>(null)
+  const panels = useRef<(HTMLDivElement | null)[]>([])
+  // The viewport takes the active panel's height, so a short step does not
+  // keep the space of the tallest one. Undefined until measured.
+  const [height, setHeight] = useState<number>()
+  // The first measurement snaps into place; only navigation animates.
+  const [navigated, setNavigated] = useState(false)
+
+  useBrowserLayoutEffect(() => {
+    const panel = panels.current[index]
+    if (!panel) return
+    const update = () => setHeight(panel.offsetHeight)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [index])
+
   if (index < 0) return null
 
   function navigate(direction: number) {
+    setNavigated(true)
     setPage((current) =>
       Math.max(
         0,
@@ -57,30 +93,69 @@ export function Steps({ children }: { children: ReactNode }) {
         )
       )
     )
+    // The controls sit above the panel: bring the card back when the reader
+    // scrolled past its top while reading a long step.
+    const top = card.current?.getBoundingClientRect().top
+    if (top !== undefined && top < 0)
+      card.current?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
   }
+
+  const duration = reduceMotion ? 0 : 0.24
 
   return (
     <Card
-      className="mx-auto my-6 w-full min-w-0 max-w-xl text-base"
+      ref={card}
+      className="my-6 w-full min-w-0 scroll-mt-20 text-base"
       data-slot="steps"
     >
       <CardHeader>
-        <div aria-hidden="true" className="flex gap-1.5">
-          {steps.map((_, position) => (
-            <span
-              key={position}
-              className={cn(
-                'h-1.5 min-w-0 rounded-full motion-safe:transition-[flex-basis,background-color] motion-safe:duration-200',
-                position === index
-                  ? 'basis-10 bg-rdx-selected'
-                  : 'basis-2.5 bg-muted-foreground/25'
-              )}
-            />
-          ))}
+        <div className="flex items-center gap-3">
+          <div aria-hidden="true" className="flex min-w-0 flex-1 gap-1.5">
+            {steps.map((_, position) => (
+              <span
+                key={position}
+                className={cn(
+                  'h-1.5 min-w-0 rounded-full motion-safe:transition-[flex-basis,background-color] motion-safe:duration-200',
+                  position === index
+                    ? 'basis-10 bg-rdx-selected'
+                    : 'basis-2.5 bg-muted-foreground/25'
+                )}
+              />
+            ))}
+          </div>
+          {steps.length > 1 && (
+            <div className="flex shrink-0 gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label={messages.previous}
+                title={messages.previous}
+                disabled={index === 0}
+                onClick={() => navigate(-1)}
+              >
+                <ChevronLeft aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label={messages.next}
+                title={messages.next}
+                disabled={index === steps.length - 1}
+                onClick={() => navigate(1)}
+              >
+                <ChevronRight aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </div>
         <p
           role="status"
-          className="m-0 mt-2 text-sm font-medium text-muted-foreground"
+          className="m-0 text-sm font-medium text-muted-foreground"
         >
           {formatMessage(messages.stepProgress, {
             current: String(index + 1),
@@ -89,45 +164,34 @@ export function Steps({ children }: { children: ReactNode }) {
         </p>
       </CardHeader>
       <CardContent className="min-w-0">
-        <div className="min-h-32 overflow-clip">
+        <div
+          className={cn(
+            'overflow-clip',
+            navigated &&
+              'motion-safe:transition-[height] motion-safe:duration-240 motion-safe:ease-in-out'
+          )}
+          style={{ height }}
+        >
           <motion.div
             className="flex items-start"
             initial={false}
             animate={{ x: `${-index * 100}%` }}
-            transition={{
-              duration: reduceMotion ? 0 : 0.24,
-              ease: 'easeInOut',
-            }}
+            transition={{ duration, ease: 'easeInOut' }}
           >
             {steps.map((step, position) => (
-              <StepPanel key={position} active={position === index}>
+              <StepPanel
+                key={position}
+                active={position === index}
+                panelRef={(element) => {
+                  panels.current[position] = element
+                }}
+              >
                 {step}
               </StepPanel>
             ))}
           </motion.div>
         </div>
       </CardContent>
-      {steps.length > 1 && (
-        <CardFooter className="justify-between gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={index === 0}
-            onClick={() => navigate(-1)}
-          >
-            {messages.previous}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={index === steps.length - 1}
-            onClick={() => navigate(1)}
-          >
-            {messages.next}
-          </Button>
-        </CardFooter>
-      )}
     </Card>
   )
 }

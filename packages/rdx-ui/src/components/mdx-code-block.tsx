@@ -116,10 +116,10 @@ export function MdxCodeBlock({
           !(lineNumbers && node.props.className?.split(/\s+/).includes('line'))
         )
           return node
-        // A final newline terminates the last source line; intentional blank
-        // lines before it still receive the official component's own number.
+        // A final newline terminates the last source line; drawing it would
+        // add an empty row. Intentional blank lines before it stay, with their
+        // own number in numbered blocks.
         if (
-          lineNumbers &&
           lines.length > 1 &&
           node === lastLine &&
           value.endsWith('\n') &&
