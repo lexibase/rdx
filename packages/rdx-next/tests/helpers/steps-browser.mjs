@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 
 /**
  * Steps fills the content width, takes the height of the current step and
- * moves between steps with the arrow buttons beside the progress bars.
+ * moves between steps with the arrow buttons beside the progress bars. The
+ * header sticks while a long step scrolls by.
  */
 export async function verifySteps(page, base, route) {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -46,6 +47,60 @@ export async function verifySteps(page, base, route) {
   const second = await measure()
   assert.equal(second.viewport, second.active, 'The tall step sets the height')
   assert.ok(second.viewport > first.viewport * 3, 'The height follows the step')
+
+  // Scroll halfway through the tall step: the header stays in view below the
+  // scroller's top fade, and moving on brings back the card's top.
+  const scrolled = await steps.evaluate((card) => {
+    let scroller = card.parentElement
+    while (
+      scroller &&
+      !(
+        /(auto|scroll)/.test(getComputedStyle(scroller).overflowY) &&
+        scroller.scrollHeight > scroller.clientHeight
+      )
+    )
+      scroller = scroller.parentElement
+    scroller ??= document.scrollingElement
+    const origin =
+      scroller === document.scrollingElement
+        ? 0
+        : scroller.getBoundingClientRect().top
+    scroller.scrollTo({
+      top: scroller.scrollTop + card.getBoundingClientRect().top - origin + 600,
+      behavior: 'instant',
+    })
+    const header = card.querySelector('[data-slot="card-header"]')
+    return {
+      origin,
+      card: card.getBoundingClientRect().top,
+      header: header.getBoundingClientRect().top,
+    }
+  })
+  assert.ok(scrolled.card < scrolled.origin, 'The card top scrolled away')
+  assert.equal(
+    Math.round(scrolled.header - scrolled.origin),
+    24,
+    'The header sticks below the top fade'
+  )
+  await previous.click()
+  await page.waitForFunction(() =>
+    document
+      .querySelector('[data-slot="steps"] [role="status"]')
+      ?.textContent.startsWith('Step 1')
+  )
+  const returned = await steps.evaluate(
+    (card) => card.getBoundingClientRect().top
+  )
+  assert.ok(
+    returned >= scrolled.origin,
+    'Changing steps brings the card top back'
+  )
+  await next.click()
+  await page.waitForFunction(() =>
+    document
+      .querySelector('[data-slot="steps"] [role="status"]')
+      ?.textContent.startsWith('Step 2')
+  )
 
   await previous.click()
   await page.waitForFunction(() =>

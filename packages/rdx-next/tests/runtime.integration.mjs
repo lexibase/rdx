@@ -307,7 +307,7 @@ test(
         ' | Ready |\n\n```text\n' +
         'LongCodeValue'.repeat(60) +
         '\n```\n\n:::steps\n\n### Short step\n\nOne line.\n\n### Tall step\n\n' +
-        'A paragraph that makes this step tall.\n\n'.repeat(12) +
+        'A paragraph that makes this step tall.\n\n'.repeat(40) +
         ':::\n'
     )
     await writeFile(

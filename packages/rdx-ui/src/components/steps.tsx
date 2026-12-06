@@ -63,12 +63,14 @@ export function Steps({ children }: { children: ReactNode }) {
   const [page, setPage] = useState(0)
   const index = Math.min(page, steps.length - 1)
   const card = useRef<HTMLDivElement>(null)
+  const header = useRef<HTMLDivElement>(null)
   const panels = useRef<(HTMLDivElement | null)[]>([])
   // The viewport takes the active panel's height, so a short step does not
   // keep the space of the tallest one. Undefined until measured.
   const [height, setHeight] = useState<number>()
   // The first measurement snaps into place; only navigation animates.
   const [navigated, setNavigated] = useState(false)
+  const returnToTop = useRef(false)
 
   useBrowserLayoutEffect(() => {
     const panel = panels.current[index]
@@ -78,6 +80,15 @@ export function Steps({ children }: { children: ReactNode }) {
     const observer = new ResizeObserver(update)
     observer.observe(panel)
     return () => observer.disconnect()
+  }, [index])
+
+  // Runs after the new panel takes focus. The jump is instant: the panel's
+  // sideways transition already shows the change, and the height transition
+  // interrupts a smooth scroll halfway.
+  useEffect(() => {
+    if (!returnToTop.current) return
+    returnToTop.current = false
+    card.current?.scrollIntoView({ behavior: 'instant', block: 'start' })
   }, [index])
 
   if (index < 0) return null
@@ -93,14 +104,12 @@ export function Steps({ children }: { children: ReactNode }) {
         )
       )
     )
-    // The controls sit above the panel: bring the card back when the reader
-    // scrolled past its top while reading a long step.
+    // The header sticks while a long step scrolls by; when the card's top has
+    // passed it, the next step would open mid-page, so bring the top back.
     const top = card.current?.getBoundingClientRect().top
-    if (top !== undefined && top < 0)
-      card.current?.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      })
+    const stuck = header.current?.getBoundingClientRect().top
+    returnToTop.current =
+      top !== undefined && stuck !== undefined && top < stuck
   }
 
   const duration = reduceMotion ? 0 : 0.24
@@ -108,10 +117,17 @@ export function Steps({ children }: { children: ReactNode }) {
   return (
     <Card
       ref={card}
-      className="my-6 w-full min-w-0 scroll-mt-20 text-base"
+      // Clip instead of hiding overflow: a hidden overflow would become the
+      // header's scroll container and stop it from sticking.
+      className="my-6 w-full min-w-0 scroll-mt-6 overflow-clip text-base"
       data-slot="steps"
     >
-      <CardHeader>
+      {/* The header follows a long step, below the docs scroller's top fade.
+          Its shadow fills that fade with the card; the card clips it otherwise. */}
+      <CardHeader
+        ref={header}
+        className="sticky top-6 z-10 -mt-(--card-spacing) -mb-3 rounded-none bg-card pt-(--card-spacing) pb-3 shadow-[0_-1.5rem_0_var(--color-card)]"
+      >
         <div className="flex items-center gap-3">
           <div aria-hidden="true" className="flex min-w-0 flex-1 gap-1.5">
             {steps.map((_, position) => (
