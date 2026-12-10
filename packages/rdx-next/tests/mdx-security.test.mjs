@@ -301,6 +301,8 @@ test('diff fences distinguish patch content from headers and preserve the exact 
   assert.equal((html.match(/data-variant="added"/g) ?? []).length, 2)
   assert.equal((html.match(/data-variant="removed"/g) ?? []).length, 1)
   assert.equal((html.match(/data-variant="highlighted"/g) ?? []).length, 1)
+  // The final newline ends the last line; it must not draw an empty row.
+  assert.equal((html.match(/data-slot="code-block-line"/g) ?? []).length, 8)
   const copyValue = html.match(/data-rdx-code-value="([^"]*)"/)?.[1]
   assert.ok(copyValue)
   assert.equal(
@@ -319,6 +321,17 @@ test('diff fences distinguish patch content from headers and preserve the exact 
   )
   assert.match(renderedCodeText(html), /const enabled = true/)
   assert.doesNotMatch(html, /<script>/)
+})
+
+test('diff fences keep intentional blank lines but not the closing newline', async () => {
+  const patch = '-old\n\n+new\n'
+  const { content } = await compileDocumentation(
+    '```diff\n' + patch + '```',
+    mdxComponents
+  )
+  const html = renderToStaticMarkup(content)
+  assert.equal((html.match(/data-slot="code-block-line"/g) ?? []).length, 3)
+  assert.equal(html.match(/data-rdx-code-value="([^"]*)"/)?.[1], patch)
 })
 
 test('folder fences draw nested branches and escaped filenames without changing plain text fences', async () => {

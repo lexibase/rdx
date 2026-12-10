@@ -38,13 +38,13 @@ framework selects the tested runtime and UI packages. Current package versions:
 | ------------------------ | ------- |
 | @lexibase/rdx-types      | 2.9.0   |
 | @lexibase/rdx-core       | 4.0.1   |
-| @lexibase/rdx-ui         | 4.2.0   |
+| @lexibase/rdx-ui         | 4.2.1   |
 | @lexibase/rdx-versioning | 1.4.10  |
 | @lexibase/rdx-i18n       | 1.0.16  |
 | @lexibase/rdx-changelog  | 0.1.8   |
 | @lexibase/rdx-next       | 7.2.0   |
-| @lexibase/rdx            | 7.2.0   |
-| @lexibase/create-rdx     | 7.2.0   |
+| @lexibase/rdx            | 7.2.1   |
+| @lexibase/create-rdx     | 7.2.1   |
 
 <!-- rdx:packages:end -->
 

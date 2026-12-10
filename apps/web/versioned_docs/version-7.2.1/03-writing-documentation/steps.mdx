@@ -1,0 +1,94 @@
+---
+title: Steps
+description: Guide readers through a procedure one step at a time.
+order: 8
+---
+
+Use Steps for a short procedure readers follow in order. The card shows one
+step at a time, with progress bars across the top. The arrow buttons beside them
+move to the previous or next step and stay in view while a long step scrolls by.
+The card takes the height of the current step. With the keyboard, press
+:kbd[←] or :kbd[→] anywhere in the card; a focused code block, table or set of
+tabs keeps those keys for itself.
+
+> [!TIP] Long guides read better as sections
+> Step titles stay inside the card, so they do not appear in **On this page**
+> or get section links. For a long guide whose readers jump between parts, such
+> as a migration, write each step as a `###` heading instead.
+
+## Example
+
+:::steps
+
+### Create a page
+
+Add a Markdown file to a category in `docs/`.
+
+### Preview your changes
+
+Open the new page in your browser while the development server is running.
+
+### Check the links
+
+Follow the [relative links](./document-links.mdx) on the page to verify that
+they lead to the intended documents.
+
+:::
+
+## Markdown syntax
+
+In an `.md` or `.mdx` file, open the block with `:::steps` and close it with
+`:::`. Start each step with `###` and a title. Its content continues until the
+next step title or the closing fence.
+
+```md
+:::steps
+
+### Create a page
+
+Add a Markdown file to a category in `docs/`.
+
+### Preview your changes
+
+Open the new page in your browser while the development server is running.
+
+### Check the links
+
+Follow the [relative links](./document-links.mdx) on the page to verify that
+they lead to the intended documents.
+
+:::
+```
+
+## Nest other components
+
+Steps can contain paragraphs, lists, links, code blocks, and other Markdown
+components. To nest [Tabs](./tabs.mdx), use four colons for the outer
+`::::steps` fence and three for the inner `:::tabs` fence. Close each block with
+the same number of colons you used to open it.
+
+::::steps
+
+### Start the development server
+
+:::tabs
+
+### pnpm
+
+pnpm dev
+
+### npm
+
+npm run dev
+
+### yarn
+
+yarn dev
+
+:::
+
+### Open the preview
+
+Visit the local URL printed in the terminal.
+
+::::
