@@ -1,9 +1,8 @@
 {
-  "version": "7.2.0",
+  "version": "7.2.1",
   "packages": {
-    "@lexibase/rdx-ui": "4.2.0",
-    "@lexibase/rdx-next": "7.2.0",
-    "@lexibase/rdx": "7.2.0",
-    "@lexibase/create-rdx": "7.2.0"
+    "@lexibase/rdx-ui": "4.2.1",
+    "@lexibase/rdx": "7.2.1",
+    "@lexibase/create-rdx": "7.2.1"
   }
 }

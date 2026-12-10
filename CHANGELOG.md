@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 7.2.1 — Prepared
+
+- The diagrams example page in new projects no longer says the wrap-lines button
+  is limited to phones; it is available on every screen since 7.2.0.
+
+- Make Steps fit its content and stop diff blocks from ending with an empty row.
+
+- Steps takes the height of the current step instead of the tallest one, uses
+  the full content width, and moves its previous and next controls to arrow
+  buttons beside the progress bars. That header stays in view while a long step
+  scrolls by. The left and right arrow keys change steps from anywhere in the
+  card.
+- Diff blocks no longer draw an empty row for the closing newline. The copied
+  patch keeps it.
+
+- Let Markdown table cells wrap, so tables fit the 720px page.
+
+- Cell text wraps like a paragraph instead of staying on one line, so a
+  description column no longer makes the table scroll sideways.
+- A single code token in a cell, such as a setting name, stays whole; longer
+  code with spaces wraps between words. Tables that still need more room scroll
+  inside their own area, as before.
+
 ## 7.2.0 — Prepared
 
 - Show the wrap-lines action on every screen and name new sites after the project.
