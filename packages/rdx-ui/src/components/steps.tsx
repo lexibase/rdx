@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react'
 
@@ -112,6 +113,34 @@ export function Steps({ children }: { children: ReactNode }) {
       top !== undefined && stuck !== undefined && top < stuck
   }
 
+  // Arrow keys move between steps from anywhere in the card, except where the
+  // focused element uses them itself: text fields, tabs, and scrollable code
+  // blocks and tables. A nested component that handles the key first wins.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return
+    const direction =
+      event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!direction) return
+    if (
+      event.target instanceof Element &&
+      event.target.closest(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="tablist"], [role="slider"], pre, [data-slot="mdx-table-scroll"]'
+      )
+    )
+      return
+    const target = index + direction
+    if (target < 0 || target >= steps.length) return
+    event.preventDefault()
+    navigate(direction)
+  }
+
   const duration = reduceMotion ? 0 : 0.24
 
   return (
@@ -121,6 +150,7 @@ export function Steps({ children }: { children: ReactNode }) {
       // header's scroll container and stop it from sticking.
       className="my-6 w-full min-w-0 scroll-mt-6 overflow-clip text-base"
       data-slot="steps"
+      onKeyDown={handleKeyDown}
     >
       {/* The header follows a long step, below the docs scroller's top fade.
           Its shadow fills that fade with the card; the card clips it otherwise. */}

@@ -302,13 +302,16 @@ test(
         'that stop a build to hints about style, so the editor shows only ' +
         'what your team wants to fix before reviewing a change. |\n' +
         '| `atlas.format` | Formats files when you save them. |\n' +
+        // Steps comes before the wide table and code block, which the mobile
+        // checks expect to be the last ones on the page.
+        '\n:::steps\n\n### Short step\n\nOne line.\n\n```text\nStep code\n```\n\n### Tall step\n\n' +
+        'A paragraph that makes this step tall.\n\n'.repeat(40) +
+        ':::\n' +
         '\n\n| Wide column | Status |\n| --- | --- |\n| ' +
         'LongTableValue'.repeat(30) +
         ' | Ready |\n\n```text\n' +
         'LongCodeValue'.repeat(60) +
-        '\n```\n\n:::steps\n\n### Short step\n\nOne line.\n\n### Tall step\n\n' +
-        'A paragraph that makes this step tall.\n\n'.repeat(40) +
-        ':::\n'
+        '\n```\n'
     )
     await writeFile(
       configPath,

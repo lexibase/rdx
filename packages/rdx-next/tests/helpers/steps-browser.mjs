@@ -20,7 +20,8 @@ export async function verifySteps(page, base, route) {
         column: card.parentElement.getBoundingClientRect().width,
         viewport: Math.round(viewport.getBoundingClientRect().height),
         active: Math.round(active.getBoundingClientRect().height),
-        status: card.querySelector('[role="status"]').textContent,
+        status: card.querySelector('[data-slot="card-header"] [role="status"]')
+          .textContent,
       }
     })
 
@@ -41,7 +42,9 @@ export async function verifySteps(page, base, route) {
   await next.click()
   await page.waitForFunction(() =>
     document
-      .querySelector('[data-slot="steps"] [role="status"]')
+      .querySelector(
+        '[data-slot="steps"] [data-slot="card-header"] [role="status"]'
+      )
       ?.textContent.startsWith('Step 2')
   )
   const second = await measure()
@@ -85,7 +88,9 @@ export async function verifySteps(page, base, route) {
   await previous.click()
   await page.waitForFunction(() =>
     document
-      .querySelector('[data-slot="steps"] [role="status"]')
+      .querySelector(
+        '[data-slot="steps"] [data-slot="card-header"] [role="status"]'
+      )
       ?.textContent.startsWith('Step 1')
   )
   const returned = await steps.evaluate(
@@ -98,17 +103,63 @@ export async function verifySteps(page, base, route) {
   await next.click()
   await page.waitForFunction(() =>
     document
-      .querySelector('[data-slot="steps"] [role="status"]')
+      .querySelector(
+        '[data-slot="steps"] [data-slot="card-header"] [role="status"]'
+      )
       ?.textContent.startsWith('Step 2')
   )
 
   await previous.click()
   await page.waitForFunction(() =>
     document
-      .querySelector('[data-slot="steps"] [role="status"]')
+      .querySelector(
+        '[data-slot="steps"] [data-slot="card-header"] [role="status"]'
+      )
       ?.textContent.startsWith('Step 1')
   )
   const back = await measure()
   assert.equal(back.viewport, first.viewport, 'A short step shrinks the card')
+
+  // Arrow keys move between steps from anywhere in the card, but a focused
+  // code block keeps them for its own scrolling.
+  const status = steps.locator('[data-slot="card-header"] [role="status"]')
+  await steps.locator('[data-slot="step-panel"]:not([inert])').focus()
+  await page.keyboard.press('ArrowLeft')
+  assert.match(
+    await status.textContent(),
+    /^Step 1/,
+    'No step before the first'
+  )
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(() =>
+    document
+      .querySelector(
+        '[data-slot="steps"] [data-slot="card-header"] [role="status"]'
+      )
+      ?.textContent.startsWith('Step 2')
+  )
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.dataset.slot),
+    'step-panel',
+    'Focus follows the new step, so the keys keep working'
+  )
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForFunction(() =>
+    document
+      .querySelector(
+        '[data-slot="steps"] [data-slot="card-header"] [role="status"]'
+      )
+      ?.textContent.startsWith('Step 1')
+  )
+  await steps
+    .locator('[data-slot="step-panel"]:not([inert]) pre')
+    .first()
+    .focus()
+  await page.keyboard.press('ArrowRight')
+  assert.match(
+    await status.textContent(),
+    /^Step 1/,
+    'A focused code block keeps the arrow keys'
+  )
   await page.emulateMedia({ reducedMotion: null })
 }
