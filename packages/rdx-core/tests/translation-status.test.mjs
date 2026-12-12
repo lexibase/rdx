@@ -46,7 +46,7 @@ test('a translation is untracked, current or outdated against its primary page',
   const { primary, translated } = await fixture(t)
   await writeFile(path.join(primary, '01-intro.md'), '# Intro\n\nHello.\n')
   const file = path.join(translated, '01-intro.md')
-  await writeFile(file, '﻿# Introdução\n\nOlá.\n')
+  await writeFile(file, '\uFEFF# Introdução\n\nOlá.\n')
   const status = () =>
     getTranslationStatus(getDocument('intro', { docsDir: translated }), primary)
 
@@ -57,7 +57,7 @@ test('a translation is untracked, current or outdated against its primary page',
   assert.equal(writeTranslationSourceHash(file, hash), true)
   assert.equal(
     await readFile(file, 'utf8'),
-    `﻿---\nsourceHash: '${hash}'\n---\n\n# Introdução\n\nOlá.\n`
+    `\uFEFF---\nsourceHash: '${hash}'\n---\n\n# Introdução\n\nOlá.\n`
   )
   assert.equal(writeTranslationSourceHash(file, hash), false)
   assert.equal(status().state, 'current')
@@ -72,7 +72,7 @@ test('a translation is untracked, current or outdated against its primary page',
   writeTranslationSourceHash(file, '000000000000')
   assert.equal(
     await readFile(file, 'utf8'),
-    `﻿---\nsourceHash: '000000000000'\n---\n\n# Introdução\n\nOlá.\n`
+    `\uFEFF---\nsourceHash: '000000000000'\n---\n\n# Introdução\n\nOlá.\n`
   )
   assert.equal(status().state, 'outdated')
 

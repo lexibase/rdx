@@ -43,3 +43,6 @@ yarn-error.log*
 
 .vercel
 .env*
+
+# Claude Code local settings (preview launch configs)
+.claude/
