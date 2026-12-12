@@ -122,6 +122,9 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
         '  rdx i18n sync [--prune]: add missing interface texts, categories and homepage phrases to language catalogs'
       )
       console.log(
+        '  rdx i18n mark <file...> | --all: record that translated pages match the primary-language pages'
+      )
+      console.log(
         'Plugin commands are registered through plugins in rdx.config.ts.'
       )
       return
@@ -148,6 +151,19 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
     ) {
       console.log(
         'Usage: rdx i18n sync [--prune]\nAdd missing interface texts and category names to each language’s _labels.json, and homepage phrases to home.json.\n  --prune  Remove _labels.json entries that no edition or interface text uses.'
+      )
+      return
+    }
+
+    const markTranslations = command === 'i18n' && commandArgs[0] === 'mark'
+    if (
+      markTranslations &&
+      commandArgs.length === 2 &&
+      ['--help', '-h'].includes(commandArgs[1])
+    ) {
+      const { translationMarkUsage } = await import('./translation-mark.mjs')
+      console.log(
+        `${translationMarkUsage}\nRecord that translated pages match the primary-language pages as they are now. \`rdx check\` and the page warn when a primary page changes after that.\n  --all  Mark every translated page in locale/<folder>/docs/.`
       )
       return
     }
@@ -237,6 +253,14 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
           await import('./homepage-translations.mjs')
         await syncHomepageTranslations(project)
       }
+      return
+    }
+    if (
+      markTranslations &&
+      !project.commands.some((entry) => entry.name === 'i18n')
+    ) {
+      const { markTranslations: mark } = await import('./translation-mark.mjs')
+      mark(project, commandArgs.slice(1))
       return
     }
     let homepageTranslations

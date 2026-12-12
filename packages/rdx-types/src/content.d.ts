@@ -13,6 +13,8 @@ export type RdxDocFrontmatter = {
   redirectFrom?: string[]
   /** Show a semantic highlight next to the page in the sidebar. */
   highlighting?: RdxPageHighlight
+  /** In a translation: fingerprint of the primary page it was last checked against. Written by `rdx i18n mark`. */
+  sourceHash?: string
   /** @deprecated Use order. */
   link_position?: number
   [key: string]: unknown

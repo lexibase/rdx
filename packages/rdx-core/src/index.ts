@@ -1,5 +1,12 @@
 export { getDocument, getDocsIndex, getDocsPaths } from './content/index'
 export { withBasePath } from './content/base-path'
+export {
+  getTranslationSourceHash,
+  getTranslationStatus,
+  translationSourceField,
+  writeTranslationSourceHash,
+  type TranslationStatus,
+} from './content/translation-status'
 export { collectPageRedirects } from './content/page-redirects'
 export {
   getLocalizedProject,

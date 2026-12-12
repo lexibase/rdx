@@ -11,6 +11,7 @@ import {
   getLocalizedProject,
   getDocsHref,
   getLanguageLinks,
+  getTranslationStatus,
   isFallbackPage,
   withBasePath,
 } from '@lexibase/rdx-core'
@@ -563,6 +564,28 @@ export async function DocsPage({
     ? resolveDocsRoute(originalProject, slug).categories
     : categories
   const contentLanguage = fallback ? primaryLocale!.code : project.config.lang
+  const translationFallbackDir = getSourceOptions(
+    project,
+    source
+  ).fallbackDocsDir
+  const outdatedTranslation =
+    !fallback &&
+    !!primaryLocale &&
+    !!translationFallbackDir &&
+    getTranslationStatus(document, translationFallbackDir).state === 'outdated'
+  const primaryProject = outdatedTranslation
+    ? getLocalizedProject(project, primaryLocale!.path)
+    : undefined
+  const originalHref = primaryProject
+    ? withBasePath(
+        getDocsHref(
+          primaryProject,
+          primaryProject.sources.find((entry) => entry.id === source.id),
+          currentSlug
+        ),
+        project.config.basePath
+      )
+    : undefined
   const lastUpdated = getDocumentLastUpdated(
     originalProject,
     contentSource,
@@ -689,6 +712,49 @@ export async function DocsPage({
                               project.config.basePath
                             )}
                             hrefLang={contentLanguage}
+                          />
+                        }
+                      >
+                        {messages.viewOriginal}
+                      </Button>
+                      {project.localization?.contributionUrl && (
+                        <Button
+                          variant="link"
+                          href={project.localization.contributionUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-rdx-translate-page
+                        >
+                          {messages.translateThisPage}
+                          <span className="sr-only">
+                            {' '}
+                            ({messages.opensInNewTab})
+                          </span>
+                        </Button>
+                      )}
+                    </div>
+                  </Callout>
+                )}
+                {outdatedTranslation && (
+                  <Callout
+                    lang={project.config.lang}
+                    variant="warning"
+                    title={messages.translationOutdated}
+                    data-rdx-translation-outdated
+                  >
+                    <p>
+                      {formatMessage(messages.translationOutdatedMessage, {
+                        original: primaryLocale!.label,
+                      })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <Button
+                        variant="link"
+                        nativeButton={false}
+                        render={
+                          <a
+                            href={originalHref}
+                            hrefLang={primaryLocale!.code}
                           />
                         }
                       >

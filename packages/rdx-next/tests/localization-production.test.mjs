@@ -93,6 +93,15 @@ test(
       'locale/ptbr/docs/guides/intro.mdx',
       '---\ntitle: Introdução\nredirectFrom: [/docs/introducao-antiga]\nrelated: [./install.mdx]\nprerequisites: [./install.mdx]\n---\n\n## Olá\n\nTranslatedIntroMarker\n\n[Instalar](./install.mdx#requirements)\n\n![Logo](/logo.svg)'
     )
+    await write(
+      'docs/guides/tour.mdx',
+      '---\ntitle: Tour\nlink_position: 3\n---\n\nOriginalTourMarker\n\n## A section added later'
+    )
+    // Recorded against an older primary page, so the translation is behind.
+    await write(
+      'locale/ptbr/docs/guides/tour.mdx',
+      "---\ntitle: Passeio\nsourceHash: '000000000000'\n---\n\nTranslatedTourMarker"
+    )
     await mkdir(path.join(root, 'locale/es-es/docs'), { recursive: true })
     await mkdir(path.join(root, 'locale/fr-fr/docs'), { recursive: true })
     await write(
@@ -205,7 +214,11 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     assert.equal(dates['docs/guides/intro.mdx'], '2026-08-25')
     assert.equal(dates['locale/ptbr/docs/guides/intro.mdx'], '2026-08-25')
     await rm(path.join(root, '.git'), { recursive: true, force: true })
-    assert.match(built.stdout, /3 pages checked, 0 problems/)
+    assert.match(built.stdout, /5 pages checked, 0 problems/)
+    assert.match(
+      built.stdout,
+      /locale\/ptbr\/docs\/guides\/tour\.mdx:1:1 \[warning: outdated-translation\] docs\/guides\/tour\.mdx changed after this translation\./
+    )
     assert.match(built.stderr, /orphaned translation for "Obsolete phrase"/)
     const clientOutput = path.join(root, '.rdx/.next/static')
     for (const filename of await readdir(clientOutput, { recursive: true })) {
@@ -264,6 +277,14 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       assert.doesNotMatch(translated, /data-rdx-translation-fallback/)
       assert.doesNotMatch(translated, /data-rdx-translate-page/)
       assert.doesNotMatch(translated, /data-rdx-version-trigger/)
+      assert.doesNotMatch(translated, /data-rdx-translation-outdated/)
+      const behind = await html('/pt-br/docs/guides/tour')
+      assert.match(behind, /TranslatedTourMarker/)
+      assert.match(behind, /data-rdx-translation-outdated/)
+      assert.match(behind, /PT-BR Outdated translation/)
+      assert.match(behind, /href="\/en\/docs\/guides\/tour" hrefLang="en"/)
+      assert.match(behind, /data-rdx-translate-page/)
+      assert.doesNotMatch(behind, /data-rdx-translation-fallback/)
       const fallback = await html('/pt-br/docs/guides/install')
       assert.match(fallback, /<html[^>]*lang="pt-BR"/)
       assert.match(fallback, /<main[^>]*lang="en"/)
@@ -515,7 +536,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       await rmdir(
         path.join(root, `locale/es-es/versioned_docs/version-${version}`)
       )
-    assert.match(command('build'), /13 pages checked, 0 problems/)
+    assert.match(command('build'), /19 pages checked, 0 problems/)
     await rmdir(path.join(root, 'locale/es-es/docs'))
     assert.equal(
       await readFile(

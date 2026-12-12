@@ -359,7 +359,8 @@ i18n({
 ```
 
 This adds **Help translate** below the language list and **Translate this page**
-in the missing-translation Callout. Both open the configured destination in a new
+in the missing-translation and [outdated-translation](#outdated-translations)
+Callouts. Both open the configured destination in a new
 tab. Their labels follow the interface language.
 
 Use the full URL for your repository, contribution branch and documentation
@@ -388,11 +389,57 @@ Fallback copies are excluded from the sitemap and marked `noindex, follow`.
 With `metadata.metadataBase` configured, their canonical URL points to the
 original page. Actual translations have their own metadata and language alternates.
 
+## Outdated translations
+
+When an original page changes after its translation, the translated page opens
+with an **Outdated translation** Callout. It links to the original and, with
+`contributionUrl`, to **Translate this page**. The translation stays as written.
+
+RDX compares a translation only after you record which version of the original
+it matches. After translating or reviewing a page, mark it:
+
+:::tabs
+
+### pnpm
+
+pnpm rdx i18n mark locale/ptbr/docs/guides/installation.mdx
+
+### npm
+
+npm exec -- rdx i18n mark locale/ptbr/docs/guides/installation.mdx
+
+### yarn
+
+yarn rdx i18n mark locale/ptbr/docs/guides/installation.mdx
+
+:::
+
+The command writes `sourceHash` to the translation's frontmatter. It is a
+fingerprint of the original's title, description and content, so changes to its
+other frontmatter fields, line endings or trailing spaces do not count.
+
+```md title="locale/ptbr/docs/guides/installation.mdx"
+---
+title: Instalação
+sourceHash: '3f9a1c2b7d40'
+---
+```
+
+Pass several files at once, or `--all` to mark every translation in
+`locale/<folder>/docs/`. Use `--all` to start tracking translations that already
+match their originals. Translations without `sourceHash` are not compared.
+
+When an original changes, [`rdx check`](../03-writing-documentation/checking.mdx#find-outdated-translations)
+lists each translation behind it. Update the translation, then mark it again.
+Every change counts, even a typo fix: if the translation still matches after a
+review, mark it without editing it.
+
 ## Validate content
 
 [`rdx check`](../03-writing-documentation/checking.mdx) checks the authored pages in every language,
 including links, sections and local assets. A translated page without a primary
-counterpart is reported as an error. Missing translations are allowed.
+counterpart is reported as an error. Missing translations are allowed, and
+outdated translations are reported as warnings.
 
 Interface text comes from each language's `_labels.json`. A language without a
 catalog, or an entry left empty, uses the English interface text. Your translated

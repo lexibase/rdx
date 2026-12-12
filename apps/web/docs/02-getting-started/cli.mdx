@@ -10,20 +10,21 @@ The creator, `@lexibase/create-rdx`, generates a new directory. The runtime comm
 `rdx`, belongs to the installed `@lexibase/rdx` package and works inside an
 existing documentation project. You do not need a global RDX installation.
 
-| Command                       | What it does                                                                    |
-| :---------------------------- | :------------------------------------------------------------------------------ |
-| `rdx dev`                     | [Start the development server](#development-and-production)                     |
-| `rdx build`                   | Check the documentation and build the site for production                       |
-| `rdx start`                   | Serve the production build                                                      |
-| `rdx check`                   | [Check links, anchors and local assets](#check-documentation)                   |
-| `rdx prepare`                 | [Prepare `.rdx/` without starting a server](#prepare-without-starting-a-server) |
-| `rdx add <plugin>`            | [Install `versioning`, `i18n` or `changelog`](#plugins-and-snapshots)           |
-| `rdx i18n sync`               | Add missing entries to the language catalogs                                    |
-| `rdx version <version>`       | Publish `docs/` as an edition (versioning plugin)                               |
-| `rdx archive <version>`       | Archive an edition, keeping its content (versioning plugin)                     |
-| `rdx unarchive <version>`     | Restore an archived edition (versioning plugin)                                 |
-| `rdx delete <version>`        | Permanently remove an edition (versioning plugin)                               |
-| `rdx changelog new <version>` | [Create a release note](../04-features/changelog.mdx) (changelog plugin)        |
+| Command                       | What it does                                                                          |
+| :---------------------------- | :------------------------------------------------------------------------------------ |
+| `rdx dev`                     | [Start the development server](#development-and-production)                           |
+| `rdx build`                   | Check the documentation and build the site for production                             |
+| `rdx start`                   | Serve the production build                                                            |
+| `rdx check`                   | [Check links, anchors and local assets](#check-documentation)                         |
+| `rdx prepare`                 | [Prepare `.rdx/` without starting a server](#prepare-without-starting-a-server)       |
+| `rdx add <plugin>`            | [Install `versioning`, `i18n` or `changelog`](#plugins-and-snapshots)                 |
+| `rdx i18n sync`               | Add missing entries to the language catalogs                                          |
+| `rdx i18n mark <file...>`     | [Mark translations as up to date](../04-features/languages.mdx#outdated-translations) |
+| `rdx version <version>`       | Publish `docs/` as an edition (versioning plugin)                                     |
+| `rdx archive <version>`       | Archive an edition, keeping its content (versioning plugin)                           |
+| `rdx unarchive <version>`     | Restore an archived edition (versioning plugin)                                       |
+| `rdx delete <version>`        | Permanently remove an edition (versioning plugin)                                     |
+| `rdx changelog new <version>` | [Create a release note](../04-features/changelog.mdx) (changelog plugin)              |
 
 Run the commands through your package manager, as in the examples below.
 
@@ -202,7 +203,9 @@ Use `rdx i18n sync` to add missing interface text and category names to each
 language's `_labels.json`, and missing homepage phrases to `home.json`. It works
 without the plugin for a non-English primary language. Add `--prune` to remove
 `_labels.json` entries that no edition or interface text uses.
-See [Languages](../04-features/languages.mdx).
+After translating or reviewing pages, run `rdx i18n mark` with their files, or
+`--all`, to record that they match the original pages. See
+[Languages](../04-features/languages.mdx).
 
 :::tabs
 
