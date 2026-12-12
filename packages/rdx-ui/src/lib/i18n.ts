@@ -4,6 +4,9 @@ const en = {
   translationUnavailable: 'Translation unavailable',
   translationFallback:
     'This page is not available in {requested}. You are reading the {original} version.',
+  translationOutdated: 'Outdated translation',
+  translationOutdatedMessage:
+    'The {original} version of this page changed after this translation was last updated. Some content may be missing or out of date.',
   viewOriginal: 'View the original page',
   helpTranslate: 'Help translate',
   translateThisPage: 'Translate this page',

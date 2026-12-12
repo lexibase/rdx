@@ -91,6 +91,89 @@ test('i18n sync adds missing homepage phrases, preserves catalogs and validates 
   await assert.rejects(access(path.join(rootDir, '.rdx')))
 })
 
+test('i18n mark records the primary page and check warns when it changes', async (t) => {
+  const plugin = new URL('../../rdx-plugin-i18n/dist/index.js', import.meta.url)
+    .href
+  const rootDir = await fixture(
+    t,
+    `import { i18n } from '${plugin}'; export default {
+    metadata: { applicationName: 'Docs' }, lang: 'en',
+    plugins: [i18n({ locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português', folder: 'ptbr' }] })]
+  }`
+  )
+  const docs = path.join(rootDir, 'docs')
+  const translated = path.join(rootDir, 'locale/ptbr/docs')
+  await mkdir(docs)
+  await mkdir(translated, { recursive: true })
+  const intro = path.join(docs, '01-intro.md')
+  const guide = path.join(docs, '02-guide.md')
+  const introTranslation = path.join(translated, '01-intro.md')
+  const guideTranslation = path.join(translated, '02-guide.md')
+  await writeFile(intro, '---\ntitle: Intro\n---\n\nHello.\n')
+  await writeFile(guide, '# Guide\n\nSteps.\n')
+  await writeFile(
+    introTranslation,
+    '---\r\ntitle: Introdução\r\norder: 1\r\n---\r\n\r\nOlá.\r\n'
+  )
+  await writeFile(guideTranslation, '# Guia\n\nPassos.\n')
+  const outdated = () => {
+    const result = run(rootDir, 'check', '--json')
+    assert.equal(result.status, 0, result.stderr)
+    return (JSON.parse(result.stdout).warnings ?? []).filter(
+      (warning) => warning.code === 'outdated-translation'
+    )
+  }
+  // Pages without a recorded source are not compared.
+  assert.deepEqual(outdated(), [])
+
+  for (const args of [[], ['--all', 'locale/ptbr/docs/01-intro.md'], ['--x']]) {
+    const rejected = run(rootDir, 'i18n', 'mark', ...args)
+    assert.equal(rejected.status, 1)
+    assert.match(rejected.stderr, /Usage: rdx i18n mark/)
+  }
+  const primary = run(rootDir, 'i18n', 'mark', 'docs/01-intro.md')
+  assert.equal(primary.status, 1)
+  assert.match(primary.stderr, /docs\/01-intro\.md is not a translated page/)
+
+  const marked = run(rootDir, 'i18n', 'mark', '--all')
+  assert.equal(marked.status, 0, marked.stderr)
+  assert.match(marked.stdout, /2 translations marked as up to date/)
+  const introText = await readFile(introTranslation, 'utf8')
+  assert.match(
+    introText,
+    /^---\r\ntitle: Introdução\r\norder: 1\r\nsourceHash: '[0-9a-f]{12}'\r\n---\r\n\r\nOlá\.\r\n$/
+  )
+  assert.match(
+    await readFile(guideTranslation, 'utf8'),
+    /^---\nsourceHash: '[0-9a-f]{12}'\n---\n\n# Guia\n\nPassos\.\n$/
+  )
+  const repeated = run(rootDir, 'i18n', 'mark', '--all')
+  assert.equal(repeated.status, 0, repeated.stderr)
+  assert.match(repeated.stdout, /already marked as up to date/)
+  assert.deepEqual(outdated(), [])
+
+  // Line endings and trailing spaces are not content changes.
+  await writeFile(guide, '# Guide  \r\n\r\nSteps.\r\n')
+  await writeFile(intro, '---\ntitle: Intro\n---\n\nHello.\n\n## New section\n')
+  assert.deepEqual(outdated(), [
+    {
+      file: 'locale/ptbr/docs/01-intro.md',
+      line: 1,
+      column: 1,
+      code: 'outdated-translation',
+      message:
+        'docs/01-intro.md changed after this translation. Update the translation, then run "rdx i18n mark locale/ptbr/docs/01-intro.md".',
+    },
+  ])
+
+  const one = run(rootDir, 'i18n', 'mark', 'locale/ptbr/docs/01-intro.md')
+  assert.equal(one.status, 0, one.stderr)
+  assert.match(one.stdout, /1 translation marked as up to date/)
+  assert.notEqual(await readFile(introTranslation, 'utf8'), introText)
+  assert.deepEqual(outdated(), [])
+  await assert.rejects(access(path.join(rootDir, '.rdx')))
+})
+
 async function nextProbe(rootDir) {
   const directory = path.join(rootDir, 'node_modules/next/dist/bin')
   await mkdir(directory, { recursive: true })

@@ -10,7 +10,8 @@ import type {
   RdxDocPage,
   RdxProject,
 } from '@lexibase/rdx-types'
-import { getDocsIndex } from '../content/index'
+import { getDocsIndex, getDocument } from '../content/index'
+import { getTranslationStatus } from '../content/translation-status'
 import {
   collectPageRedirects,
   type PageRedirectSource,
@@ -69,7 +70,7 @@ export type DocumentationDiagnostic = {
   suggestion?: string
 }
 type DocumentationWarning = Omit<DocumentationDiagnostic, 'code'> & {
-  code: 'unlinked' | 'redirected-link' | 'labels'
+  code: 'unlinked' | 'redirected-link' | 'labels' | 'outdated-translation'
 }
 export type DocumentationCheck = {
   checkedPages: number
@@ -360,8 +361,8 @@ export function checkDocumentation(
           { docsDir: path.resolve(project.rootDir, source.docsDir) },
           (error, file) => syntax(error, file)
         ))
-          for (const page of category.pages)
-            if (!primaryPages.has(page.slug))
+          for (const page of category.pages) {
+            if (!primaryPages.has(page.slug)) {
               diagnostics.push({
                 file: relativeFile(page.sourcePath),
                 line: 1,
@@ -370,6 +371,28 @@ export function checkDocumentation(
                 message:
                   'Translation has no primary-language counterpart with the same relative document path (without the extension).',
               })
+              continue
+            }
+            // Published editions are frozen; only the live translation can catch up.
+            if (source.id !== 'current' || source.fallbackOnly) continue
+            const translation = getDocument(page.slug, {
+              docsDir: path.resolve(project.rootDir, source.docsDir),
+            })
+            const status =
+              translation &&
+              getTranslationStatus(
+                translation,
+                path.resolve(project.rootDir, source.fallbackDocsDir)
+              )
+            if (status?.state === 'outdated')
+              warnings.push({
+                file: relativeFile(page.sourcePath),
+                line: 1,
+                column: 1,
+                code: 'outdated-translation',
+                message: `${relativeFile(status.sourcePath)} changed after this translation. Update the translation, then run "rdx i18n mark ${relativeFile(page.sourcePath)}".`,
+              })
+          }
       }
       pages = getDocsIndex(getSourceOptions(project, source), (error, file) => {
         syntax(error, file)

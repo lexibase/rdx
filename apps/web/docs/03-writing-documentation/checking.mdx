@@ -266,6 +266,20 @@ docs/guides/setup.mdx:12:1 [warning: redirected-link] "/docs/install#requirement
 The warning appears in the JSON report and counts toward `--max-warnings`.
 Historical edition redirects continue to resolve links during validation.
 
+### Find outdated translations
+
+With the [languages plugin](../04-features/languages.mdx#outdated-translations),
+a `[warning: outdated-translation]` entry means the original page changed after
+the translation was marked with `rdx i18n mark`. Update the translation, then
+run the command shown in the message.
+
+```text
+locale/ptbr/docs/guides/installation.mdx:1:1 [warning: outdated-translation] docs/guides/installation.mdx changed after this translation. Update the translation, then run "rdx i18n mark locale/ptbr/docs/guides/installation.mdx".
+```
+
+The check compares the live documentation only. Published editions keep the
+Callout they had when they were created.
+
 ## Versions
 
 With the versioning plugin enabled, RDX checks live documentation and every
