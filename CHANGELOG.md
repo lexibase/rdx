@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+## 7.3.0 — Prepared
+
+- Keep `rdx.config.ts` tidy when `rdx add` activates a plugin.
+
+- A plugin list written one entry per line gets the new plugin on its own line,
+  with the same indentation, instead of after the previous plugin's closing.
+- The new import no longer leaves an extra blank line before the configuration.
+- When `package.json` pins `@lexibase/rdx` to an exact version, the plugin is
+  installed at an exact version too, instead of with a `^` range.
+
+- Require cross-spawn 7.1.2 or later, which fixes command injection advisories on
+  Windows (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f). The CLI
+  and the project creator use it to run your package manager.
+
+Update Shiki, lucide-react and tailwind-merge to their latest patch and minor
+releases. The supported Next.js range is unchanged.
+
+- Update motion to 15. Steps and the mobile menu animate as before.
+
+- Warn readers and authors when a translation falls behind its original page.
+
+- `rdx i18n mark <file...>` (or `--all`) records in the translation's
+  frontmatter a `sourceHash`: a fingerprint of the original's title, description
+  and content. Line endings and trailing spaces do not count.
+- When the original changes afterwards, the translated page opens with an
+  **Outdated translation** Callout linking to the original and, with
+  `contributionUrl`, to **Translate this page**. The translation stays as
+  written.
+- `rdx check` reports `[warning: outdated-translation]` for each live
+  translation behind its original. Translations without `sourceHash` are not
+  compared.
+
+- Show only published editions with `versioning({ live: false })`.
+
+- In production, the live documentation leaves the edition dropdown, search,
+  the sitemap and `llms.txt`. `/docs/...` redirects temporarily to the same
+  page in the current published edition.
+- `rdx dev` still shows the live documentation for previewing the next release.
+- The build fails with a clear message while no edition is active.
+- Plugins can return `liveRedirect` from `setup` to replace the live docs with
+  one of their editions.
+
 ## 7.2.1 — Prepared
 
 - The diagrams example page in new projects no longer says the wrap-lines button
