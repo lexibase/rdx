@@ -36,8 +36,9 @@ yarn rdx add versioning
 
 The command installs the official package, adds the import and plugin entry to
 your configuration, validates it, and prepares the runtime. An already configured
-plugin is not added twice, and an installed version is preserved. Restart the
-development server after activation.
+plugin is not added twice, and an installed version is preserved. When your
+`package.json` pins `@lexibase/rdx` to an exact version, as new projects do, the
+plugin is pinned the same way. Restart the development server after activation.
 
 Use `rdx add i18n` to activate multilingual documentation. It uses the existing
 `lang` setting, asks for additional language tags and prepares their translation

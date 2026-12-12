@@ -175,26 +175,75 @@ function editPluginConfig(source, plugin, argument = '', inspect = false) {
         position = statement.end
       }
     }
+    const declaration = `import { ${specifier} } from '${packageName}'`
     edits.push({
       position,
-      text: `${newline}import { ${specifier} } from '${packageName}'${newline}`,
+      // After an import or directive, the existing blank line still separates
+      // the imports from the code; before the first statement, add one.
+      text:
+        position === file.statements[0].getStart(file)
+          ? `${declaration}${newline}${newline}`
+          : `${newline}${declaration}`,
     })
   }
+  const lineOf = (position) => file.getLineAndCharacterOfPosition(position).line
+  const indentation = (position) =>
+    /^[ \t]*/.exec(
+      source.slice(file.getLineStarts()[lineOf(position)], position)
+    )[0]
+  const call = (indent) =>
+    `${factory}(${argument.replaceAll('\n', newline + indent)})`
   if (plugins) {
-    const position = plugins.elements.length
-      ? plugins.elements.at(-1).end
-      : plugins.getStart(file) + 1
-    edits.push({
-      position,
-      text: `${plugins.elements.length ? ',' : ''} ${factory}(${argument.replaceAll('\n', newline)})`,
-    })
+    const last = plugins.elements.at(-1)
+    if (
+      last &&
+      lineOf(plugins.getStart(file)) !==
+        lineOf(plugins.elements[0].getStart(file))
+    ) {
+      // One plugin per line: follow the indentation of the last one.
+      const indent = indentation(last.getStart(file))
+      edits.push(
+        plugins.elements.hasTrailingComma
+          ? {
+              position: source.indexOf(',', last.end) + 1,
+              text: `${newline}${indent}${call(indent)},`,
+            }
+          : {
+              position: last.end,
+              text: `,${newline}${indent}${call(indent)}`,
+            }
+      )
+    } else
+      edits.push({
+        position: last ? last.end : plugins.getStart(file) + 1,
+        text: `${last ? ', ' : ''}${call('')}`,
+      })
   } else {
-    if (properties.length && !properties.hasTrailingComma)
-      edits.push({ position: properties.at(-1).end, text: ',' })
-    edits.push({
-      position: config.end - 1,
-      text: `${newline}  plugins: [${factory}(${argument.replaceAll('\n', newline)})],${newline}`,
-    })
+    const closing = config.end - 1
+    const lineStart = file.getLineStarts()[lineOf(closing)]
+    const last = properties.at(-1)
+    const comma = properties.hasTrailingComma
+      ? source.indexOf(',', last.end) + 1
+      : undefined
+    if (!last)
+      edits.push({
+        position: closing,
+        text: `${newline}  plugins: [${call('  ')}],${newline}`,
+      })
+    else if (!source.slice(lineStart, closing).trim()) {
+      // The closing brace has its own line: add the property above it.
+      const indent = indentation(last.getStart(file))
+      if (comma === undefined) edits.push({ position: last.end, text: ',' })
+      edits.push({
+        position: lineStart,
+        text: `${indent}plugins: [${call(indent)}],${newline}`,
+      })
+    } else
+      edits.push(
+        comma === undefined
+          ? { position: last.end, text: `, plugins: [${call('')}]` }
+          : { position: comma, text: ` plugins: [${call('')}],` }
+      )
   }
   for (const edit of edits.sort((a, b) => b.position - a.position))
     source =

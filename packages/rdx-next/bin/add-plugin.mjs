@@ -163,7 +163,13 @@ export function installPackage(
     const args =
       request.kind === 'restore'
         ? ['install']
-        : [manager === 'npm' ? 'install' : 'add', request.specifier]
+        : [
+            manager === 'npm' ? 'install' : 'add',
+            request.specifier,
+            ...(request.exact
+              ? [manager === 'yarn' ? '--exact' : '--save-exact']
+              : []),
+          ]
     const nodeEntry =
       env.npm_config_user_agent?.startsWith(`${manager}/`) &&
       env.npm_execpath &&
@@ -315,6 +321,16 @@ async function addPlugin(rootDir, options, definition) {
   }
   if (!declared || !installed) {
     const request = pluginInstallRequest(runtimeVersion, declared, packageName)
+    // Follow the project's style: generated projects pin RDX to exact versions.
+    const framework =
+      pkg.dependencies?.['@lexibase/rdx'] ??
+      pkg.devDependencies?.['@lexibase/rdx']
+    if (
+      request.kind === 'add' &&
+      typeof framework === 'string' &&
+      /^\d+\.\d+\.\d+(?:-[\da-zA-Z.-]+)?$/.test(framework)
+    )
+      request.exact = true
     log(
       request.kind === 'restore'
         ? `Restoring the declared ${packageName} dependency with ${manager}...`
