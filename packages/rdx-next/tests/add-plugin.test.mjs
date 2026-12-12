@@ -22,7 +22,13 @@ import {
   parseAddArguments,
   versioningInstallRequest,
 } from '../bin/add-plugin.mjs'
-import { activateVersioning, versioningPackage } from '../bin/plugin-config.mjs'
+import {
+  activateChangelog,
+  activateI18n,
+  activateVersioning,
+  changelogPackage,
+  versioningPackage,
+} from '../bin/plugin-config.mjs'
 
 const cli = fileURLToPath(new URL('../bin/rdx.mjs', import.meta.url))
 const runtimePackage = JSON.parse(
@@ -78,6 +84,42 @@ test('literal editing preserves imports, aliases, comments, plugin options, CRLF
   assert.equal(activateVersioning(result), result)
   const crlf = activateVersioning(basic.replaceAll('\n', '\r\n'))
   assert.doesNotMatch(crlf, /(?<!\r)\n/)
+})
+
+test('multi-line configurations get one plugin per line and no extra blank lines', () => {
+  const header = `import { defineConfig } from '@lexibase/rdx'\nimport { i18n } from '@lexibase/rdx-i18n'\n`
+  const added = `import { changelog } from '${changelogPackage}'\n`
+  const options = `    i18n({\n      locales: [{ code: 'en', label: 'English' }],\n    })`
+  const config = (plugins) =>
+    `\nexport default defineConfig({\n  lang: 'en',\n  plugins: [\n${plugins}\n  ],\n})\n`
+  const source = header + config(`${options},`)
+  const expected = header + added + config(`${options},\n    changelog(),`)
+  assert.equal(activateChangelog(source), expected)
+  assert.equal(
+    activateChangelog(source.replaceAll('\n', '\r\n')),
+    expected.replaceAll('\n', '\r\n')
+  )
+  // Without a trailing comma, the new plugin stays last without one.
+  assert.equal(
+    activateChangelog(header + config(options)),
+    header + added + config(`${options},\n    changelog()`)
+  )
+  // Options of a new multi-line call follow the plugin's indentation.
+  const versioned = `import { versioning } from '${versioningPackage}'\n\nexport default {\n  plugins: [\n    versioning(),\n  ],\n}\n`
+  assert.match(
+    activateI18n(versioned, [{ code: 'en', label: 'English' }]),
+    /\n {4}versioning\(\),\n {4}i18n\(\{\n {6}"locales": \[\n {8}\{\n/
+  )
+
+  for (const lang of [`  lang: 'en',`, `  lang: 'en'`])
+    assert.equal(
+      activateChangelog(`export default {\n${lang}\n}\n`),
+      `${added}\nexport default {\n  lang: 'en',\n  plugins: [changelog()],\n}\n`
+    )
+  assert.equal(
+    activateChangelog(`'use client'\n\nexport default { lang: 'en' }\n`),
+    `'use client'\n${added}\nexport default { lang: 'en', plugins: [changelog()] }\n`
+  )
 })
 
 test('unsafe dynamic shapes and syntax errors receive manual instructions', () => {
@@ -183,6 +225,20 @@ test('offline npm/pnpm/yarn execution installs the chosen channel or restores wi
         [manager === 'npm' ? 'install' : 'add', request.specifier]
       )
     }
+    await installPackage(manager, root, env, {
+      ...versioningInstallRequest('1.0.0'),
+      exact: true,
+    })
+    assert.deepEqual(
+      JSON.parse(
+        await readFile(path.join(root, 'installer-args.json'), 'utf8')
+      ),
+      [
+        manager === 'npm' ? 'install' : 'add',
+        versioningInstallRequest('1.0.0').specifier,
+        manager === 'yarn' ? '--exact' : '--save-exact',
+      ]
+    )
     await installPackage(
       manager,
       root,
@@ -237,6 +293,31 @@ test('first activation installs and validates without leaving backups or tempora
   )
   assert.equal(files.includes('versions.json'), false)
   assert.equal(files.includes('.rdx'), false)
+})
+
+test('a project that pins RDX exactly installs the plugin at an exact version', async (t) => {
+  for (const [framework, exact] of [
+    ['7.2.1', true],
+    ['7.3.0-beta.1', true],
+    ['^7.2.1', false],
+    [undefined, false],
+  ]) {
+    const root = await fixture(t)
+    const pkgFile = path.join(root, 'package.json')
+    const pkg = JSON.parse(await readFile(pkgFile, 'utf8'))
+    if (framework) pkg.dependencies = { '@lexibase/rdx': framework }
+    await writeFile(pkgFile, JSON.stringify(pkg))
+    let received
+    await addVersioning(root, {
+      log: silent,
+      env: {},
+      install: async (manager, cwd, env, request) => {
+        received = request
+        await installStub(root)
+      },
+    })
+    assert.equal(received.exact === true, exact, framework)
+  }
 })
 
 test('installed-but-disabled and configured-but-missing packages are repaired without duplicate entries', async (t) => {
