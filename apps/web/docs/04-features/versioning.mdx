@@ -130,6 +130,32 @@ Switch editions in the navbar to search a different version.
 The official RDX development site calls its live edition **Canary**. Generated
 projects call theirs **Current**.
 
+## Show only published editions
+
+By default, readers can open the live documentation next to the published
+editions. When unreleased work should stay out of the published site, turn the
+live edition off in `rdx.config.ts`:
+
+```ts
+plugins: [versioning({ live: false })],
+```
+
+In production, both after `rdx build` and on the deployed site:
+
+- the dropdown and search list only published editions;
+- `/docs/...` redirects to the same page in the current published edition, the
+  first active entry in `versions.json`. The redirect is temporary, so readers
+  reach the next edition as soon as you publish it. A page that exists only in
+  the live documentation returns a 404;
+- the sitemap and `llms.txt` list only published editions.
+
+`rdx dev` keeps the live documentation, so you can preview the next release
+before publishing it. The build fails while `versions.json` has no active
+edition: publish one with `rdx version` first.
+
+This option hides unreleased pages from readers of your site; it is not access
+control. If your repository is public, the live `docs/` remain readable there.
+
 ## Archive an older edition
 
 Archive a published snapshot:

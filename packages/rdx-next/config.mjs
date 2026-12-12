@@ -154,20 +154,46 @@ export async function getRdxTracingConfig({
       )
     })
   )
+  const bases = [
+    '/docs',
+    ...(project.localization?.locales.map((locale) => `/${locale.path}/docs`) ??
+      []),
+  ]
   const redirects = project.sources
-    .filter((source) => source.redirectTo !== undefined)
+    .filter((source) => source.redirectTo !== undefined && source.routePrefix)
     .flatMap((source) =>
-      [
-        '/docs',
-        ...(project.localization?.locales.map(
-          (locale) => `/${locale.path}/docs`
-        ) ?? []),
-      ].map((base) => ({
+      bases.map((base) => ({
         source: `${base}/${source.routePrefix}/:path*`,
         destination: `${base}/${source.redirectTo}/:path*`,
         permanent: true,
       }))
     )
+  const live = project.sources.find((source) => !source.routePrefix)
+  if (live?.redirectTo !== undefined) {
+    // Everything below /docs except the editions and the built-in index.
+    const reserved = [
+      ...project.sources
+        .filter((source) => source.routePrefix)
+        .map((source) => source.routePrefix),
+      'llms.txt',
+    ]
+      .map((segment) => segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|')
+    for (const base of bases)
+      redirects.push(
+        // Temporary: the current published edition changes with each release.
+        {
+          source: base,
+          destination: `${base}/${live.redirectTo}`,
+          permanent: false,
+        },
+        {
+          source: `${base}/:path((?!(?:${reserved})(?:/|$)).+)`,
+          destination: `${base}/${live.redirectTo}/:path`,
+          permanent: false,
+        }
+      )
+  }
   if (project.localization) {
     const primary = project.localization.locales.find(
       (locale) => locale.code === project.localization.defaultLocale

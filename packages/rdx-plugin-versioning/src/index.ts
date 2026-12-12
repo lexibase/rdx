@@ -27,6 +27,20 @@ import {
 export type VersioningOptions = {
   versionsFile?: string
   versionsDir?: string
+  /**
+   * Show the live documentation in production. With `false`, production
+   * serves only published editions and the live docs redirect to the latest.
+   */
+  live?: boolean
+}
+
+/** `rdx dev` keeps the live docs; builds and deployed servers hide them. */
+function isProduction(command: string) {
+  return (
+    command === 'build' ||
+    command === 'start' ||
+    process.env.NODE_ENV === 'production'
+  )
 }
 
 const versionPattern = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9][a-zA-Z0-9.-]*)?$/
@@ -185,13 +199,15 @@ export function versioning(options: VersioningOptions = {}): RdxPlugin {
     options === null ||
     Array.isArray(options) ||
     Object.keys(options).some(
-      (key) => !['versionsFile', 'versionsDir'].includes(key)
+      (key) => !['versionsFile', 'versionsDir', 'live'].includes(key)
     )
   ) {
     throw new Error(
-      'versioning() accepts only versionsFile and versionsDir options.'
+      'versioning() accepts only versionsFile, versionsDir and live options.'
     )
   }
+  if (options.live !== undefined && typeof options.live !== 'boolean')
+    throw new Error('versioning() live must be true or false.')
   return {
     name: '@lexibase/rdx-versioning',
     apiVersion: 1,
@@ -211,8 +227,15 @@ export function versioning(options: VersioningOptions = {}): RdxPlugin {
         )
       }
       const versions = parseVersions(versionsFile)
+      const hideLive = options.live === false && isProduction(context.command)
+      if (hideLive && !versions.active.length)
+        throw new Error(
+          `versioning({ live: false }) shows only published editions in production, but ${path.relative(context.rootDir, versionsFile)} has no active edition. Run "rdx version <version>" first, or remove live: false.`
+        )
       return {
         runtimeFiles: [path.relative(context.rootDir, versionsFile)],
+        // The first active entry is the current published edition, as in llms.txt.
+        ...(hideLive ? { liveRedirect: versions.active[0] } : {}),
         sources: [
           ...versions.active,
           ...versions.archived,

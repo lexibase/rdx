@@ -76,12 +76,22 @@ export type RdxPlugin = {
         sources?: RdxContentSource[]
         runtimeFiles?: string[]
         localization?: RdxLocalizationOptions
+        /**
+         * Route prefix of a contributed edition that readers get instead of
+         * the live docs. Requests for the live docs redirect there temporarily.
+         */
+        liveRedirect?: string
       }
     | void
     | Promise<{
         sources?: RdxContentSource[]
         runtimeFiles?: string[]
         localization?: RdxLocalizationOptions
+        /**
+         * Route prefix of a contributed edition that readers get instead of
+         * the live docs. Requests for the live docs redirect there temporarily.
+         */
+        liveRedirect?: string
       } | void>
   commands?: RdxPluginCommand[]
   /** Synchronous, declaration-only hook. It must not write or reserve paths. */

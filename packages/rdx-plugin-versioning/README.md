@@ -46,8 +46,11 @@ Both commands retain the snapshot directory and URLs. Entries can also be moved
 manually between the two arrays. Existing
 snapshots are never overwritten. Removing the plugin does not delete content.
 
-Options: `versionsFile` (default `versions.json`) and `versionsDir` (default
-`versioned_docs`). Keep snapshots outside the live docs directory.
+Options: `versionsFile` (default `versions.json`), `versionsDir` (default
+`versioned_docs`) and `live` (default `true`). Keep snapshots outside the live
+docs directory. With `live: false`, production builds serve only published
+editions and redirect `/docs/...` temporarily to the current published edition;
+`rdx dev` still shows the live docs.
 
 The plugin declares its manifest through `runtimeFiles` so the Next adapter
 includes custom manifest paths in production deployments together with active

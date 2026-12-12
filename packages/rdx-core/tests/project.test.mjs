@@ -201,6 +201,55 @@ test('historical prefixes resolve content but do not multiply static pages, and 
   )
 })
 
+test('a plugin can replace the live docs with one of its published editions', async (t) => {
+  const rootDir = await fixture(t)
+  const release = {
+    id: 'release',
+    label: '1.1.0',
+    routePrefix: '1.1.0',
+    docsDir: 'docs',
+  }
+  const alias = {
+    ...release,
+    id: 'old',
+    routePrefix: '1.0.0',
+    redirectTo: '1.1.0',
+  }
+  const plugin = (liveRedirect, name = 'releases') => ({
+    name,
+    apiVersion: 1,
+    setup: () => ({ sources: [release, alias], liveRedirect }),
+  })
+  const input = (...plugins) => ({
+    metadata: { applicationName: 'Test' },
+    plugins,
+  })
+  const project = await createRdxProject(input(plugin('1.1.0')), { rootDir })
+  assert.equal(project.sources[0].id, 'current')
+  assert.equal(project.sources[0].redirectTo, '1.1.0')
+  assert.deepEqual(getProjectDocsPaths(project), ['1.1.0/guides/intro'])
+  assert.equal(
+    resolveDocsRoute(project, ['guides', 'intro']).source.redirectTo,
+    '1.1.0'
+  )
+  for (const target of ['missing', '1.0.0', '', 3])
+    await assert.rejects(
+      createRdxProject(input(plugin(target)), { rootDir }),
+      /liveRedirect/
+    )
+  await assert.rejects(
+    createRdxProject(
+      input(plugin('1.1.0'), {
+        name: 'other',
+        apiVersion: 1,
+        setup: () => ({ liveRedirect: '1.1.0' }),
+      }),
+      { rootDir }
+    ),
+    /Only one plugin may replace the live documentation/
+  )
+})
+
 test('docsDir is rejected even when it repeats the fixed docs/ convention', () => {
   for (const docsDir of ['docs', 'content', '..', undefined])
     assert.throws(

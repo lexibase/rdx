@@ -1935,6 +1935,48 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
 
     running.close()
     running = undefined
+
+    // live: false keeps unreleased docs out of production.
+    await writeFile(
+      configPath,
+      `import { versioning } from '@lexibase/rdx-versioning'
+export default { metadata: { applicationName: 'RDX' }, search: true, plugins: [versioning({ live: false })] }`
+    )
+    await command(rootDir, cli, ['prepare'])
+    await command(rootDir, nextCli, ['build', path.join(rootDir, '.rdx')])
+    running = await server(rootDir, 'start')
+    for (const [from, to] of [
+      ['/docs', '/docs/2.1.0'],
+      ['/docs/init/intro', '/docs/2.1.0/init/intro'],
+      ['/docs/init/new', '/docs/2.1.0/init/new'],
+    ]) {
+      const response = await fetch(`${running.base}${from}`, {
+        redirect: 'manual',
+      })
+      // Temporary: the destination moves to each new edition.
+      assert.equal(response.status, 307, `${from}\n${running.logs()}`)
+      assert.equal(response.headers.get('location'), to)
+    }
+    const released = await (
+      await fetch(`${running.base}/docs/2.1.0/init/intro`)
+    ).text()
+    assert.doesNotMatch(released, /Changed live body/)
+    const trigger =
+      released.match(/data-rdx-version-trigger[\s\S]*?<\/button>/)?.[0] ?? ''
+    assert.match(trigger, />2\.1\.0</)
+    assert.doesNotMatch(trigger, />Current</)
+    assert.equal(
+      (await fetch(`${running.base}/docs/2.1.0/init/new`)).status,
+      404
+    )
+    assert.equal((await fetch(`${running.base}/rdx-search/_`)).status, 404)
+    assert.doesNotMatch(
+      await (await fetch(`${running.base}/docs/llms.txt`)).text(),
+      /Only in current|\/docs\/init\//
+    )
+    running.close()
+    running = undefined
+
     await writeFile(
       path.join(rootDir, 'home.tsx'),
       await readFile(
