@@ -522,16 +522,16 @@ export async function DocsPage({
     document,
     categories,
   } = resolveDocsRoute(project, slug)
-  if (source.redirectTo !== undefined)
-    permanentRedirect(
-      getDocsHref(
-        project,
-        project.sources.find(
-          (entry) => entry.routePrefix === source.redirectTo
-        ),
-        slug?.slice(1).join('/')
-      )
+  if (source.redirectTo !== undefined) {
+    const destination = getDocsHref(
+      project,
+      project.sources.find((entry) => entry.routePrefix === source.redirectTo),
+      (source.routePrefix ? slug?.slice(1) : slug)?.join('/')
     )
+    // Hidden live docs point at the latest edition, which changes per release.
+    if (!source.routePrefix) redirect(destination)
+    permanentRedirect(destination)
+  }
   if (!currentSlug)
     return (
       <>

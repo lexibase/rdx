@@ -421,6 +421,7 @@ export async function createRdxProject(
     }
   })
   let localization: RdxProject['localization']
+  let liveRedirect: string | undefined
   const commandNames = new Set([
     'dev',
     'build',
@@ -481,6 +482,16 @@ export async function createRdxProject(
         const resolved = resolveProjectPath(rootDir, filename, field)
         runtimeFiles.add(path.relative(rootDir, resolved))
       }
+    }
+    if (contribution.liveRedirect !== undefined) {
+      if (liveRedirect !== undefined)
+        throw new RdxConfigError(
+          'Only one plugin may replace the live documentation.'
+        )
+      liveRedirect = text(
+        contribution.liveRedirect,
+        `plugin "${plugin.name}" liveRedirect`
+      )
     }
     if (contribution.sources === undefined) continue
     if (!Array.isArray(contribution.sources))
@@ -572,8 +583,19 @@ export async function createRdxProject(
       sources.push(source as RdxContentSource)
     }
   }
+  if (liveRedirect !== undefined) {
+    const target = sources.find(
+      (entry) => entry.routePrefix && entry.routePrefix === liveRedirect
+    )
+    if (!target || target.redirectTo !== undefined)
+      throw new RdxConfigError(
+        `liveRedirect "${liveRedirect}" must reference a published edition.`
+      )
+    // The live docs stay out of navigation, search and indexes, like aliases.
+    sources[0] = { ...sources[0]!, redirectTo: liveRedirect }
+  }
   for (const source of sources) {
-    if (source.redirectTo === undefined) continue
+    if (source.redirectTo === undefined || source.id === 'current') continue
     const target = sources.find(
       (entry) => entry.routePrefix === source.redirectTo
     )

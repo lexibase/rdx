@@ -145,3 +145,8 @@ reads. Keep it idempotent and scope writes to explicit preparation or plugin
 commands. Each entry in `commands` has a `name`, `description`, and
 `run(context)`, which also receives `args: string[]`. Command names must be
 unique and avoid built-in CLI commands.
+
+`setup` may also return `liveRedirect`, the route prefix of one of its
+published sources. RDX then leaves the live documentation out of navigation,
+search and indexes, and redirects its URLs temporarily to that source. The
+versioning plugin uses it for `live: false`. Only one plugin may return it.

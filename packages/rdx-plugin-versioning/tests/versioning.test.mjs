@@ -730,3 +730,76 @@ test('snapshot paths cannot overlap live docs or escape the project', async (t) 
     )
   }
 })
+
+test('live: false serves only published editions in production and keeps the live docs in development', async (t) => {
+  const rootDir = await fixture(t)
+  const hidden = () => ({
+    metadata: { applicationName: 'Docs' },
+    plugins: [versioning({ live: false })],
+  })
+  for (const command of ['build', 'start'])
+    await assert.rejects(
+      createRdxProject(hidden(), { rootDir, command }),
+      /no active edition.*rdx version <version>/
+    )
+  const project = await createRdxProject(hidden(), {
+    rootDir,
+    command: 'prepare',
+  })
+  for (const version of ['1.0.0', '2.0.0'])
+    await project.commands
+      .find((entry) => entry.name === 'version')
+      .run({
+        rootDir,
+        config: project.config,
+        command: 'version',
+        args: [version],
+      })
+  await writeFile(path.join(rootDir, 'docs/guides/intro.mdx'), 'Unreleased')
+
+  const development = await createRdxProject(hidden(), { rootDir })
+  assert.equal(development.sources[0].redirectTo, undefined)
+  assert.equal(
+    resolveDocsRoute(development, ['guides', 'intro']).document.content,
+    'Unreleased'
+  )
+
+  const production = await createRdxProject(hidden(), {
+    rootDir,
+    command: 'build',
+  })
+  assert.equal(production.sources[0].id, 'current')
+  assert.equal(production.sources[0].redirectTo, '2.0.0')
+  assert.deepEqual(getProjectDocsPaths(production), [
+    '2.0.0/guides/intro',
+    '1.0.0/guides/intro',
+  ])
+
+  const previous = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  t.after(() => {
+    if (previous === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = previous
+  })
+  const deployed = await createRdxProject(hidden(), { rootDir })
+  assert.equal(deployed.sources[0].redirectTo, '2.0.0')
+  const visible = await createRdxProject(config(), { rootDir })
+  assert.equal(visible.sources[0].redirectTo, undefined)
+
+  await writeFile(
+    path.join(rootDir, 'versions.json'),
+    JSON.stringify({ active: [], archived: ['1.0.0', '2.0.0'] })
+  )
+  await assert.rejects(
+    createRdxProject(hidden(), { rootDir }),
+    /no active edition/
+  )
+})
+
+test('live accepts only booleans', () => {
+  assert.throws(() => versioning({ live: 'no' }), /true or false/)
+  assert.throws(
+    () => versioning({ hidden: true }),
+    /versionsFile, versionsDir and live/
+  )
+})
