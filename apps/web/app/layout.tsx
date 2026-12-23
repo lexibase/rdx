@@ -3,6 +3,7 @@ import { Bebas_Neue, Space_Mono } from 'next/font/google'
 import '@lexibase/rdx-next/styles.css'
 import '../rdx.css'
 import { LocaleProvider } from '@lexibase/rdx-ui/providers/locale-provider'
+import { CodeWrapScript } from '@lexibase/rdx-ui/components/code-wrap-script'
 import { ThemeProvider } from '@lexibase/rdx-ui/providers/theme-provider'
 import { SkipLink } from '@lexibase/rdx-ui/components/skip-link'
 import { getRdxMetadata } from '@lexibase/rdx-next/runtime'
@@ -43,6 +44,7 @@ export default async function RootLayout({
         <meta name="theme-color" content="#0a0a0a" />
       </head>
       <body className={`${bebas.variable} ${spaceMono.variable} antialiased`}>
+        <CodeWrapScript />
         <ThemeProvider
           disableTransitionOnChange
           enableSystem

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 
 import { renderMermaid } from '../lib/mermaid'
+import { useCodeWrap } from '../lib/code-wrap'
 import { useMessages } from '../providers/locale-provider'
 import { Button } from './button'
 import {
@@ -50,7 +51,7 @@ export function MdxMermaid({
   lineNumbers?: boolean
   startLine?: number
   preProps: ComponentProps<'pre'>
-  /** Initial wrapping state of the source view. */
+  /** Source wrapping until the reader makes a choice, shared with code blocks. */
   defaultWrap?: boolean
 }) {
   const messages = useMessages()
@@ -58,7 +59,7 @@ export function MdxMermaid({
   const block = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   const [sourceView, setSourceView] = useState(false)
-  const [wrap, setWrap] = useState(defaultWrap)
+  const [wrap, toggleWrap] = useCodeWrap(defaultWrap)
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{
     source: string
@@ -208,7 +209,7 @@ export function MdxMermaid({
               title={messages.wrapCode}
               active={wrap}
               aria-pressed={wrap}
-              onClick={() => setWrap(!wrap)}
+              onClick={(event) => toggleWrap(event.currentTarget)}
             >
               <WrapText aria-hidden="true" />
             </Button>

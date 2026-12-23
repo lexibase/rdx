@@ -212,6 +212,23 @@
   color: var(--shiki-dark, inherit);
 }
 
+/* CodeWrapScript marks the reader's saved choice before the first paint. Match
+   that layout until React renders it, so blocks keep their height. Only blocks
+   with the wrap action take part; a composed CodeBlock keeps its own setting. */
+[data-rdx-code-wrap='on'] [data-rdx-code-block] pre:not([data-wrap]) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+[data-rdx-code-wrap='on'] [data-rdx-code-block] pre:not([data-wrap]) > code {
+  min-width: 0;
+}
+[data-rdx-code-wrap='off'] [data-rdx-code-block] pre[data-wrap] {
+  white-space: pre;
+}
+[data-rdx-code-wrap='off'] [data-rdx-code-block] pre[data-wrap] > code {
+  min-width: max-content;
+}
+
 /* Only document navigation participates; desktop and reduced motion stay still. */
 :root:active-view-transition-type(
     rdx-doc-forward,
