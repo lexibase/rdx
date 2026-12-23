@@ -1,6 +1,6 @@
-# RDX public API — 7.3
+# RDX public API — 7.4
 
-This document describes the public API of RDX 7.3 See the release instructions
+This document describes the public API of RDX 7.4 See the release instructions
 in [PUBLISHING.md](./PUBLISHING.md).
 
 RDX 3.0 installs the complete shadcn Code Block and Dialog compositions. Markdown
@@ -38,13 +38,13 @@ framework selects the tested runtime and UI packages. Current package versions:
 | ------------------------ | ------- |
 | @lexibase/rdx-types      | 2.10.0  |
 | @lexibase/rdx-core       | 4.1.0   |
-| @lexibase/rdx-ui         | 4.3.0   |
+| @lexibase/rdx-ui         | 4.4.0   |
 | @lexibase/rdx-versioning | 1.5.0   |
 | @lexibase/rdx-i18n       | 1.0.17  |
 | @lexibase/rdx-changelog  | 0.1.9   |
-| @lexibase/rdx-next       | 7.3.0   |
-| @lexibase/rdx            | 7.3.0   |
-| @lexibase/create-rdx     | 7.3.0   |
+| @lexibase/rdx-next       | 7.4.0   |
+| @lexibase/rdx            | 7.4.0   |
+| @lexibase/create-rdx     | 7.4.0   |
 
 <!-- rdx:packages:end -->
 

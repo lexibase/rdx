@@ -1,0 +1,54 @@
+---
+title: Introduction
+description: Simple documentation, built on Next.js, Tailwind CSS, and shadcn/ui.
+order: 1
+---
+
+RDX turns folders and `.md` or `.mdx` files into a documentation website. Write your content,
+choose the features you need, and keep the framework's internal application out of your way.
+
+## The idea
+
+- A folder inside `docs/` becomes a sidebar category.
+- A `.md` or `.mdx` file becomes a page.
+- `rdx.config.ts` controls branding, metadata, navigation, and optional features.
+- `.rdx/` contains the generated Next.js application. You do not maintain it.
+
+The foundation is **Next.js + Tailwind CSS + shadcn/ui**, using the **Base UI**
+variant. RDX adds the documentation layer: content indexing, Markdown integration,
+search, heading navigation, and optional version snapshots.
+
+## What is included?
+
+| Feature                                                                                                | How to use it                                                                   |
+| :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| File-based pages and categories                                                                        | Add folders and Markdown or MDX files                                           |
+| Markdown, tables, and highlighted code                                                                 | Write standard Markdown                                                         |
+| Code diffs and directory trees                                                                         | Use `diff` and `folder` fences                                                  |
+| [Mermaid diagrams](../03-writing-documentation/diagrams.mdx)                                           | Use a `mermaid` fence                                                           |
+| Image previews                                                                                         | Click an image written with standard Markdown                                   |
+| Callouts, Tabs, Accordion, [Steps](../03-writing-documentation/steps.mdx), and keyboard keys           | Use the built-in Markdown components                                            |
+| Navbar, sidebar, theme, and [reader navigation](../04-features/navigation.mdx)                         | Included in the shared layout                                                   |
+| [Link and asset checks](../03-writing-documentation/checking.mdx)                                      | Run `rdx check`; `rdx build` runs it too                                        |
+| Last updated dates and [Edit this page](../03-writing-documentation/document-links.mdx#edit-this-page) | Last updated from Git; enable `editPage`                                        |
+| [Markdown exports and `llms.txt`](../05-guides/llms.mdx)                                               | Included; **Copy this page** and **Open in Claude** or **ChatGPT** on each page |
+| [`AGENTS.md`](../05-guides/ai-agents.mdx) for AI coding agents                                         | Created with new projects                                                       |
+| Local search                                                                                           | Enable `search: true`                                                           |
+| Table of contents                                                                                      | Enable `TOC: true`                                                              |
+| Optional homepage                                                                                      | Enable `homepage.enabled`                                                       |
+| [Versioned documentation](../04-features/versioning.mdx)                                               | Run `rdx add versioning`                                                        |
+| [Multiple languages](../04-features/languages.mdx)                                                     | Run `rdx add i18n`                                                              |
+| [Release notes](../04-features/changelog.mdx)                                                          | Run `rdx add changelog`                                                         |
+
+## Start here
+
+Follow [Installation](../02-getting-started/installation.mdx), then
+[create your first page](../03-writing-documentation/create-docs.mdx).
+The [configuration reference](../02-getting-started/config.mdx) explains the options without
+requiring you to edit generated Next.js files.
+
+## Keep it simple
+
+Use ordinary Markdown for ordinary content. Add a component when it helps the
+reader, not to fill the page. Keep each page focused on a task, explain the
+steps, and include a working example.
