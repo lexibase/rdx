@@ -39,6 +39,10 @@ npm create @lexibase/rdx@latest my-docs -- --skip-install
 `.rdx/`. Otherwise the creator uses the invoking package manager and prepares
 the runtime. Follow the commands printed by the generator.
 
+`--hosting vercel`, `netlify` or `render` adds that host's configuration file:
+`vercel.json`, `netlify.toml` or `render.yaml`. In a terminal the creator asks
+for the host; without one, or with `--hosting other`, it adds no file.
+
 The creator then initializes a Git repository with an initial commit, unless the
 directory is already inside a Git or Mercurial repository, Git is unavailable or
 the commit fails. `--no-git` skips this step.

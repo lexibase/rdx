@@ -68,6 +68,7 @@ test('argument parsing rejects unknown options and multiple names', () => {
   assert.deepEqual(parseArguments(['--skip-install', 'my-docs']), {
     projectName: 'my-docs',
     lang: undefined,
+    hosting: undefined,
     skipInstall: true,
     agentsMd: true,
     git: true,
@@ -81,6 +82,13 @@ test('argument parsing rejects unknown options and multiple names', () => {
   assert.equal(parseArguments(['--lang=ES-es', 'docs']).lang, 'es-ES')
   assert.throws(() => parseArguments(['--lang']), /language tag/)
   assert.throws(() => parseArguments(['--lang', 'not a tag']), /not a valid/)
+  assert.equal(
+    parseArguments(['docs', '--hosting', 'render']).hosting,
+    'render'
+  )
+  assert.equal(parseArguments(['--hosting=other', 'docs']).hosting, 'other')
+  for (const args of [['--hosting'], ['--hosting', 'heroku'], ['--hosting=']])
+    assert.throws(() => parseArguments(args), /vercel, netlify, render, other/)
   assert.equal(parseArguments(['-h']).help, true)
   assert.equal(parseArguments(['-v']).version, true)
   assert.throws(() => parseArguments(['--skip-instal']), /Unknown option/)
@@ -116,6 +124,7 @@ test('help and version exit without prompting, installing or creating files', as
   const help = run(root, ['--help'])
   assert.equal(help.status, 0, help.stderr)
   assert.match(help.stdout, /Usage: create-rdx/)
+  assert.match(help.stdout, /--hosting/)
   assert.match(help.stdout, /--skip-install/)
   assert.match(help.stdout, /--no-agents-md/)
   assert.match(help.stdout, /--no-git/)
@@ -189,6 +198,56 @@ test('folder case is preserved while the package name is lowercase and skip-inst
       result.stdout,
       new RegExp(`${manager === 'npm' ? 'npm run' : manager} dev`)
     )
+  }
+})
+
+test('--hosting writes only the chosen host file, with the commands of the package manager', async (t) => {
+  const root = await fixture(t)
+  const hostFiles = ['vercel.json', 'netlify.toml', 'render.yaml']
+  const create = async (name, manager, args) => {
+    const result = run(root, [name, '--skip-install', '--no-git', ...args], {
+      npm_config_user_agent: `${manager}/1.0.0`,
+    })
+    assert.equal(result.status, 0, result.stderr)
+    const files = await readdir(path.join(root, name))
+    return {
+      stdout: result.stdout,
+      files: files.filter((file) => hostFiles.includes(file)),
+      read: (file) => readFile(path.join(root, name, file), 'utf8'),
+    }
+  }
+
+  const vercel = await create('on-vercel', 'pnpm', ['--hosting', 'vercel'])
+  assert.deepEqual(vercel.files, ['vercel.json'])
+  assert.match(vercel.stdout, /vercel\.json is ready.*\/deployment/)
+  assert.deepEqual(JSON.parse(await vercel.read('vercel.json')), {
+    $schema: 'https://openapi.vercel.sh/vercel.json',
+    framework: 'nextjs',
+    installCommand: 'pnpm install --frozen-lockfile',
+    buildCommand: 'pnpm build',
+    outputDirectory: '.rdx/.next',
+  })
+
+  const netlify = await create('on-netlify', 'npm', ['--hosting', 'netlify'])
+  assert.deepEqual(netlify.files, ['netlify.toml'])
+  const toml = await netlify.read('netlify.toml')
+  assert.match(toml, /command = "npm run build"/)
+  assert.match(toml, /publish = "\.rdx\/\.next"/)
+
+  // Dots, underscores and a trailing separator are not kept in service names.
+  const render = await create('My.Docs_', 'yarn', ['--hosting', 'render'])
+  assert.deepEqual(render.files, ['render.yaml'])
+  const yaml = await render.read('render.yaml')
+  assert.match(yaml, /name: 'my-docs'\n/)
+  assert.match(yaml, /plan: free\n/)
+  assert.match(yaml, /buildCommand: yarn install && yarn build\n/)
+  assert.match(yaml, /startCommand: yarn start\n/)
+
+  // Without a terminal nothing is asked and no file is added.
+  for (const args of [[], ['--hosting', 'other']]) {
+    const other = await create(`other-${args.length}`, 'pnpm', args)
+    assert.deepEqual(other.files, [])
+    assert.doesNotMatch(other.stdout, /To deploy/)
   }
 })
 

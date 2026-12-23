@@ -101,6 +101,63 @@ test('repointing an internal link never removes its previous target', async (t) 
   )
 })
 
+test('Netlify builds get a real copy, and later runs go back to the link', async (t) => {
+  for (const env of [{ NETLIFY: 'true' }, { NETLIFY_LOCAL: 'true' }]) {
+    const { root, runtime, source, destination } = await fixture(t)
+    await preparePublicAssets(root, runtime)
+    await writeFile(path.join(source, 'logo.svg'), 'first')
+
+    // The previous link is replaced without touching the original files.
+    await preparePublicAssets(root, runtime, { command: 'build', env })
+    assert.equal((await lstat(destination)).isSymbolicLink(), false)
+    assert.equal(
+      await readFile(path.join(destination, 'logo.svg'), 'utf8'),
+      'first'
+    )
+
+    // Development keeps the link even inside the host's tools.
+    await preparePublicAssets(root, runtime, { command: 'dev', env })
+    assert.ok((await lstat(destination)).isSymbolicLink())
+    await preparePublicAssets(root, runtime, { command: 'build', env })
+
+    // Files written by the host stay out of public/ and out of the next copy.
+    await writeFile(path.join(destination, 'host-output.js'), 'generated')
+    await assert.rejects(access(path.join(source, 'host-output.js')))
+    await writeFile(path.join(source, 'logo.svg'), 'updated')
+    await preparePublicAssets(root, runtime, { command: 'build', env })
+    await assert.rejects(access(path.join(destination, 'host-output.js')))
+    assert.equal(
+      await readFile(path.join(destination, 'logo.svg'), 'utf8'),
+      'updated'
+    )
+
+    await preparePublicAssets(root, runtime)
+    assert.ok((await lstat(destination)).isSymbolicLink())
+    assert.equal(await realpath(destination), await realpath(source))
+    assert.equal(
+      await readFile(path.join(source, 'logo.svg'), 'utf8'),
+      'updated'
+    )
+  }
+})
+
+test('a Netlify build also preserves a conflicting .rdx/public directory', async (t) => {
+  const { root, runtime, destination } = await fixture(t)
+  await mkdir(destination)
+  await writeFile(path.join(destination, 'keep.txt'), 'do not remove')
+  await assert.rejects(
+    preparePublicAssets(root, runtime, {
+      command: 'build',
+      env: { NETLIFY: 'true' },
+    }),
+    /Move any assets/
+  )
+  assert.equal(
+    await readFile(path.join(destination, 'keep.txt'), 'utf8'),
+    'do not remove'
+  )
+})
+
 test('a broken internal pointer is repaired after a project move', async (t) => {
   const { root, runtime, source, destination } = await fixture(t)
   const old = path.join(root, 'moved-away')

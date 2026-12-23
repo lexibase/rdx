@@ -1,3 +1,5 @@
+import { hostingChoices } from './hosting.mjs'
+
 export function validateProjectName(name) {
   if (!name) return 'Please enter a project name.'
   if (name.length > 214)
@@ -31,6 +33,7 @@ export function isEnglish(tag) {
 export function parseArguments(args) {
   let projectName
   let lang
+  let hosting
   let skipInstall = false
   let agentsMd = true
   let git = true
@@ -44,6 +47,15 @@ export function parseArguments(args) {
       const result = validateLanguage(value)
       if (typeof result === 'string') throw new Error(result)
       lang = result.canonical
+    } else if (argument === '--hosting' || argument.startsWith('--hosting=')) {
+      const value =
+        argument === '--hosting'
+          ? args[++index]
+          : argument.slice('--hosting='.length)
+      const names = hostingChoices.map((choice) => choice.value)
+      if (!names.includes(value))
+        throw new Error(`Use --hosting with one of: ${names.join(', ')}.`)
+      hosting = value
     } else if (argument === '--skip-install') skipInstall = true
     else if (argument === '--no-agents-md') agentsMd = false
     else if (argument === '--no-git') git = false
@@ -55,5 +67,14 @@ export function parseArguments(args) {
       throw new Error('Provide only one project name. Use --help for usage.')
     else projectName = argument
   }
-  return { projectName, lang, skipInstall, agentsMd, git, help, version }
+  return {
+    projectName,
+    lang,
+    hosting,
+    skipInstall,
+    agentsMd,
+    git,
+    help,
+    version,
+  }
 }
