@@ -12,6 +12,7 @@ import {
 import { CodeXml, FolderTree, GitCompareArrows, WrapText } from 'lucide-react'
 import { motion } from 'motion/react'
 
+import { useCodeWrap } from '../lib/code-wrap'
 import { useMessages } from '../providers/locale-provider'
 import { Button } from './button'
 import {
@@ -34,7 +35,7 @@ const AnimatedCodeBlockContent = motion.create(function PreviewContent({
   return <CodeBlockContent {...preProps} {...props} />
 })
 
-/** The wrap action follows shadcn's stateful Code Block composition. */
+/** The wrap action applies to every block and is remembered. */
 export function MdxCodeBlockView({
   label,
   mode,
@@ -51,11 +52,11 @@ export function MdxCodeBlockView({
   lineNumbers?: boolean
   startLine?: number
   preProps: ComponentProps<'pre'>
-  /** Initial wrapping state; readers can still toggle it. */
+  /** Wrapping until the reader makes a choice, which applies to every block. */
   defaultWrap?: boolean
   children: ReactNode
 }) {
-  const [wrap, setWrap] = useState(defaultWrap)
+  const [wrap, toggleWrap] = useCodeWrap(defaultWrap)
   const [expanded, setExpanded] = useState(false)
   const [previewHeight, setPreviewHeight] = useState<number | null>(null)
   const [fullHeight, setFullHeight] = useState(0)
@@ -146,9 +147,9 @@ export function MdxCodeBlockView({
             title={messages.wrapCode}
             active={wrap}
             aria-pressed={wrap}
-            onClick={() => {
+            onClick={(event) => {
               setAnimateSize(false)
-              setWrap(!wrap)
+              toggleWrap(event.currentTarget)
             }}
           >
             <WrapText aria-hidden="true" />
@@ -166,6 +167,8 @@ export function MdxCodeBlockView({
           duration: animateSize ? 0.28 : 0,
           ease: [0.22, 1, 0.36, 1],
         }}
+        // Another block's wrap action must resize this one at once.
+        onAnimationComplete={() => setAnimateSize(false)}
         id={contentId}
         style={contentStyle}
         wrap={wrap}

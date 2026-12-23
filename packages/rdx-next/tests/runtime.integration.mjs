@@ -26,6 +26,7 @@ import { verifyKeyboardShortcuts } from './helpers/keyboard-browser.mjs'
 import { verifySkipLink } from './helpers/skip-link-browser.mjs'
 import { verifySidebarReflow } from './helpers/sidebar-reflow-browser.mjs'
 import { verifyPageWidth } from './helpers/page-width-browser.mjs'
+import { codeWrapPage, verifyCodeWrap } from './helpers/code-wrap-browser.mjs'
 import { verifyTableWrapping } from './helpers/table-wrap-browser.mjs'
 import { verifySteps } from './helpers/steps-browser.mjs'
 import { launchBrowser } from './helpers/browser.mjs'
@@ -469,6 +470,10 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
     await writeFile(
       path.join(rootDir, 'docs/init/new.mdx'),
       '---\ntitle: New page\n---\nOnly in current'
+    )
+    await writeFile(
+      path.join(rootDir, 'docs/reference/wrapping.mdx'),
+      codeWrapPage
     )
     await writeFile(
       path.join(rootDir, 'versions.json'),
@@ -1528,7 +1533,8 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
             .nth(1)
             .getByRole('button', { name: 'Wrap lines', exact: true })
             .getAttribute('aria-pressed'),
-          'false'
+          'true',
+          'One wrap action applies to every block'
         )
         const copy = blocks.first().getByRole('button', { name: 'Copy code' })
         await copy.focus()
@@ -1920,6 +1926,7 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         await verifySkipLink(page, running.base)
         await verifySidebarReflow(page, running.base)
         await verifyTableWrapping(page, running.base, '/docs/init/components')
+        await verifyCodeWrap(browser, running.base)
         await verifySteps(page, running.base, '/docs/init/components')
         await verifyPageWidth(page, running.base, [
           '/',

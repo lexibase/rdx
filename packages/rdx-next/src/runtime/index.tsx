@@ -35,6 +35,7 @@ import { DocsPageTransition } from '@lexibase/rdx-ui/components/docs-page-transi
 import { DocsSearch } from '@lexibase/rdx-ui/components/docs-search'
 import { Home, HomeSection } from '@lexibase/rdx-ui/components/home'
 import { SkipLink } from '@lexibase/rdx-ui/components/skip-link'
+import { CodeWrapScript } from '@lexibase/rdx-ui/components/code-wrap-script'
 import {
   ChangelogBadges,
   ChangelogContent,
@@ -126,6 +127,7 @@ export function RdxLayout({
   return (
     <html suppressHydrationWarning lang={config.lang ?? 'en'}>
       <body className={bodyClassName}>
+        <CodeWrapScript />
         <ThemeProvider
           disableTransitionOnChange
           enableSystem
