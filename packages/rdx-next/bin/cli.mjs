@@ -71,7 +71,7 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
 
   async function prepareRuntime(project, homepageTranslations) {
     await mkdir(runtimeDirectory, { recursive: true })
-    await preparePublicAssets(projectRoot, runtimeDirectory)
+    await preparePublicAssets(projectRoot, runtimeDirectory, { command })
     await cp(runtimeTemplate, runtimeDirectory, {
       force: true,
       recursive: true,
