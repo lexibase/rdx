@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 7.4.0 — Prepared
+
+- Update lucide-react, motion and postcss to their latest releases.
+
+- Choose where to host the documentation when creating a project.
+
+- The creator asks for the host and adds its configuration file: `vercel.json`,
+  `netlify.toml` or `render.yaml`. Choose Other to add none.
+- `--hosting <host>` answers it in scripts. Without a terminal and without the
+  option, no file is added.
+
+- Support deployments on Netlify.
+
+- Netlify builds now receive a copy of `public/` instead of a link to it, which
+  its Next.js adapter could not publish.
+
+- Fix project creation and `rdx add` with npm 12.
+
+- Both commands stopped with `EALLOWSCRIPTS` when the user's npm configuration
+  had an `allow-scripts` entry.
+
+- Wrap long lines in every code block at once.
+
+- The wrap-lines action in any code block or diagram source now applies to all
+  of them, and the block being read stays in place on the screen.
+- The browser remembers the choice across pages and visits, and applies it
+  before the page appears.
+
 ## 7.3.0 — Prepared
 
 - Keep `rdx.config.ts` tidy when `rdx add` activates a plugin.
