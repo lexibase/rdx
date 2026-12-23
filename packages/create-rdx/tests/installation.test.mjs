@@ -28,7 +28,7 @@ for (const manager of ['npm', 'pnpm', 'yarn'])
 import fs from 'node:fs'
 import path from 'node:path'
 import {spawnSync} from 'node:child_process'
-fs.appendFileSync('events.jsonl', JSON.stringify({kind:'manager',args:process.argv.slice(2)})+'\\n')
+fs.appendFileSync('events.jsonl', JSON.stringify({kind:'manager',args:process.argv.slice(2),allowScripts:process.env.npm_config_allow_scripts})+'\\n')
 const directory = path.join(process.cwd(),'node_modules/@lexibase/rdx')
 const entry = path.join(directory,'bin/runtime entry.mjs')
 if (process.argv[2] === 'install') {
@@ -53,6 +53,7 @@ if (process.argv[2] === 'install') {
       env: {
         ...process.env,
         npm_config_user_agent: manager + '/1.0.0',
+        npm_config_allow_scripts: 'some-package',
         npm_execpath: installer,
       },
     })
@@ -74,6 +75,8 @@ if (process.argv[2] === 'install') {
           ? [['install', '--reporter=ndjson']]
           : [['install']]
     )
+    // npm 12 rejects an inherited allow-scripts value in project installs.
+    for (const event of events) assert.equal(event.allowScripts, undefined)
     assert.deepEqual(
       events.find((event) => event.kind === 'runtime'),
       { kind: 'runtime', args: ['prepare'], cwd: path.join(root, 'docs') }

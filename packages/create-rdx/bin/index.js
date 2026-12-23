@@ -14,6 +14,7 @@ import {
   validateProjectName,
 } from './options.mjs'
 import { tryGitInit } from './git.mjs'
+import { installEnv } from './install-env.mjs'
 import { normalizePnpmRdxApprovals } from './pnpm-policy.mjs'
 import { installedRuntime } from './installed-runtime.mjs'
 import { runStep } from './progress.mjs'
@@ -46,6 +47,7 @@ function run(command, args, cwd, label = `${command} ${args.join(' ')}`) {
     if (progress) commandArgs.push('--reporter=ndjson')
     const child = spawn(executable, commandArgs, {
       cwd,
+      env: installEnv(),
       stdio: progress ? ['inherit', 'pipe', 'pipe'] : 'inherit',
       windowsHide: true,
     })

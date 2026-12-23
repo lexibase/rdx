@@ -153,6 +153,19 @@ export async function detectPackageManager(
   return declared ?? locks[0] ?? (managers.has(agent) ? agent : 'npm')
 }
 
+/**
+ * npm hands the user's `allow-scripts` setting to the programs it runs, but
+ * npm 12 rejects that inherited value in a project install. The nested npm
+ * still reads the setting from the user's .npmrc.
+ */
+function installEnv(env) {
+  return Object.fromEntries(
+    Object.entries(env).filter(
+      ([name]) => !/^npm_config_allow[-_]scripts$/i.test(name)
+    )
+  )
+}
+
 export function installPackage(
   manager,
   rootDir,
@@ -177,7 +190,7 @@ export function installPackage(
     const child = spawn(
       nodeEntry ? process.execPath : manager,
       nodeEntry ? [env.npm_execpath, ...args] : args,
-      { cwd: rootDir, env, stdio: 'inherit' }
+      { cwd: rootDir, env: installEnv(env), stdio: 'inherit' }
     )
     child.once('error', (error) =>
       reject(
