@@ -254,6 +254,33 @@ test('offline npm/pnpm/yarn execution installs the chosen channel or restores wi
   }
 })
 
+test('an inherited npm allow-scripts setting does not reach the installer', async (t) => {
+  const root = await fixture(t)
+  const installer = path.join(root, 'record-env.mjs')
+  await writeFile(
+    installer,
+    `import fs from 'node:fs'
+fs.writeFileSync('installer-env.json', JSON.stringify(Object.keys(process.env)))
+`
+  )
+  await installPackage(
+    'npm',
+    root,
+    {
+      ...process.env,
+      npm_config_user_agent: 'npm/12.0.2',
+      npm_config_allow_scripts: 'some-package',
+      npm_execpath: installer,
+    },
+    versioningInstallRequest('1.0.0')
+  )
+  const names = JSON.parse(
+    await readFile(path.join(root, 'installer-env.json'), 'utf8')
+  ).map((name) => name.toLowerCase())
+  assert.ok(names.includes('npm_config_user_agent'))
+  assert.ok(!names.includes('npm_config_allow_scripts'))
+})
+
 test('first activation installs and validates without leaving backups or temporary files', async (t) => {
   const root = await fixture(t)
   let calls = 0
