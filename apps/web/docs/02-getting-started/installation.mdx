@@ -35,11 +35,12 @@ yarn dlx @lexibase/create-rdx@latest
 
 The Yarn creator examples use `yarn dlx` (Yarn 2+).
 
-The creator asks two questions. After you answer them, your terminal shows:
+The creator asks three questions. After you answer them, your terminal shows:
 
 ```text title="Terminal"
 ✔ What is your project named? … my-docs
 ✔ What is the primary language of your documentation? … en
+✔ Where will you host your documentation? › Vercel
 ```
 
 Enter a name such as `my-docs` for the project. For the primary language, press
@@ -47,6 +48,10 @@ Enter to keep English (`en`), or type a tag such as `pt-BR` or `es-ES`. RDX
 creates that directory and installs its dependencies. For a language other than English, it
 also creates `_labels.json` with the interface text to translate; see
 [Translate the interface and categories](../04-features/languages.mdx#translate-the-interface-and-categories).
+
+For the host, choose Vercel, Netlify or Render to add its configuration file to
+the project, or **Other** to add none. You can change hosts later; see
+[Choose a host](../05-guides/deployment.mdx#choose-a-host).
 
 The terminal then reports three stages, each with its elapsed time: creating
 project files, installing dependencies, and preparing the runtime. Warnings and
@@ -134,6 +139,25 @@ npm create @lexibase/rdx@latest -- my-docs --lang pt-BR
 ### yarn
 
 yarn dlx @lexibase/create-rdx@latest my-docs --lang pt-BR
+
+:::
+
+Add `--hosting` with `vercel`, `netlify`, `render` or `other` to choose the host
+without the prompt:
+
+:::tabs
+
+### pnpm
+
+pnpm create @lexibase/rdx@latest my-docs --hosting netlify
+
+### npm
+
+npm create @lexibase/rdx@latest -- my-docs --hosting netlify
+
+### yarn
+
+yarn dlx @lexibase/create-rdx@latest my-docs --hosting netlify
 
 :::
 

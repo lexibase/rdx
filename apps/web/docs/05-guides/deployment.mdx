@@ -124,6 +124,21 @@ include `versions.json` and `versioned_docs/` too.
 > Windows dependencies into a Linux build environment. Install and build on the
 > host.
 
+## Choose a host
+
+The project creator asks where you will host your documentation and adds the
+file that host reads:
+
+| Host                           | File           |
+| ------------------------------ | -------------- |
+| [Vercel](#vercel)              | `vercel.json`  |
+| [Netlify](#netlify)            | `netlify.toml` |
+| [Render](#render)              | `render.yaml`  |
+| [Other hosts](#nodejs-hosting) | None           |
+
+For an existing project, create the file from the matching section below. RDX
+runs a Next.js server, so hosts that only serve static files are not supported.
+
 ## Vercel
 
 Create `vercel.json` beside your documentation project's `package.json` and
@@ -191,10 +206,63 @@ snapshots inside a serverless request.
 > After deploying, open a document URL directly, test search and assets, refresh a
 > nested page, and check that a missing page returns 404.
 
+## Netlify
+
+Create `netlify.toml` beside your documentation project's `package.json` and
+`rdx.config.ts`:
+
+```toml title="netlify.toml"
+[build]
+  command = "pnpm build"
+  publish = ".rdx/.next"
+
+[build.environment]
+  NODE_VERSION = "24"
+```
+
+With npm, use `npm run build` for `command`; with Yarn, `yarn build`. Netlify
+installs the dependencies from your committed lockfile and applies its Next.js
+adapter automatically.
+
+Commit the file and the lockfile, then import your Git repository in the Netlify
+dashboard. The build settings come from `netlify.toml`.
+
+This file expects the documentation project at the repository root. For a
+project inside a monorepo, see Netlify's
+[monorepo guide](https://docs.netlify.com/build/configure-builds/monorepos/).
+
+## Render
+
+Create `render.yaml` at the root of your repository:
+
+```yaml title="render.yaml"
+services:
+  - type: web
+    name: my-docs
+    runtime: node
+    # Without a plan, Render selects a paid one.
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+```
+
+With npm, use `npm ci && npm run build` and `npm run start`; with Yarn,
+`yarn install && yarn build` and `yarn start`. Render selects the Node.js version
+from `engines` in your `package.json`.
+
+Commit the file and the lockfile, then create a **Blueprint** from your Git
+repository in the Render dashboard. Change `plan` to one of Render's
+[instance types](https://render.com/docs/blueprint-spec#plan) when you need more
+resources.
+
+If the documentation is in a subfolder with its own lockfile, such as `docs-site`,
+keep `render.yaml` at the repository root and add `rootDir: docs-site` to the
+service.
+
 ## Node.js hosting
 
-On a Node.js server, install dependencies, run the build, and start the generated
-project:
+On a Node.js server, or a host that runs Node.js projects, install dependencies,
+run the build, and start the generated project:
 
 :::tabs
 
@@ -211,6 +279,9 @@ npm run start
 yarn start
 
 :::
+
+The server listens on port 3000, or on the port in the `PORT` environment
+variable, which many hosts define for you.
 
 Configure HTTPS, a process supervisor, and the host's network settings. Keep the
 complete project available to the runtime, including configuration, content,

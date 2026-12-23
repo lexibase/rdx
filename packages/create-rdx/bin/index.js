@@ -14,6 +14,7 @@ import {
   validateProjectName,
 } from './options.mjs'
 import { tryGitInit } from './git.mjs'
+import { hostingChoices, hostingFile } from './hosting.mjs'
 import { installEnv } from './install-env.mjs'
 import { normalizePnpmRdxApprovals } from './pnpm-policy.mjs'
 import { installedRuntime } from './installed-runtime.mjs'
@@ -72,6 +73,7 @@ async function main() {
   const {
     projectName: nameFromCli,
     lang: langFromCli,
+    hosting: hostingFromCli,
     skipInstall,
     agentsMd,
     git,
@@ -80,21 +82,24 @@ async function main() {
   } = parseArguments(process.argv.slice(2))
   if (help) {
     console.log(
-      'Usage: create-rdx [project-name] [--lang <tag>] [--skip-install] [--no-agents-md] [--no-git]'
+      'Usage: create-rdx [project-name] [--lang <tag>] [--hosting <host>] [--skip-install] [--no-agents-md] [--no-git]'
     )
     console.log('  Without a project name, RDX asks for one interactively.')
     console.log(
-      '  --lang <tag>    Primary documentation language, e.g. en or pt-BR.'
+      '  --lang <tag>      Primary documentation language, e.g. en or pt-BR.'
     )
     console.log(
-      '  --skip-install  Create files without installing dependencies.'
+      `  --hosting <host>  Add its configuration file: ${hostingChoices.map((choice) => choice.value).join(', ')}.`
     )
     console.log(
-      '  --no-agents-md  Do not create AGENTS.md for AI coding agents.'
+      '  --skip-install    Create files without installing dependencies.'
     )
-    console.log('  --no-git        Do not initialize a Git repository.')
-    console.log('  --help, -h      Show this help.')
-    console.log('  --version, -v   Show the generator version.')
+    console.log(
+      '  --no-agents-md    Do not create AGENTS.md for AI coding agents.'
+    )
+    console.log('  --no-git          Do not initialize a Git repository.')
+    console.log('  --help, -h        Show this help.')
+    console.log('  --version, -v     Show the generator version.')
     return
   }
   if (version) {
@@ -143,6 +148,24 @@ async function main() {
     }
     lang = validateLanguage(answer.lang).canonical
   }
+
+  // Scripts get no hosting file unless --hosting.
+  let hosting = hostingFromCli ?? 'other'
+  if (!hostingFromCli && process.stdin.isTTY && process.stdout.isTTY) {
+    const answer = await prompts({
+      type: 'select',
+      name: 'hosting',
+      message: 'Where will you host your documentation?',
+      choices: hostingChoices,
+    })
+    if (!answer.hosting) {
+      console.log('Project creation cancelled.')
+      return
+    }
+    hosting = answer.hosting
+  }
+  const packageManager = getPackageManager()
+  const hostConfig = hostingFile(hosting, { packageManager, projectName })
 
   const targetDir = path.resolve(process.cwd(), projectName)
   const relativeTarget = path.relative(process.cwd(), targetDir)
@@ -218,10 +241,14 @@ async function main() {
           .replaceAll('{{RDX_PROJECT_NAME}}', projectName)
           .replaceAll('__RDX_PROJECT_NAME__', projectName)
       )
+
+      if (hostConfig)
+        await fs.writeFile(
+          path.join(targetDir, hostConfig.name),
+          hostConfig.content
+        )
     }
   )
-
-  const packageManager = getPackageManager()
 
   if (!skipInstall) {
     try {
@@ -276,6 +303,13 @@ async function main() {
     console.log(
       `After installing, run "rdx i18n sync" to create _labels.json for ${lang}.\n`
     )
+  if (hostConfig) {
+    // The site redirects each release to its published edition.
+    const pkg = await fs.readJson(new URL('../package.json', import.meta.url))
+    console.log(
+      `${hostConfig.name} is ready. To deploy: https://rdx-tool.vercel.app/docs/${pkg.version}/deployment\n`
+    )
+  }
   console.log(`  cd ${projectName}`)
   console.log(
     `  ${packageManager === 'npm' ? 'npm run' : packageManager} dev\n`
