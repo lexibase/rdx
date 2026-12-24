@@ -212,7 +212,7 @@ test('each edition gets its own documentation routes, and old ones are removed',
     localization: undefined,
     sources: [project.sources[0], ...editions],
   })
-  // A runtime prepared before 7.5 served every edition from one route.
+  // An older runtime served every edition from one route.
   fs.mkdirSync(path.join(runtime, 'app/docs/[[...slug]]'), { recursive: true })
   fs.writeFileSync(path.join(runtime, 'app/docs/[[...slug]]/page.tsx'), '')
   fs.cpSync(template, runtime, { recursive: true })

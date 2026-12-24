@@ -28,7 +28,7 @@ const editionRoots = [
   'app/docs/(rdx-editions)',
   'app/(rdx-locales)/[locale]/docs/(rdx-editions)',
 ]
-// Before 7.5 one route served every edition; it would conflict with these.
+// Older runtimes had one route for every edition; it would conflict with these.
 const retired = [
   'app/docs/[[...slug]]',
   'app/(rdx-default)/docs/[[...slug]]',
