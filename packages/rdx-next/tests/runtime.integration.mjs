@@ -25,6 +25,7 @@ import { verifyHighlighting } from './helpers/highlighting-browser.mjs'
 import { verifyKeyboardShortcuts } from './helpers/keyboard-browser.mjs'
 import { verifySkipLink } from './helpers/skip-link-browser.mjs'
 import { verifySidebarReflow } from './helpers/sidebar-reflow-browser.mjs'
+import { verifySidebarScroll } from './helpers/sidebar-scroll-browser.mjs'
 import { verifyPageWidth } from './helpers/page-width-browser.mjs'
 import { codeWrapPage, verifyCodeWrap } from './helpers/code-wrap-browser.mjs'
 import { verifyTableWrapping } from './helpers/table-wrap-browser.mjs'
@@ -1925,6 +1926,7 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         await verifyKeyboardShortcuts(page, running.base)
         await verifySkipLink(page, running.base)
         await verifySidebarReflow(page, running.base)
+        await verifySidebarScroll(page, running.base, '/docs/init/intro')
         await verifyTableWrapping(page, running.base, '/docs/init/components')
         await verifyCodeWrap(browser, running.base)
         await verifySteps(page, running.base, '/docs/init/components')

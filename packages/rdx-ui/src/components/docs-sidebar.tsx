@@ -83,6 +83,16 @@ export function DocsSidebarNavigation({
   )
 }
 
+/** Height of the fade that `rdx-scroll-fade` draws on each edge, in pixels. */
+const edgeFade = 24
+
+/**
+ * Generated routes render the sidebar inside the page, so every navigation
+ * mounts a new one. The position outlives it, for as long as the same tree is
+ * shown: another edition or language starts from its own current page.
+ */
+let lastScroll: { tree: string | undefined; top: number } | undefined
+
 /**
  * Wide screens show the tree beside the page. Narrow screens open the same tree
  * from the navbar menu, which reads it from the mobile navigation registry.
@@ -97,18 +107,33 @@ export function DocsSidebar({
   const docs = useMemo(() => ({ categories, pathname }), [categories, pathname])
   useRegisterMobileNavigation('docs', docs)
   const asideRef = useRef<HTMLElement | null>(null)
+  const tree = categories[0]?.links[0]?.href
+  // Runs before the effect below, which then sees the restored position.
+  useLayoutEffect(() => {
+    const aside = asideRef.current
+    if (!aside) return
+    if (lastScroll && lastScroll.tree === tree) aside.scrollTop = lastScroll.top
+    return () => {
+      lastScroll = { tree, top: aside.scrollTop }
+    }
+  }, [tree])
   // A page opened directly, from search or from a link may sit far down the
-  // tree: bring its link into view, centered, without animating. Links
-  // already visible, such as one just clicked, leave the scroll alone.
+  // tree: bring its link into view, centered, without animating. A link cut by
+  // the edge moves just enough to clear the fade, and a visible one, such as
+  // one just clicked, leaves the scroll alone.
   useLayoutEffect(() => {
     const aside = asideRef.current
     const link = aside?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!aside || !link) return
     const box = aside.getBoundingClientRect()
     const rect = link.getBoundingClientRect()
-    if (rect.top >= box.top && rect.bottom <= box.bottom) return
-    aside.scrollTop +=
-      rect.top - box.top - (aside.clientHeight - rect.height) / 2
+    const above = box.top - rect.top
+    const below = rect.bottom - box.bottom
+    if (above <= 0 && below <= 0) return
+    if (above >= rect.height || below >= rect.height)
+      aside.scrollTop -= above + (aside.clientHeight - rect.height) / 2
+    else if (above > 0) aside.scrollTop -= above + edgeFade
+    else aside.scrollTop += below + edgeFade
   }, [pathname])
   return (
     // On wide screens the page spans the window and the tree sits against the
