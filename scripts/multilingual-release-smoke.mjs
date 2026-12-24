@@ -228,7 +228,7 @@ export async function verifyMultilingualArchives({
     )
     const tracePath = path.join(
       project,
-      '.rdx/.next/server/app/(rdx-locales)/[locale]/docs/[[...slug]]/page.js.nft.json'
+      '.rdx/.next/server/app/(rdx-locales)/[locale]/docs/(rdx-live)/[[...slug]]/page.js.nft.json'
     )
     const files = new Set(
       JSON.parse(await readFile(tracePath, 'utf8')).files.map((file) =>

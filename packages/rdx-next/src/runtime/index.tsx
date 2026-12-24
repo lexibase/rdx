@@ -2,10 +2,10 @@ import type { ComponentType, ReactNode } from 'react'
 
 import {
   createRdxProject as createCoreProject,
-  getDocument,
   getDocsIndex,
   getDocsPaths,
   getRelatedDocumentLinks,
+  getProjectDocsPaths,
   getSourceOptions,
   resolveDocsRoute,
   getLocalizedProject,
@@ -21,6 +21,7 @@ import {
   readChangelog,
 } from '@lexibase/rdx-core/config'
 import type {
+  RdxContentSource,
   RdxLocale,
   RdxProject,
   RDXConfig,
@@ -29,7 +30,12 @@ import type {
 import { Button } from '@lexibase/rdx-ui/components/button'
 import { Callout } from '@lexibase/rdx-ui/components/callout'
 import { LanguageDropdown } from '@lexibase/rdx-ui/components/language-dropdown'
-import { DocsSidebar } from '@lexibase/rdx-ui/components/docs-sidebar'
+import {
+  DocsLanguageDropdown,
+  DocsNavigation,
+  DocsVersionDropdown,
+  type DocsVersionOption,
+} from '@lexibase/rdx-ui/components/docs-navigation'
 import { DocsToc } from '@lexibase/rdx-ui/components/docs-toc'
 import { DocsPageTransition } from '@lexibase/rdx-ui/components/docs-page-transition'
 import { DocsSearch } from '@lexibase/rdx-ui/components/docs-search'
@@ -61,10 +67,7 @@ import { LocaleProvider } from '@lexibase/rdx-ui/providers/locale-provider'
 import { Navbar } from '@lexibase/rdx-ui/components/navbar'
 import { NotFound } from '@lexibase/rdx-ui/components/not-found'
 import { LocalizedNotFound } from '@lexibase/rdx-ui/components/localized-not-found'
-import {
-  VersionDropdown,
-  type VersionOption,
-} from '@lexibase/rdx-ui/components/version-dropdown'
+import { VersionDropdown } from '@lexibase/rdx-ui/components/version-dropdown'
 import { ThemeProvider } from '@lexibase/rdx-ui/providers/theme-provider'
 import { notFound, redirect, permanentRedirect } from 'next/navigation'
 
@@ -160,27 +163,36 @@ function logoSource(config: RDXConfig) {
     : source
 }
 
+/**
+ * Documentation layouts keep the header while readers change pages, so its
+ * version and language links follow the URL (`followPage`). Elsewhere they lead
+ * to the first page of each edition.
+ */
 function RdxHeader({
   project,
-  slug,
+  source = project.sources[0]!,
+  followPage = false,
   onHomepage = false,
 }: {
   project: RdxProject
-  slug?: string[]
+  source?: RdxContentSource
+  followPage?: boolean
   onHomepage?: boolean
 }) {
   const { config } = project
   const messages = getMessages(config.lang)
-  const { source, slug: currentSlug } = resolveDocsRoute(project, slug)
-  const options: VersionOption[] = project.sources
+  const pages = getDocsPaths(getSourceOptions(project, source))
+  const location = { root: getDocsHref(project, source), first: pages[0] }
+  const options: DocsVersionOption[] = project.sources
     .filter((edition) => edition.redirectTo === undefined)
     .map((edition) => {
-      const docs = getSourceOptions(project, edition)
+      const available = getDocsPaths(getSourceOptions(project, edition))
+      const known = new Set(available)
       const destination =
-        currentSlug && getDocument(currentSlug, docs)
-          ? currentSlug
-          : getDocsPaths(docs)[0]
+        pages[0] && known.has(pages[0]) ? pages[0] : available[0]
       return {
+        root: getDocsHref(project, edition),
+        missing: followPage ? pages.filter((page) => !known.has(page)) : [],
         id: edition.id,
         label:
           edition.id === 'current'
@@ -196,6 +208,16 @@ function RdxHeader({
         href: getDocsHref(project, edition, destination),
       }
     })
+  const languages = {
+    lang: config.lang,
+    current: project.locale?.code ?? project.localization?.defaultLocale ?? '',
+    contributionUrl: project.localization?.contributionUrl,
+  }
+  const languageOptions = (links: ReturnType<typeof getLanguageLinks>) =>
+    links.map((link) => ({
+      ...link,
+      href: withBasePath(link.href, config.basePath),
+    }))
   return (
     <Navbar
       lang={config.lang}
@@ -232,27 +254,39 @@ function RdxHeader({
       }
       languageMenu={
         project.localization ? (
-          <LanguageDropdown
-            lang={config.lang}
-            current={project.locale?.code ?? project.localization.defaultLocale}
-            options={(onHomepage
-              ? project.localization.locales.map((locale) => ({
-                  code: locale.code,
-                  label: locale.label,
-                  href: homepageHref(project, locale),
-                }))
-              : getLanguageLinks(project, source, currentSlug)
-            ).map((option) => ({
-              ...option,
-              href: withBasePath(option.href, config.basePath),
-            }))}
-            contributionUrl={project.localization.contributionUrl}
-          />
+          followPage ? (
+            <DocsLanguageDropdown
+              {...languages}
+              options={languageOptions(getLanguageLinks(project, source))}
+              location={location}
+            />
+          ) : (
+            <LanguageDropdown
+              {...languages}
+              options={languageOptions(
+                onHomepage
+                  ? project.localization.locales.map((locale) => ({
+                      code: locale.code,
+                      label: locale.label,
+                      href: homepageHref(project, locale),
+                    }))
+                  : getLanguageLinks(project, source, pages[0])
+              )}
+            />
+          )
         ) : undefined
       }
       versionMenu={
         project.sources.length > 1 ? (
-          <VersionDropdown options={options} currentId={source.id} />
+          followPage ? (
+            <DocsVersionDropdown
+              options={options}
+              currentId={source.id}
+              location={location}
+            />
+          ) : (
+            <VersionDropdown options={options} currentId={source.id} />
+          )
         ) : undefined
       }
       github={config.navbar?.actions?.github}
@@ -508,6 +542,78 @@ export function NotFoundPage({ project }: { project: RdxProject }) {
   )
 }
 
+/** Editions with their own routes. The rest is served beside the live pages. */
+function hasOwnRoutes(source: RdxContentSource) {
+  return !!source.routePrefix && source.redirectTo === undefined
+}
+
+/** Static pages of one edition's routes, or of the live ones without `edition`. */
+export function getDocsRouteParams(project: RdxProject, edition?: string) {
+  const routes = getProjectDocsPaths(project).map((path) => path.split('/'))
+  if (edition)
+    return routes
+      .filter(([prefix]) => prefix === edition)
+      .map(([, ...slug]) => ({ slug }))
+  // Without a language in the URL, one route redirects every edition.
+  const separate = new Set(
+    project.localization && !project.locale
+      ? []
+      : project.sources.filter(hasOwnRoutes).map((entry) => entry.routePrefix)
+  )
+  return routes
+    .filter(([prefix]) => !separate.has(prefix!))
+    .map((slug) => ({ slug }))
+}
+
+/**
+ * The header and page tree of one edition. Next.js keeps a layout mounted while
+ * readers move between its pages: only the page and its contents list change.
+ */
+export function DocsLayout({
+  project,
+  edition,
+  children,
+}: {
+  project: RdxProject
+  /** Route prefix of the edition; omitted for the live documentation. */
+  edition?: string
+  children: ReactNode
+}) {
+  const source = edition
+    ? project.sources.find((entry) => entry.routePrefix === edition)
+    : project.sources[0]
+  // The page answers with a redirect or a 404 of its own.
+  if (!source || source.redirectTo !== undefined) return children
+  const categories = getDocsIndex(getSourceOptions(project, source)).map(
+    (category) => ({
+      title: category.title,
+      links: category.pages.map((page) => ({
+        label: page.navTitle ?? page.title,
+        highlighting: page.highlighting,
+        href: getDocsHref(project, source, page.slug),
+      })),
+    })
+  )
+  const first = getDocsPaths(getSourceOptions(project, source))[0]
+  return (
+    <>
+      <RdxHeader project={project} source={source} followPage />
+      {first ? (
+        <div className="flex flex-1 min-h-0 overflow-hidden relative">
+          <DocsNavigation
+            categories={categories}
+            location={{ root: getDocsHref(project, source), first }}
+          />
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </>
+  )
+}
+
+/** One document with its contents list, rendered inside `DocsLayout`. */
 export async function DocsPage({
   slug,
   project,
@@ -536,13 +642,10 @@ export async function DocsPage({
   }
   if (!currentSlug)
     return (
-      <>
-        <RdxHeader project={project} slug={slug} />
-        <main id="rdx-main" tabIndex={-1} className="p-8">
-          <h1>{messages.documentationReady}</h1>
-          <p>{messages.addDocument}</p>
-        </main>
-      </>
+      <main id="rdx-main" tabIndex={-1} className="p-8">
+        <h1>{messages.documentationReady}</h1>
+        <p>{messages.addDocument}</p>
+      </main>
     )
   if (!document) notFound()
   const fallback = isFallbackPage(project, source, document.sourcePath)
@@ -640,14 +743,6 @@ export async function DocsPage({
         getMarkdownHref(hrefFor(currentSlug)),
         project.config.basePath
       )
-  const sidebarCategories = categories.map((category) => ({
-    title: category.title,
-    links: category.pages.map((page) => ({
-      label: page.navTitle ?? page.title,
-      highlighting: page.highlighting,
-      href: hrefFor(page.slug),
-    })),
-  }))
   const pages = categories.flatMap((category) => category.pages)
   const index = pages.findIndex((page) => page.slug === currentSlug)
   const title = pages[index]?.title ?? currentSlug
@@ -657,230 +752,213 @@ export async function DocsPage({
     entry.pages.some((page) => page.slug === currentSlug)
   )
   return (
-    <>
-      <RdxHeader project={project} slug={slug} />
-      <div className="flex flex-1 min-h-0 overflow-hidden relative">
-        <DocsSidebar
-          categories={sidebarCategories}
-          pathname={hrefFor(currentSlug)}
+    <div
+      data-rdx-docs-scroll
+      className="rdx-scroll-fade relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
+    >
+      {project.config.TOC && (
+        <DocsToc
+          key={hrefFor(currentSlug)}
+          editHref={editHref}
+          lang={project.config.lang}
         />
-        <div
-          data-rdx-docs-scroll
-          className="rdx-scroll-fade relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
-        >
-          {project.config.TOC && (
-            <DocsToc
-              key={hrefFor(currentSlug)}
-              editHref={editHref}
-              lang={project.config.lang}
-            />
-          )}
-          <DocsPageTransition
-            previousHref={previous ? hrefFor(previous.slug) : undefined}
-            nextHref={next ? hrefFor(next.slug) : undefined}
+      )}
+      <DocsPageTransition
+        previousHref={previous ? hrefFor(previous.slug) : undefined}
+        nextHref={next ? hrefFor(next.slug) : undefined}
+      >
+        <section className="w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8">
+          <main
+            id="rdx-main"
+            lang={contentLanguage}
+            tabIndex={-1}
+            className="w-full flex flex-col gap-5 md:mx-auto md:max-w-page flex-1 outline-none"
           >
-            <section className="w-full min-h-full bg-background px-7 flex flex-col gap-5 pt-6 pb-8 md:py-8">
-              <main
-                id="rdx-main"
-                lang={contentLanguage}
-                tabIndex={-1}
-                className="w-full flex flex-col gap-5 md:mx-auto md:max-w-page flex-1 outline-none"
+            {fallback && (
+              <Callout
+                lang={project.config.lang}
+                variant="note"
+                title={messages.translationUnavailable}
+                data-rdx-translation-fallback
               >
-                {fallback && (
-                  <Callout
-                    lang={project.config.lang}
-                    variant="note"
-                    title={messages.translationUnavailable}
-                    data-rdx-translation-fallback
-                  >
-                    <p>
-                      {formatMessage(messages.translationFallback, {
-                        requested: project.locale!.label,
-                        original: primaryLocale!.label,
-                      })}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <Button
-                        variant="link"
-                        nativeButton={false}
-                        render={
-                          <a
-                            href={withBasePath(
-                              getDocsHref(
-                                originalProject,
-                                contentSource,
-                                currentSlug
-                              ),
-                              project.config.basePath
-                            )}
-                            hrefLang={contentLanguage}
-                          />
-                        }
-                      >
-                        {messages.viewOriginal}
-                      </Button>
-                      {project.localization?.contributionUrl && (
-                        <Button
-                          variant="link"
-                          href={project.localization.contributionUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-rdx-translate-page
-                        >
-                          {messages.translateThisPage}
-                          <span className="sr-only">
-                            {' '}
-                            ({messages.opensInNewTab})
-                          </span>
-                        </Button>
-                      )}
-                    </div>
-                  </Callout>
-                )}
-                {outdatedTranslation && (
-                  <Callout
-                    lang={project.config.lang}
-                    variant="warning"
-                    title={messages.translationOutdated}
-                    data-rdx-translation-outdated
-                  >
-                    <p>
-                      {formatMessage(messages.translationOutdatedMessage, {
-                        original: primaryLocale!.label,
-                      })}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <Button
-                        variant="link"
-                        nativeButton={false}
-                        render={
-                          <a
-                            href={originalHref}
-                            hrefLang={primaryLocale!.code}
-                          />
-                        }
-                      >
-                        {messages.viewOriginal}
-                      </Button>
-                      {project.localization?.contributionUrl && (
-                        <Button
-                          variant="link"
-                          href={project.localization.contributionUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-rdx-translate-page
-                        >
-                          {messages.translateThisPage}
-                          <span className="sr-only">
-                            {' '}
-                            ({messages.opensInNewTab})
-                          </span>
-                        </Button>
-                      )}
-                    </div>
-                  </Callout>
-                )}
-                <header className="mb-6">
-                  {source.badge && (
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {source.badge === 'Archived'
-                        ? messages.archivedVersion
-                        : source.badge}
-                    </p>
-                  )}
-                  <span className="text-xs text-zinc-600 font-semibold uppercase block -mb-0.5">
-                    {category?.title}
-                  </span>
-                  <div className="mb-2 flex flex-wrap items-start gap-x-4 gap-y-2">
-                    <h1 className="min-w-0 max-w-full break-words text-4xl font-bold uppercase">
-                      {title}
-                    </h1>
-                    {markdownHref && (
-                      <CopyPage
-                        key={markdownHref}
-                        href={markdownHref}
-                        project={project.config.metadata.applicationName}
-                        indexHref={withBasePath(
-                          '/llms.txt',
+                <p>
+                  {formatMessage(messages.translationFallback, {
+                    requested: project.locale!.label,
+                    original: primaryLocale!.label,
+                  })}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2">
+                  <Button
+                    variant="link"
+                    nativeButton={false}
+                    render={
+                      <a
+                        href={withBasePath(
+                          getDocsHref(
+                            originalProject,
+                            contentSource,
+                            currentSlug
+                          ),
                           project.config.basePath
                         )}
+                        hrefLang={contentLanguage}
                       />
-                    )}
-                  </div>
-                  {description && (
-                    <p className="text-sm text-muted-foreground max-w-[726px]">
-                      {description}
-                    </p>
+                    }
+                  >
+                    {messages.viewOriginal}
+                  </Button>
+                  {project.localization?.contributionUrl && (
+                    <Button
+                      variant="link"
+                      href={project.localization.contributionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-rdx-translate-page
+                    >
+                      {messages.translateThisPage}
+                      <span className="sr-only">
+                        {' '}
+                        ({messages.opensInNewTab})
+                      </span>
+                    </Button>
                   )}
-                  <DocumentPrerequisites
-                    links={prerequisites}
-                    lang={project.config.lang}
-                  />
-                </header>
-                <div className="h-full w-full flex-1 max-w-[960px]">
-                  {content}
                 </div>
-              </main>
-              <footer className="flex flex-col gap-6 pt-3">
-                <RelatedDocuments
-                  links={relatedLinks}
-                  lang={project.config.lang}
-                />
-                {(editHref || lastUpdated) && (
-                  <div className="flex flex-col gap-2 not-first:mt-4">
-                    {editHref && (
-                      <EditPageLink
-                        href={editHref}
-                        lang={project.config.lang}
-                        className="xl:[body:has([data-rdx-toc])_&]:hidden"
-                      />
+              </Callout>
+            )}
+            {outdatedTranslation && (
+              <Callout
+                lang={project.config.lang}
+                variant="warning"
+                title={messages.translationOutdated}
+                data-rdx-translation-outdated
+              >
+                <p>
+                  {formatMessage(messages.translationOutdatedMessage, {
+                    original: primaryLocale!.label,
+                  })}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-2">
+                  <Button
+                    variant="link"
+                    nativeButton={false}
+                    render={
+                      <a href={originalHref} hrefLang={primaryLocale!.code} />
+                    }
+                  >
+                    {messages.viewOriginal}
+                  </Button>
+                  {project.localization?.contributionUrl && (
+                    <Button
+                      variant="link"
+                      href={project.localization.contributionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-rdx-translate-page
+                    >
+                      {messages.translateThisPage}
+                      <span className="sr-only">
+                        {' '}
+                        ({messages.opensInNewTab})
+                      </span>
+                    </Button>
+                  )}
+                </div>
+              </Callout>
+            )}
+            <header className="mb-6">
+              {source.badge && (
+                <p className="text-sm text-muted-foreground mb-4">
+                  {source.badge === 'Archived'
+                    ? messages.archivedVersion
+                    : source.badge}
+                </p>
+              )}
+              <span className="text-xs text-zinc-600 font-semibold uppercase block -mb-0.5">
+                {category?.title}
+              </span>
+              <div className="mb-2 flex flex-wrap items-start gap-x-4 gap-y-2">
+                <h1 className="min-w-0 max-w-full break-words text-4xl font-bold uppercase">
+                  {title}
+                </h1>
+                {markdownHref && (
+                  <CopyPage
+                    key={markdownHref}
+                    href={markdownHref}
+                    project={project.config.metadata.applicationName}
+                    indexHref={withBasePath(
+                      '/llms.txt',
+                      project.config.basePath
                     )}
-                    <DocumentLastUpdated
-                      date={lastUpdated}
-                      lang={project.config.lang}
-                    />
-                  </div>
+                  />
                 )}
-                <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-page">
-                  {previous ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      href={hrefFor(previous.slug)}
-                      transitionTypes={['rdx-doc-back']}
-                    >
-                      {previous.title}
-                    </Button>
-                  ) : (
-                    <Button variant="outline" size="sm" disabled>
-                      {messages.previous}
-                    </Button>
-                  )}
-                  {next ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      href={hrefFor(next.slug)}
-                      transitionTypes={['rdx-doc-forward']}
-                    >
-                      {next.title}
-                    </Button>
-                  ) : (
-                    <Button variant="outline" size="sm" disabled>
-                      {messages.next}
-                    </Button>
-                  )}
-                </section>
-                <FooterCredit
+              </div>
+              {description && (
+                <p className="text-sm text-muted-foreground max-w-[726px]">
+                  {description}
+                </p>
+              )}
+              <DocumentPrerequisites
+                links={prerequisites}
+                lang={project.config.lang}
+              />
+            </header>
+            <div className="h-full w-full flex-1 max-w-[960px]">{content}</div>
+          </main>
+          <footer className="flex flex-col gap-6 pt-3">
+            <RelatedDocuments links={relatedLinks} lang={project.config.lang} />
+            {(editHref || lastUpdated) && (
+              <div className="flex flex-col gap-2 not-first:mt-4">
+                {editHref && (
+                  <EditPageLink
+                    href={editHref}
+                    lang={project.config.lang}
+                    className="xl:[body:has([data-rdx-toc])_&]:hidden"
+                  />
+                )}
+                <DocumentLastUpdated
+                  date={lastUpdated}
                   lang={project.config.lang}
-                  name={project.config.metadata.applicationName}
-                  since={project.config.metadata.since}
                 />
-              </footer>
+              </div>
+            )}
+            <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-page">
+              {previous ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  href={hrefFor(previous.slug)}
+                  transitionTypes={['rdx-doc-back']}
+                >
+                  {previous.title}
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  {messages.previous}
+                </Button>
+              )}
+              {next ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  href={hrefFor(next.slug)}
+                  transitionTypes={['rdx-doc-forward']}
+                >
+                  {next.title}
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled>
+                  {messages.next}
+                </Button>
+              )}
             </section>
-          </DocsPageTransition>
-        </div>
-      </div>
-    </>
+            <FooterCredit
+              lang={project.config.lang}
+              name={project.config.metadata.applicationName}
+              since={project.config.metadata.since}
+            />
+          </footer>
+        </section>
+      </DocsPageTransition>
+    </div>
   )
 }

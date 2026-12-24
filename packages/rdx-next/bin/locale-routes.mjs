@@ -7,7 +7,7 @@ const defaultFiles = [
   'layout.tsx',
   'page.tsx',
   'not-found.tsx',
-  'docs/[[...slug]]/page.tsx',
+  'docs/(rdx-live)/[[...slug]]/page.tsx',
 ]
 const generated = [
   ...defaultFiles.map((file) => `app/(rdx-default)/${file}`),
@@ -16,13 +16,88 @@ const generated = [
   'app/(rdx-locales)/[locale]/layout.tsx',
   'app/(rdx-locales)/[locale]/page.tsx',
   'app/(rdx-locales)/[locale]/not-found.tsx',
-  'app/(rdx-locales)/[locale]/docs/[[...slug]]/page.tsx',
+  'app/(rdx-locales)/[locale]/docs/(rdx-live)/layout.tsx',
+  'app/(rdx-locales)/[locale]/docs/(rdx-live)/[[...slug]]/page.tsx',
   'app/(rdx-locales)/[locale]/rdx-search/[source]/route.ts',
   'app/(rdx-locales)/[locale]/docs/llms.txt/route.ts',
 ]
 
-/** Root layouts keep HTML language correct on the server, without middleware. */
-export async function prepareLocaleRoutes(project, runtime, template) {
+const liveDocsLayout = 'app/docs/(rdx-live)/layout.tsx'
+// Each edition owns a layout, which Next.js keeps between its pages.
+const editionRoots = [
+  'app/docs/(rdx-editions)',
+  'app/(rdx-locales)/[locale]/docs/(rdx-editions)',
+]
+// Older runtimes had one route for every edition; it would conflict with these.
+const retired = [
+  'app/docs/[[...slug]]',
+  'app/(rdx-default)/docs/[[...slug]]',
+  'app/(rdx-locales)/[locale]/docs/[[...slug]]',
+]
+
+/** Routes of an edition without a language in the URL. */
+function docsRoutes(provider, edition) {
+  const id = JSON.stringify(edition)
+  return {
+    layout: `import { DocsLayout } from '${provider}'
+import { getProject } from '../../../../rdx-project'
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  return <DocsLayout project={await getProject()} edition=${id}>{children}</DocsLayout>
+}
+`,
+    page: `import { DocsPage, getDocsRouteParams, getDocumentMetadata } from '${provider}'
+import { getProject } from '../../../../../rdx-project'
+type Params = { slug?: string[] }
+async function route(params: Promise<Params>) { return [${id}, ...((await params).slug ?? [])] }
+export async function generateStaticParams() { return getDocsRouteParams(await getProject(), ${id}) }
+export async function generateMetadata({ params }: { params: Promise<Params> }) { return getDocumentMetadata({ project: await getProject(), slug: await route(params) }) }
+export default async function Page({ params }: { params: Promise<Params> }) { return <DocsPage project={await getProject()} slug={await route(params)} /> }
+`,
+  }
+}
+
+/** Live or edition routes below a language. */
+function localizedDocsRoutes(provider, edition) {
+  const id = edition && JSON.stringify(edition)
+  const up = edition ? '../../../../../../' : '../../../../../'
+  const selected = `async function selected(locale: string) {
+  const project = await getProject()
+  if (!project.localization!.locales.some(entry => entry.path === locale)) notFound()
+  return getLocalizedProject(project, locale)
+}
+`
+  return {
+    layout: `import { DocsLayout, getLocalizedProject } from '${provider}'
+import { notFound } from 'next/navigation'
+import { getProject } from '${up}rdx-project'
+${selected}export default async function Layout({ children, params }: { children: React.ReactNode, params: Promise<{ locale: string }> }) {
+  const { locale } = await params
+  return <DocsLayout project={await selected(locale)}${id ? ` edition=${id}` : ''}>{children}</DocsLayout>
+}
+`,
+    page: `import { DocsPage, getDocsRouteParams, getDocumentMetadata, getLocalizedProject } from '${provider}'
+import { notFound } from 'next/navigation'
+import { getProject } from '../${up}rdx-project'
+type Params = { locale: string, slug?: string[] }
+${selected}export async function generateStaticParams({ params }: { params: { locale: string } }) {
+  return ${id ? `getDocsRouteParams(await selected(params.locale), ${id})` : '[{ slug: [] }, ...getDocsRouteParams(await selected(params.locale))]'}
+}
+async function route(params: Promise<Params>) {
+  const { locale, slug } = await params
+  return { project: await selected(locale), slug: ${id ? `[${id}, ...(slug ?? [])]` : 'slug'} }
+}
+export async function generateMetadata({ params }: { params: Promise<Params> }) { return getDocumentMetadata(await route(params)) }
+export default async function Page({ params }: { params: Promise<Params> }) { return <DocsPage {...await route(params)} /> }
+`,
+  }
+}
+
+/**
+ * Write the routes that depend on the project: one documentation layout per
+ * edition and, with languages, root layouts that keep the HTML language correct
+ * on the server, without middleware.
+ */
+export async function prepareProjectRoutes(project, runtime, template) {
   async function safe(file) {
     const parts = file.split('/')
     let current = runtime
@@ -54,6 +129,9 @@ export async function prepareLocaleRoutes(project, runtime, template) {
       await rm(await safe(`app/${index}/route.ts`), { force: true })
   }
 
+  for (const directory of [...retired, ...editionRoots])
+    await rm(await safe(directory), { recursive: true, force: true })
+
   const marker = await safe('.rdx-localization.json')
   let owned = false
   try {
@@ -79,7 +157,31 @@ export async function prepareLocaleRoutes(project, runtime, template) {
       for (const file of generated) await rm(await safe(file), { force: true })
       await rm(marker)
     }
+    const page = await readFile(
+      path.join(template, 'app/docs/(rdx-live)/[[...slug]]/page.tsx'),
+      'utf8'
+    )
+    const provider = page.match(/from '([^']+\/runtime)'/)[1]
+    await emitDocsRoutes((edition) => edition && docsRoutes(provider, edition))
     return
+  }
+  /** Live pages and one folder per edition, from the given route source. */
+  async function emitDocsRoutes(create) {
+    const root = project.localization
+      ? 'app/(rdx-locales)/[locale]/docs'
+      : 'app/docs'
+    const editions = project.sources.filter(
+      (source) => source.routePrefix && source.redirectTo === undefined
+    )
+    for (const edition of [undefined, ...editions]) {
+      const files = create(edition?.routePrefix)
+      if (!files) continue
+      const folder = edition
+        ? `(rdx-editions)/${edition.routePrefix}`
+        : '(rdx-live)'
+      await emit(`${root}/${folder}/layout.tsx`, files.layout)
+      await emit(`${root}/${folder}/[[...slug]]/page.tsx`, files.page)
+    }
   }
   async function emit(file, content) {
     const target = await safe(file)
@@ -159,25 +261,7 @@ import { getProject } from '../../../rdx-project'
 export default async function Missing() { return <NotFoundPage project={await getProject()} /> }
 `
   )
-  await emit(
-    'app/(rdx-locales)/[locale]/docs/[[...slug]]/page.tsx',
-    `import { DocsPage, getDocumentMetadata, getProjectDocsPaths, getLocalizedProject } from '${provider}'
-import { notFound } from 'next/navigation'
-import { getProject } from '../../../../../rdx-project'
-type Params = { locale: string, slug?: string[] }
-async function selected(locale: string) {
-  const project = await getProject()
-  if (!project.localization!.locales.some(entry => entry.path === locale)) notFound()
-  return getLocalizedProject(project, locale)
-}
-export async function generateStaticParams({ params }: { params: { locale: string } }) {
-  const paths = getProjectDocsPaths(await selected(params.locale))
-  return [{ slug: [] }, ...paths.map(slug => ({ slug: slug.split('/') }))]
-}
-export async function generateMetadata({ params }: { params: Promise<Params> }) { const { locale, slug } = await params; return getDocumentMetadata({ project: await selected(locale), slug }) }
-export default async function Page({ params }: { params: Promise<Params> }) { const { locale, slug } = await params; return <DocsPage project={await selected(locale)} slug={slug} /> }
-`
-  )
+  await emitDocsRoutes((edition) => localizedDocsRoutes(provider, edition))
   await emit(
     'app/(rdx-locales)/[locale]/rdx-search/[source]/route.ts',
     `import { getSearchResponse, getSearchSources, getLocalizedProject } from '${provider}'
@@ -211,4 +295,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
   await writeFile(marker, JSON.stringify({ version: 1 }) + '\n')
   for (const file of rootFiles)
     await rm(await safe(`app/${file}`), { force: true })
+  // Without a language in the URL there is nothing to show, only a redirect.
+  await rm(await safe(liveDocsLayout), { force: true })
 }

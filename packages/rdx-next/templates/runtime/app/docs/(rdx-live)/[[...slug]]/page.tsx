@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import {
   DocsPage,
+  getDocsRouteParams,
   getDocumentMetadata,
-  getProjectDocsPaths,
 } from '@lexibase/rdx-next/runtime'
 
-import { getProject } from '../../../rdx-project'
+import { getProject } from '../../../../rdx-project'
 
 export async function generateMetadata({
   params,
@@ -17,9 +17,7 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
-  return getProjectDocsPaths(await getProject()).map((slug) => ({
-    slug: slug.split('/'),
-  }))
+  return getDocsRouteParams(await getProject())
 }
 
 export default async function DocumentationPage({

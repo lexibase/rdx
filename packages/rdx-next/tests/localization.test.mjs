@@ -5,7 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { createJiti } from 'jiti'
 import { createRdxProject, getLocalizedProject } from '@lexibase/rdx-core'
-import { prepareLocaleRoutes } from '../bin/locale-routes.mjs'
+import { prepareProjectRoutes } from '../bin/locale-routes.mjs'
 
 const jiti = createJiti(import.meta.url, { moduleCache: false, fsCache: false })
 const { getDocumentMetadata } = await jiti.import('../src/runtime/metadata.ts')
@@ -132,7 +132,7 @@ test('localized root layouts are repeatable, use server-side language and are re
   const appTemplate = fileURLToPath(template)
   for (let attempt = 0; attempt < 2; attempt++) {
     fs.cpSync(appTemplate, runtime, { recursive: true })
-    await prepareLocaleRoutes(project, runtime, appTemplate)
+    await prepareProjectRoutes(project, runtime, appTemplate)
     assert.equal(fs.existsSync(path.join(runtime, 'app/layout.tsx')), false)
     const layout = fs.readFileSync(
       path.join(runtime, 'app/(rdx-locales)/[locale]/layout.tsx'),
@@ -165,7 +165,7 @@ test('localized root layouts are repeatable, use server-side language and are re
   write('rdx.css', '/* user owned */')
   write('public/docs/llms.txt', '# Curated index')
   fs.cpSync(appTemplate, runtime, { recursive: true })
-  await prepareLocaleRoutes(
+  await prepareProjectRoutes(
     { ...project, localization: undefined },
     runtime,
     appTemplate
@@ -191,6 +191,56 @@ test('localized root layouts are repeatable, use server-side language and are re
     fs.readFileSync(path.join(project.rootDir, 'rdx.css'), 'utf8'),
     '/* user owned */'
   )
+})
+
+test('each edition gets its own documentation routes, and old ones are removed', async (t) => {
+  const { project } = await fixture(t)
+  const { fileURLToPath } = await import('node:url')
+  const template = fileURLToPath(
+    new URL('../templates/runtime', import.meta.url)
+  )
+  const runtime = path.join(project.rootDir, '.rdx')
+  const exists = (file) => fs.existsSync(path.join(runtime, 'app', file))
+  const edition = (id, extra) => ({
+    ...project.sources[0],
+    id,
+    routePrefix: id,
+    ...extra,
+  })
+  const plain = (...editions) => ({
+    ...project,
+    localization: undefined,
+    sources: [project.sources[0], ...editions],
+  })
+  // An older runtime served every edition from one route.
+  fs.mkdirSync(path.join(runtime, 'app/docs/[[...slug]]'), { recursive: true })
+  fs.writeFileSync(path.join(runtime, 'app/docs/[[...slug]]/page.tsx'), '')
+  fs.cpSync(template, runtime, { recursive: true })
+  await prepareProjectRoutes(
+    plain(edition('1.0.0'), edition('0.9.0', { redirectTo: '1.0.0' })),
+    runtime,
+    template
+  )
+  assert.equal(exists('docs/[[...slug]]/page.tsx'), false)
+  assert.equal(exists('docs/(rdx-live)/layout.tsx'), true)
+  assert.equal(exists('docs/(rdx-editions)/1.0.0/layout.tsx'), true)
+  assert.equal(exists('docs/(rdx-editions)/1.0.0/[[...slug]]/page.tsx'), true)
+  assert.equal(exists('docs/(rdx-editions)/0.9.0/layout.tsx'), false)
+
+  await prepareProjectRoutes(plain(edition('2.0.0')), runtime, template)
+  assert.equal(exists('docs/(rdx-editions)/1.0.0/layout.tsx'), false)
+  assert.equal(exists('docs/(rdx-editions)/2.0.0/layout.tsx'), true)
+
+  await prepareProjectRoutes(
+    { ...project, sources: [project.sources[0], edition('2.0.0')] },
+    runtime,
+    template
+  )
+  const localized = '(rdx-locales)/[locale]/docs'
+  assert.equal(exists('docs/(rdx-editions)'), false)
+  assert.equal(exists('docs/(rdx-live)/layout.tsx'), false)
+  assert.equal(exists(`${localized}/(rdx-live)/layout.tsx`), true)
+  assert.equal(exists(`${localized}/(rdx-editions)/2.0.0/layout.tsx`), true)
 })
 
 test('Markdown translations feed localized search, metadata and sitemap using the same slug', async (t) => {
