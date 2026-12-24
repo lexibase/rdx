@@ -114,8 +114,23 @@ function callout(node: Node, source: string): Node | undefined {
   )
 }
 
+function isStepsList(node: Node) {
+  const attributes = Object.entries(node.attributes ?? {})
+  if (!attributes.length) return false
+  const [name, value] = attributes[0]!
+  if (attributes.length === 1 && name === 'list' && value === '') return true
+  throw new Error(
+    '[RDX] :::steps accepts only {list}. Write :::steps for the card or :::steps{list} for the numbered list.'
+  )
+}
+
 function container(node: Node, source: string): Node {
-  const groups: { title: string; disabled: boolean; children: Node[] }[] = []
+  const groups: {
+    title: string
+    heading: Node
+    disabled: boolean
+    children: Node[]
+  }[] = []
   for (const child of node.children ?? []) {
     if (child.type === 'heading' && child.depth === 3) {
       const children = [...(child.children ?? [])]
@@ -137,7 +152,7 @@ function container(node: Node, source: string): Node {
         throw new Error(
           `[RDX] :::${node.name} requires a nonempty ### title for each item.`
         )
-      groups.push({ title, disabled, children: [] })
+      groups.push({ title, heading: child, disabled, children: [] })
     } else {
       const group = groups.at(-1)
       if (!group)
@@ -182,6 +197,17 @@ function container(node: Node, source: string): Node {
             ]
       ),
     ])
+  }
+  // Every step of a list stays visible, so its titles remain page headings with
+  // section links, search entries and a place in the table of contents.
+  if (node.name === 'steps' && isStepsList(node)) {
+    return component(
+      'StepsList',
+      {},
+      groups.map((group) =>
+        component('StepsListItem', {}, [group.heading, ...group.children])
+      )
+    )
   }
   if (node.name === 'steps') {
     return component(
@@ -237,7 +263,8 @@ export function remarkDocumentationComponents(
             ? { type: 'text', value }
             : { type: 'paragraph', children: [{ type: 'text', value }] }
         }
-        if (Object.keys(node.attributes ?? {}).length)
+        if (node.name === 'steps') isStepsList(node)
+        else if (Object.keys(node.attributes ?? {}).length)
           throw new Error(`[RDX] :${node.name} does not accept attributes.`)
         if (node.name === 'kbd') {
           if (node.type !== 'textDirective')
@@ -257,6 +284,14 @@ export function remarkDocumentationComponents(
           )
         return transform(container(node, source))
       }
+      // With a space before the option, the fence would silently become text.
+      const start = node.position?.start.offset
+      if (
+        node.type === 'paragraph' &&
+        start !== undefined &&
+        /^:{3,}steps[ \t]+\{/.test(source.slice(start, start + 80))
+      )
+        throw new Error('[RDX] Write :::steps{list} without a space.')
       if (node.children) node.children = node.children.map(transform)
       return node
     }

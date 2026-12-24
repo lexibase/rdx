@@ -163,3 +163,84 @@ export async function verifySteps(page, base, route) {
   )
   await page.emulateMedia({ reducedMotion: null })
 }
+
+export const stepsListPage = `---
+title: Steps list
+---
+
+::::steps{list}
+
+### Install
+
+Add the package.
+
+\`\`\`sh
+${'a-long-command-that-does-not-fit '.repeat(12)}
+\`\`\`
+
+### A longer title that needs more than one line on a small screen
+
+:::steps{list}
+
+### Inner step
+
+Nested lists count on their own.
+
+:::
+
+### Verify
+
+${'Read the result.\n\n'.repeat(40)}
+::::
+`
+
+/** Steps lists show every step, numbered and joined, with page sections. */
+export async function verifyStepsList(page, base, route) {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`${base}${route}`)
+    await page.locator('[data-slot="steps-list"]').first().waitFor()
+    const result = await page.evaluate(() => {
+      const list = document.querySelector('[data-slot="steps-list"]')
+      const items = [...list.children]
+      const column = list.parentElement.getBoundingClientRect()
+      return {
+        titles: items.map((item) => item.querySelector('h3').id),
+        overflow:
+          list.getBoundingClientRect().right - column.right > 1 ||
+          items.some((item) => item.scrollWidth > item.clientWidth + 1),
+        layout: items.map((item, index) => {
+          const circle = item.firstElementChild.getBoundingClientRect()
+          const title = item.querySelector('h3').getBoundingClientRect()
+          const line = getComputedStyle(item, '::after')
+          return {
+            beside: circle.right < title.left,
+            aligned: Math.abs(circle.top - title.top) <= 1,
+            connected: line.content !== 'none' && parseFloat(line.height) > 8,
+            last: index === items.length - 1,
+          }
+        }),
+      }
+    })
+    assert.deepEqual(
+      result.titles,
+      [
+        'install',
+        'a-longer-title-that-needs-more-than-one-line-on-a-small-screen',
+        'verify',
+      ],
+      `${width}px`
+    )
+    assert.equal(result.overflow, false, `${width}px: no horizontal overflow`)
+    for (const { beside, aligned, connected, last } of result.layout)
+      assert.deepEqual(
+        { beside, aligned, connected },
+        { beside: true, aligned: true, connected: !last },
+        `${width}px`
+      )
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${base}${route}`)
+  await page.locator('[data-rdx-toc] a[href="#verify"]').click()
+  await page.waitForURL('**#verify')
+}

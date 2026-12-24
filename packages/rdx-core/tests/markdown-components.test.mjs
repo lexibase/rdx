@@ -38,6 +38,57 @@ function nodes(tree, name) {
   ]
 }
 
+test('Steps lists keep their titles as headings in Markdown and MDX', () => {
+  const source =
+    '::::steps{list}\n\n### Run `install`\n\n:::tabs\n\n### pnpm\n\npnpm install\n\n:::\n\n### Verify\n\nOpen the page.\n\n::::'
+  for (const mdx of [false, true]) {
+    const tree = parse(source, undefined, { mdx })
+    assert.equal(nodes(tree, 'Steps').length, 0)
+    const [list] = nodes(tree, 'StepsList')
+    assert.deepEqual(
+      list.children.map((item) => [
+        item.name,
+        item.children[0].type,
+        item.children[0].depth,
+        item.children[1].name ?? item.children[1].type,
+      ]),
+      [
+        ['StepsListItem', 'heading', 3, 'Tabs'],
+        ['StepsListItem', 'heading', 3, 'paragraph'],
+      ]
+    )
+    assert.equal(list.children[0].children[0].children[1].type, 'inlineCode')
+    for (const option of ['{lista}', '{list=true}', '{list .wide}', '{#id}'])
+      assert.throws(
+        () =>
+          parse(`:::steps${option}\n\n### One\n\nText\n\n:::`, undefined, {
+            mdx,
+          }),
+        /:::steps accepts only \{list\}/,
+        option
+      )
+    assert.throws(
+      () =>
+        parse(':::steps {list}\n\n### One\n\nText\n\n:::', undefined, { mdx }),
+      /Write :::steps\{list\} without a space/
+    )
+    assert.throws(
+      () =>
+        parse(':::tabs{list}\n\n### One\n\nText\n\n:::', undefined, { mdx }),
+      /:tabs does not accept attributes/
+    )
+  }
+  for (const file of ['intro.md', 'intro.mdx'])
+    assert.match(
+      exportMarkdownBody(source, {
+        sourceRoot: path.resolve('fixtures'),
+        sourcePath: path.resolve('fixtures', file),
+        documents: [],
+      }),
+      /^::::steps\{list\}$/m
+    )
+})
+
 test('Steps keep their order and nested tabs in Markdown and MDX', () => {
   const source =
     '::::steps\n\n### Install\n\n:::tabs\n\n### pnpm\n\npnpm install\n\n:::\n\n### Verify\n\nOpen the page.\n\n::::'

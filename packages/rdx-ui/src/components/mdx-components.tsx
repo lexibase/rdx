@@ -43,6 +43,7 @@ import {
 } from './table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs'
 import { Steps, Step, StepTitle } from './steps'
+import { StepsList, StepsListItem } from './steps-list'
 import { Separator } from '@lexibase/rdx-ui/components/separator'
 
 function linkedImages(children: ReactNode): ReactNode {
@@ -215,6 +216,8 @@ export const mdxComponents = {
   Steps,
   Step,
   StepTitle,
+  StepsList,
+  StepsListItem,
   Tabs,
   TabsList,
   TabsTrigger,

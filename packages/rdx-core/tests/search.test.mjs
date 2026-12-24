@@ -171,6 +171,27 @@ test('later Steps panels are searchable without linking to hidden headings', () 
   )
 })
 
+test('Steps lists index each visible step under its own section', () => {
+  const index = buildSearchIndex([
+    {
+      title: 'Guide',
+      href: '/docs/guide',
+      category: 'Docs',
+      content:
+        '## Setup\n\n:::steps{list}\n\n### Install\n\nInstall the plugin.\n\n### Verify\n\nInspect the files.\n\n:::',
+    },
+  ])
+  assert.deepEqual(
+    index.entries.map((entry) => [entry.href, entry.section, entry.text]),
+    [
+      ['/docs/guide', '', ''],
+      ['/docs/guide#setup', 'Setup', ''],
+      ['/docs/guide#install', 'Install', 'Install the plugin.'],
+      ['/docs/guide#verify', 'Verify', 'Inspect the files.'],
+    ]
+  )
+})
+
 test('disabled tab metadata and unreachable panels do not enter search or shift heading IDs', () => {
   for (const sourcePath of ['docs/guide.md', 'docs/guide.mdx']) {
     const index = buildSearchIndex([

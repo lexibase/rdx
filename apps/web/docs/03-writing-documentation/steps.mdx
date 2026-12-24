@@ -1,22 +1,27 @@
 ---
 title: Steps
-description: Guide readers through a procedure one step at a time.
+description: Guide readers through a procedure, one step at a time or in a numbered list.
 order: 8
 ---
 
-Use Steps for a short procedure readers follow in order. The card shows one
-step at a time, with progress bars across the top. The arrow buttons beside them
-move to the previous or next step and stay in view while a long step scrolls by.
-The card takes the height of the current step. With the keyboard, press
-:kbd[←] or :kbd[→] anywhere in the card; a focused code block, table or set of
-tabs keeps those keys for itself.
+Use Steps for a procedure readers follow in order. You write the steps the same
+way and choose how they appear:
 
-> [!TIP] Long guides read better as sections
-> Step titles stay inside the card, so they do not appear in **On this page**
-> or get section links. For a long guide whose readers jump between parts, such
-> as a migration, write each step as a `###` heading instead.
+| Opening fence    | Appearance                                  | Use it for                                      |
+| ---------------- | ------------------------------------------- | ----------------------------------------------- |
+| `:::steps`       | A card that shows one step at a time        | Short procedures, followed from start to finish |
+| `:::steps{list}` | A numbered list with every step on the page | Longer guides whose readers jump between steps  |
 
-## Example
+## Card
+
+The card shows one step at a time, with progress bars across the top. The arrow
+buttons beside them move to the previous or next step and stay in view while a
+long step scrolls by. The card takes the height of the current step. With the
+keyboard, press :kbd[←] or :kbd[→] anywhere in the card; a focused code block,
+table or set of tabs keeps those keys for itself.
+
+Step titles stay inside the card, so they do not appear in **On this page** or
+get section links.
 
 :::steps
 
@@ -32,6 +37,32 @@ Open the new page in your browser while the development server is running.
 
 Follow the [relative links](./document-links.mdx) on the page to verify that
 they lead to the intended documents.
+
+:::
+
+## Numbered list
+
+The list keeps every step visible and joins the numbers with a line. Each title
+is a section of the page: it appears in **On this page** and in search, and has
+its own link.
+
+:::steps{list}
+
+### Write the page
+
+Add a Markdown file to a category in `docs/`.
+
+### Check the documentation
+
+Run the checker to find broken links before you publish:
+
+```sh
+pnpm check
+```
+
+### Publish the changes
+
+Commit the page and deploy your site.
 
 :::
 
@@ -56,6 +87,22 @@ Open the new page in your browser while the development server is running.
 
 Follow the [relative links](./document-links.mdx) on the page to verify that
 they lead to the intended documents.
+
+:::
+```
+
+For the numbered list, add `{list}` right after the name, without a space:
+
+```md
+:::steps{list}
+
+### Write the page
+
+Add a Markdown file to a category in `docs/`.
+
+### Publish the changes
+
+Commit the page and deploy your site.
 
 :::
 ```

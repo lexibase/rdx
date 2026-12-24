@@ -46,7 +46,7 @@
 - The MDX integration and a future Markdown syntax of its own are layers over these components. Imports and plugins are valid options; they are not forbidden.
 - Use the existing tokens, including `--rdx-highlighting`. Do not pick blue or cyan as if they were RDX's default color. The highlight color is customizable and is not the same setting as the syntax highlighting themes.
 - **Atlas** is the official fictional project used in examples. Templates live in `apps/web/components/templates/`; keep the dialog preview, the hover controls and the full landing page presentation.
-- Steps is an interactive component with panels, navigation, a sideways transition and current-step indicators. Do not turn it into a numbered list.
+- `:::steps` is an interactive component with panels, navigation, a sideways transition and current-step indicators. Do not turn it into a numbered list: that is the separate `:::steps{list}` option, where every step stays visible and its title remains a page heading.
 
 ## Documentation
 
