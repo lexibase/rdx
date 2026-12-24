@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
 import { access, cp, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +13,7 @@ import { createJiti } from 'jiti'
 import postcssConfig from '../postcss.config.mjs'
 import { preparePublicAssets } from './public-assets.mjs'
 import { prepareProjectStyles } from './project-styles.mjs'
-import { prepareLocaleRoutes } from './locale-routes.mjs'
+import { prepareProjectRoutes } from './locale-routes.mjs'
 
 const checkUsage =
   'Usage: rdx check [--json] [--max-warnings N] [--baseline FILE | --write-baseline FILE]'
@@ -77,7 +78,7 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
       recursive: true,
     })
     await prepareProjectStyles(projectRoot, runtimeDirectory)
-    await prepareLocaleRoutes(project, runtimeDirectory, runtimeTemplate)
+    await prepareProjectRoutes(project, runtimeDirectory, runtimeTemplate)
     // Only the main package ships documentation for AGENTS.md to point to.
     if (agentRules) {
       const { refreshAgentRules } = await import('./agent-rules.mjs')
@@ -354,6 +355,17 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
         command,
         args: commandArgs,
       })
+      // Commands such as `rdx version` change the editions, and each one has its
+      // own route: refresh them so a running `rdx dev` serves the new ones.
+      if (existsSync(path.join(runtimeDirectory, 'app')))
+        await prepareProjectRoutes(
+          await createRdxProject(
+            await jiti.import(configPath, { default: true }),
+            { rootDir: projectRoot, command: 'prepare' }
+          ),
+          runtimeDirectory,
+          runtimeTemplate
+        )
       return
     }
 

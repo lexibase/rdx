@@ -129,7 +129,7 @@ const required = {
     'dist/ui/providers/locale-provider.js',
     'dist/styles.css',
     'dist/styles.d.css.ts',
-    'dist/templates/app/docs/[[...slug]]/page.tsx',
+    'dist/templates/app/docs/(rdx-live)/[[...slug]]/page.tsx',
     'dist/templates/app/docs/llms.txt/route.ts',
     'dist/templates/app/llms.txt/route.ts',
     'dist/templates/app/rdx-markdown/[...path]/route.ts',
@@ -197,7 +197,7 @@ const required = {
     'dist/runtime/index.js',
     'dist/runtime/index.d.ts',
     'templates/runtime/app/rdx-search/[source]/route.ts',
-    'templates/runtime/app/docs/[[...slug]]/page.tsx',
+    'templates/runtime/app/docs/(rdx-live)/[[...slug]]/page.tsx',
     'templates/runtime/app/docs/llms.txt/route.ts',
     'templates/runtime/app/llms.txt/route.ts',
     'templates/runtime/app/rdx-markdown/[...path]/route.ts',
@@ -337,7 +337,7 @@ async function verifyDevelopmentAfterBuild(project) {
 async function verifyDeploymentTrace(project, versioned) {
   const tracePath = path.join(
     project,
-    '.rdx/.next/server/app/docs/[[...slug]]/page.js.nft.json'
+    '.rdx/.next/server/app/docs/(rdx-live)/[[...slug]]/page.js.nft.json'
   )
   const trace = JSON.parse(await readFile(tracePath, 'utf8'))
   const files = new Set(

@@ -425,7 +425,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     const trace = await readFile(
       path.join(
         root,
-        '.rdx/.next/server/app/(rdx-locales)/[locale]/docs/[[...slug]]/page.js.nft.json'
+        '.rdx/.next/server/app/(rdx-locales)/[locale]/docs/(rdx-live)/[[...slug]]/page.js.nft.json'
       ),
       'utf8'
     )
@@ -1188,7 +1188,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       await readFile(
         path.join(
           root,
-          '.rdx/.next/server/app/(rdx-locales)/[locale]/docs/[[...slug]]/page.js.nft.json'
+          '.rdx/.next/server/app/(rdx-locales)/[locale]/docs/(rdx-live)/[[...slug]]/page.js.nft.json'
         ),
         'utf8'
       )

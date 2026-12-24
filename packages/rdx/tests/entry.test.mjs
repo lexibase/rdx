@@ -138,7 +138,7 @@ test('main CLI prepares its own public-import templates without changing user so
     '# Preserve this'
   )
   const route = await readFile(
-    path.join(project, '.rdx/app/docs/[[...slug]]/page.tsx'),
+    path.join(project, '.rdx/app/docs/(rdx-live)/[[...slug]]/page.tsx'),
     'utf8'
   )
   assert.match(route, /from '@lexibase\/rdx\/runtime'/)

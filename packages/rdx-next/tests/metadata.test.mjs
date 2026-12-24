@@ -284,7 +284,7 @@ test('empty documentation inherits site metadata and generated routes export gen
   })
   const source = await readFile(
     new URL(
-      '../templates/runtime/app/docs/[[...slug]]/page.tsx',
+      '../templates/runtime/app/docs/(rdx-live)/[[...slug]]/page.tsx',
       import.meta.url
     ),
     'utf8'
