@@ -1,6 +1,6 @@
 ---
 title: Steps
-description: Present a procedure one step at a time in an interactive card.
+description: Present a procedure in an interactive card or a numbered list.
 order: 11
 ---
 
@@ -36,6 +36,24 @@ Visit the page in your browser and check that the change appears.
 
 ::::
 
+## Show every step
+
+:::steps{list}
+
+### Write a page
+
+Add a Markdown file to a category in `docs/`.
+
+### Check your documentation
+
+Run `rdx check` to find broken links.
+
+### Publish your site
+
+Build the project and deploy it.
+
+:::
+
 ## Write your own Steps
 
 Open with `:::steps` and use `###` for each step title. Readers move between
@@ -55,3 +73,5 @@ Check the changed page in your browser.
 
 :::
 ```
+
+For the numbered list, open with `:::steps{list}`.

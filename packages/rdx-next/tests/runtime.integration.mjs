@@ -28,7 +28,11 @@ import { verifySidebarReflow } from './helpers/sidebar-reflow-browser.mjs'
 import { verifyPageWidth } from './helpers/page-width-browser.mjs'
 import { codeWrapPage, verifyCodeWrap } from './helpers/code-wrap-browser.mjs'
 import { verifyTableWrapping } from './helpers/table-wrap-browser.mjs'
-import { verifySteps } from './helpers/steps-browser.mjs'
+import {
+  stepsListPage,
+  verifySteps,
+  verifyStepsList,
+} from './helpers/steps-browser.mjs'
 import { launchBrowser } from './helpers/browser.mjs'
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -474,6 +478,10 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
     await writeFile(
       path.join(rootDir, 'docs/reference/wrapping.mdx'),
       codeWrapPage
+    )
+    await writeFile(
+      path.join(rootDir, 'docs/reference/steps-list.mdx'),
+      stepsListPage
     )
     await writeFile(
       path.join(rootDir, 'versions.json'),
@@ -1928,6 +1936,7 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
         await verifyTableWrapping(page, running.base, '/docs/init/components')
         await verifyCodeWrap(browser, running.base)
         await verifySteps(page, running.base, '/docs/init/components')
+        await verifyStepsList(page, running.base, '/docs/reference/steps-list')
         await verifyPageWidth(page, running.base, [
           '/',
           '/docs/init/intro',

@@ -40,6 +40,22 @@ async function fixture(t, files, sources = [], plugins = []) {
   )
 }
 
+test('links reach the steps of a list, but not the ones of a card', async (t) => {
+  const steps = (option) =>
+    `:::steps${option}\n\n### Verify\n\nOpen it.\n\n:::\n\n[Step](#verify)`
+  const project = await fixture(t, {
+    'docs/list.md': steps('{list}'),
+    'docs/card.md': steps(''),
+  })
+  assert.deepEqual(
+    checkDocumentation(project).diagnostics.map(({ file, code }) => [
+      file,
+      code,
+    ]),
+    [['docs/card.md', 'anchor']]
+  )
+})
+
 test('heading fragments include footnote numbers and ignore unused footnote headings', async (t) => {
   const content =
     '[^unused]:\n    ## Setup2\n\nIntro[^first].\n\n## Setup[^second]\n\n## Setup2\n\n## Again[^first]\n\n[^second]: Second.\n[^first]: First.\n\n[First](#setup2) [Second](#setup2-1) [Again](#again1)'
