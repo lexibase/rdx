@@ -56,6 +56,7 @@
   "dependencies": {
     "@lexibase/rdx-core": "workspace:*",
     "@lexibase/rdx-types": "workspace:*",
+    "@vercel/analytics": "^2.0.1",
     "cross-spawn": "^7.1.2",
     "jiti": "^2.6.1",
     "prompts": "^2.4.2",

@@ -114,6 +114,20 @@ defineConfig({
   docs: { code: { themes: { dark: 'github-drak' } } },
 })
 
+defineConfig({
+  site: { name: 'Typed docs' },
+  analytics: {
+    script: 'https://cloud.umami.is/script.js',
+    attributes: { 'data-website-id': 'abc123' },
+  },
+})
+
+defineConfig({
+  site: { name: 'Typed docs' },
+  // @ts-expect-error Other services use their script tag.
+  analytics: 'google',
+})
+
 // The published list must match Shiki's: an update that adds or removes a theme
 // fails here until RdxCodeTheme is updated.
 const everyBundledTheme = {} as Record<BundledTheme, true>

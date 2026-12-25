@@ -57,7 +57,7 @@
 - Do not include promises, roadmap, private development history or explanations about removed options in usage guides. Record planning in `ROADMAP.md` and history in `CHANGELOG.md`.
 - Explain operational and security limitations when they are needed to use RDX correctly.
 - Official documentation text follows `LICENSE-docs`; code, examples and CLI templates follow MIT. This does not define the license of documentation created by users.
-- `rdx.config.ts` is grouped by subject: `site`, `navbar`, `homepage`, `docs`, `theme`, `seo` and `plugins`. Put a new option in the group of its subject, not at the root. An option that moves needs an entry in `packages/rdx-core/src/config/legacy.ts`.
+- `rdx.config.ts` is grouped by subject: `site`, `navbar`, `homepage`, `docs`, `theme`, `seo`, `analytics` and `plugins`. Put a new option in the group of its subject, not at the root. An option that moves needs an entry in `packages/rdx-core/src/config/legacy.ts`.
 - The official documentation is written in English. The configuration reference is `apps/web/docs/02-getting-started/config.mdx`, and frontmatter is explained in `apps/web/docs/03-writing-documentation/create-docs.mdx`.
 - `highlighting: important` uses the amber indicator; `highlighting: new`, the blue one. Do not mark pages as important without a reason, and do not invent a migration for every minor or patch.
 - Every breaking major gets a migration page in `05-guides`. Only the newest one is highlighted, with `highlighting: new`; remove the highlight from the previous one. Migrations go at the end of Guides, newest first: use `order` equal to 100 minus the major (92 for 8, 93 for 7). List the new migration first under "Migrations between majors" in `updating.mdx`.

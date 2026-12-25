@@ -6,7 +6,7 @@ import { LocaleProvider } from '@lexibase/rdx-ui/providers/locale-provider'
 import { CodeWrapScript } from '@lexibase/rdx-ui/components/code-wrap-script'
 import { ThemeProvider } from '@lexibase/rdx-ui/providers/theme-provider'
 import { SkipLink } from '@lexibase/rdx-ui/components/skip-link'
-import { getRdxMetadata } from '@lexibase/rdx-next/runtime'
+import { getRdxMetadata, SiteAnalytics } from '@lexibase/rdx-next/runtime'
 
 import { Navbar } from '@/components/layout/Navbar'
 import { VersionProvider } from '@/contexts/version-docs'
@@ -58,6 +58,7 @@ export default async function RootLayout({
             </VersionProvider>
           </LocaleProvider>
         </ThemeProvider>
+        <SiteAnalytics config={config} />
       </body>
     </html>
   )
