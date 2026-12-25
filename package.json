@@ -30,7 +30,7 @@
     "prettier": "^3.10.3",
     "tsup": "^9.0.0",
     "turbo": "^2.11.14",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "packageManager": "pnpm@12.21.0",
   "engines": {
