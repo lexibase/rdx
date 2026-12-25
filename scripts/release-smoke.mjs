@@ -484,6 +484,14 @@ async function verifyFrameworkUpgrade(project) {
       'export const mdxComponents = {\n  UiUpgradeProbe: () => <p data-rdx-ui-upgrade="true">UiOnlyUpgradeMarker</p>,'
     )
   )
+  // rdx check reads the names of the shared components from this list.
+  const namesFile = path.join(uiRoot, 'src/lib/mdx-component-names.ts')
+  const names = await readFile(namesFile, 'utf8')
+  assert.ok(names.includes("  'Accordion',\n"))
+  await writeFile(
+    namesFile,
+    names.replace("  'Accordion',\n", "  'Accordion',\n  'UiUpgradeProbe',\n")
+  )
   pnpm(uiRoot, ['pack', '--pack-destination', fixture], true)
   const archive = path.join(
     fixture,

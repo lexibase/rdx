@@ -15,14 +15,17 @@ export async function runProjectCommand(
     const [
       { checkDocumentation, formatDocumentationCheck },
       { createDocumentation },
+      { mdxComponentNames },
     ] = await Promise.all([
       import('@lexibase/rdx-core/check'),
       import('./documentation'),
+      import('@lexibase/rdx-ui/lib/mdx-component-names'),
     ])
-    const report = checkDocumentation(
-      project,
-      createDocumentation(project).checkOptions()
-    )
+    const names = new Set(mdxComponentNames)
+    const report = checkDocumentation(project, {
+      ...createDocumentation(project).checkOptions(),
+      components: () => names,
+    })
     const output = formatDocumentationCheck(report)
     if (report.diagnostics.length) throw new Error(output)
     console.log(output)

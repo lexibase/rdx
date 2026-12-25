@@ -70,7 +70,7 @@ import { VersionDropdown } from '@lexibase/rdx-ui/components/version-dropdown'
 import { ThemeProvider } from '@lexibase/rdx-ui/providers/theme-provider'
 import { notFound, redirect, permanentRedirect } from 'next/navigation'
 
-import { compileDocumentation } from './mdx'
+import { compileDocumentation, getProjectComponents } from './mdx'
 import { getMarkdownHref } from './markdown'
 import { getDocumentLastUpdated } from './document-date'
 
@@ -298,8 +298,11 @@ export async function ChangelogPage({
   project,
   showHeader = true,
   versions,
+  components,
 }: {
   project: RdxProject
+  /** Exports of the project's components/mdx.tsx. */
+  components?: Record<string, unknown>
   showHeader?: boolean
   versions?: readonly string[]
 }) {
@@ -318,7 +321,10 @@ export async function ChangelogPage({
         ...entry,
         rendered: await compileDocumentation(
           entry.content,
-          getMdxComponents(config.site.lang),
+          {
+            ...getProjectComponents(components),
+            ...getMdxComponents(config.site.lang),
+          },
           {
             sourceRoot: project.rootDir,
             sourcePath: entry.sourcePath,
@@ -563,9 +569,12 @@ export function DocsLayout({
 export async function DocsPage({
   slug,
   project,
+  components,
 }: {
   slug?: string[]
   project: RdxProject
+  /** Exports of components/mdx.tsx, or of the edition's own copy. */
+  components?: Record<string, unknown>
 }) {
   if (project.localization && !project.locale)
     permanentRedirect(getDocsHref(project, project.sources[0], slug?.join('/')))
@@ -654,7 +663,11 @@ export async function DocsPage({
   }
   const { content } = await compileDocumentation(
     document.content,
-    getMdxComponents(project.config.site.lang),
+    {
+      ...getMdxComponents(project.config.site.lang),
+      // An edition can predate an RDX component with the same name.
+      ...getProjectComponents(components),
+    },
     {
       ...documentLinks,
       ...(project.config.site.basePath

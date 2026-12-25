@@ -2,8 +2,10 @@ import { compileMDX } from 'next-mdx-remote/rsc'
 import remarkGfm from 'remark-gfm'
 import { withBasePath } from '@lexibase/rdx-core'
 import {
+  rehypeStaticValues,
   remarkDocumentLinks,
   remarkDocumentationComponents,
+  remarkStaticValues,
   rehypeDocumentationHeadings,
   rehypeDocumentationCode,
 } from '@lexibase/rdx-core/mdx'
@@ -33,6 +35,7 @@ export async function compileDocument(
         remarkPlugins: [
           remarkGfm,
           remarkDocumentationComponents,
+          remarkStaticValues,
           [
             remarkDocumentLinks,
             {
@@ -47,6 +50,7 @@ export async function compileDocument(
           ],
         ],
         rehypePlugins: [
+          rehypeStaticValues,
           rehypeDocumentationHeadings,
           [rehypeDocumentationCode, docs.syntaxGrammars, docs.syntaxThemes],
         ],

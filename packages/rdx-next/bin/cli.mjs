@@ -14,6 +14,11 @@ import postcssConfig from '../postcss.config.mjs'
 import { preparePublicAssets } from './public-assets.mjs'
 import { prepareProjectStyles } from './project-styles.mjs'
 import { prepareProjectRoutes } from './locale-routes.mjs'
+import {
+  prepareMdxComponents,
+  readMdxComponents,
+  withComponentSnapshot,
+} from './mdx-components.mjs'
 
 const checkUsage =
   'Usage: rdx check [--json] [--max-warnings N] [--baseline FILE | --write-baseline FILE]'
@@ -78,6 +83,7 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
       recursive: true,
     })
     await prepareProjectStyles(projectRoot, runtimeDirectory)
+    await prepareMdxComponents(projectRoot, runtimeDirectory)
     await prepareProjectRoutes(project, runtimeDirectory, runtimeTemplate)
     // Only the main package ships documentation for AGENTS.md to point to.
     if (agentRules) {
@@ -260,6 +266,15 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
       mark(project, commandArgs.slice(1))
       return
     }
+    const mdxComponentNames = async () =>
+      (await jiti.import('@lexibase/rdx-ui/lib/mdx-component-names'))
+        .mdxComponentNames
+    const components =
+      supportedCommands.has(command) ||
+      command === 'check' ||
+      command === 'prepare'
+        ? await readMdxComponents(project, await mdxComponentNames())
+        : undefined
     let homepageTranslations
     if (
       project.config.homepage &&
@@ -284,7 +299,10 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
       const { checkDocumentation, formatDocumentationCheck } =
         await import('@lexibase/rdx-core/check')
       const { interfaceTexts } = await jiti.import('@lexibase/rdx-ui/lib/i18n')
-      const report = checkDocumentation(project, { interfaceTexts })
+      const report = checkDocumentation(project, {
+        interfaceTexts,
+        components,
+      })
       const { json, maxWarnings, baseline, writeBaseline } = checkOptions
       const warnings = report.warnings ?? []
       const warningLimitExceeded =
@@ -353,7 +371,7 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
         )
       await pluginCommand.run({
         rootDir: projectRoot,
-        config: project.config,
+        config: await withComponentSnapshot(project, await mdxComponentNames()),
         command,
         args: commandArgs,
       })

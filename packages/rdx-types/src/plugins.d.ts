@@ -42,7 +42,7 @@ export type RdxSnapshotContext = RdxPluginContext & {
 /** Hooks declare files/trees; the snapshot owner copies them in one transaction. */
 export type RdxSnapshotContribution = {
   directories?: { sourceDir: string; snapshotDir: string }[]
-  files?: { filename: string; content: string }[]
+  files?: { filename: string; content: string | Uint8Array }[]
 }
 
 /** A separate documentation tree exposed below /docs/<routePrefix>. */

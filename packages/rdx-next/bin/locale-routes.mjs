@@ -1,6 +1,7 @@
 import { lstat, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { changelogPluginName } from '@lexibase/rdx-core/config'
+import { editionComponents } from './mdx-components.mjs'
 
 const changelogFiles = ['changelog/page.tsx', 'changelog/rss.xml/route.ts']
 const defaultFiles = [
@@ -36,7 +37,7 @@ const retired = [
 ]
 
 /** Routes of an edition without a language in the URL. */
-function docsRoutes(provider, edition) {
+function docsRoutes(provider, edition, components) {
   const id = JSON.stringify(edition)
   return {
     layout: `import { DocsLayout } from '${provider}'
@@ -47,17 +48,17 @@ export default async function Layout({ children }: { children: React.ReactNode }
 `,
     page: `import { DocsPage, getDocsRouteParams, getDocumentMetadata } from '${provider}'
 import { getProject } from '../../../../../rdx-project'
-type Params = { slug?: string[] }
+${components}type Params = { slug?: string[] }
 async function route(params: Promise<Params>) { return [${id}, ...((await params).slug ?? [])] }
 export async function generateStaticParams() { return getDocsRouteParams(await getProject(), ${id}) }
 export async function generateMetadata({ params }: { params: Promise<Params> }) { return getDocumentMetadata({ project: await getProject(), slug: await route(params) }) }
-export default async function Page({ params }: { params: Promise<Params> }) { return <DocsPage project={await getProject()} slug={await route(params)} /> }
+export default async function Page({ params }: { params: Promise<Params> }) { return <DocsPage project={await getProject()} slug={await route(params)}${components && ' components={components}'} /> }
 `,
   }
 }
 
 /** Live or edition routes below a language. */
-function localizedDocsRoutes(provider, edition) {
+function localizedDocsRoutes(provider, edition, components) {
   const id = edition && JSON.stringify(edition)
   const up = edition ? '../../../../../../' : '../../../../../'
   const selected = `async function selected(locale: string) {
@@ -78,7 +79,7 @@ ${selected}export default async function Layout({ children, params }: { children
     page: `import { DocsPage, getDocsRouteParams, getDocumentMetadata, getLocalizedProject } from '${provider}'
 import { notFound } from 'next/navigation'
 import { getProject } from '../${up}rdx-project'
-type Params = { locale: string, slug?: string[] }
+${components}type Params = { locale: string, slug?: string[] }
 ${selected}export async function generateStaticParams({ params }: { params: { locale: string } }) {
   return ${id ? `getDocsRouteParams(await selected(params.locale), ${id})` : '[{ slug: [] }, ...getDocsRouteParams(await selected(params.locale))]'}
 }
@@ -87,7 +88,7 @@ async function route(params: Promise<Params>) {
   return { project: await selected(locale), slug: ${id ? `[${id}, ...(slug ?? [])]` : 'slug'} }
 }
 export async function generateMetadata({ params }: { params: Promise<Params> }) { return getDocumentMetadata(await route(params)) }
-export default async function Page({ params }: { params: Promise<Params> }) { return <DocsPage {...await route(params)} /> }
+export default async function Page({ params }: { params: Promise<Params> }) { return <DocsPage {...await route(params)}${components && ' components={components}'} /> }
 `,
   }
 }
@@ -162,8 +163,20 @@ export async function prepareProjectRoutes(project, runtime, template) {
       'utf8'
     )
     const provider = page.match(/from '([^']+\/runtime)'/)[1]
-    await emitDocsRoutes((edition) => edition && docsRoutes(provider, edition))
+    await emitDocsRoutes(
+      (edition, components) =>
+        edition && docsRoutes(provider, edition, components)
+    )
     return
+  }
+  /** Each edition imports only its own components, or nothing without any. */
+  function importComponents(folder, edition) {
+    if (!edition)
+      return `import { components } from '${'../'.repeat(folder.split('/').length)}rdx-mdx'\n`
+    const file = editionComponents(project.rootDir, edition)
+    return file
+      ? `import * as components from ${JSON.stringify(`${'../'.repeat(folder.split('/').length + 1)}${file.replace(/\.tsx$/, '')}`)}\n`
+      : ''
   }
   /** Live pages and one folder per edition, from the given route source. */
   async function emitDocsRoutes(create) {
@@ -174,11 +187,14 @@ export async function prepareProjectRoutes(project, runtime, template) {
       (source) => source.routePrefix && source.redirectTo === undefined
     )
     for (const edition of [undefined, ...editions]) {
-      const files = create(edition?.routePrefix)
-      if (!files) continue
       const folder = edition
         ? `(rdx-editions)/${edition.routePrefix}`
         : '(rdx-live)'
+      const files = create(
+        edition?.routePrefix,
+        importComponents(`${root}/${folder}/[[...slug]]`, edition)
+      )
+      if (!files) continue
       await emit(`${root}/${folder}/layout.tsx`, files.layout)
       await emit(`${root}/${folder}/[[...slug]]/page.tsx`, files.page)
     }
@@ -205,7 +221,10 @@ export async function prepareProjectRoutes(project, runtime, template) {
     await emit(
       `app/(rdx-default)/${file}`,
       text
-        .replace(/from '(\.\.\/[^']*rdx-(?:home|project))'/g, "from '../$1'")
+        .replace(
+          /from '(\.\.\/[^']*rdx-(?:home|mdx|project))'/g,
+          "from '../$1'"
+        )
         .replace("'./globals.css'", "'../globals.css'")
     )
   }
@@ -261,7 +280,9 @@ import { getProject } from '../../../rdx-project'
 export default async function Missing() { return <NotFoundPage project={await getProject()} /> }
 `
   )
-  await emitDocsRoutes((edition) => localizedDocsRoutes(provider, edition))
+  await emitDocsRoutes((edition, components) =>
+    localizedDocsRoutes(provider, edition, components)
+  )
   await emit(
     'app/(rdx-locales)/[locale]/rdx-search/[source]/route.ts',
     `import { getSearchResponse, getSearchSources, getLocalizedProject } from '${provider}'

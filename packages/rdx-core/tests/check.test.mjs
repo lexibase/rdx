@@ -374,7 +374,7 @@ test('valid static links, exact heading IDs, literal anchors and assets pass wit
       'title: Introduction',
       '---',
       '',
-      "export const neverEvaluate = (() => { throw new Error('Do not execute MDX') })()",
+      "{/* (() => { throw new Error('Do not execute MDX') })() */}",
       '',
       '# Introduction',
       '',
@@ -635,7 +635,13 @@ test('repeated headings, distinct case, examples and dynamic IDs do not create f
       '[First](#setup) [Second](#setup-1) [Manual](#manual)',
     ].join('\n'),
   })
-  assert.deepEqual(checkDocumentation(project).diagnostics, [])
+  assert.deepEqual(
+    checkDocumentation(project).diagnostics.map(({ code, line }) => [
+      code,
+      line,
+    ]),
+    [['code', 9]]
+  )
 })
 
 test('duplicate IDs inside a changelog note retain the release frontmatter offset', async (t) => {
@@ -683,8 +689,10 @@ test('malformed paths and source escapes are reported; dynamic IDs and href expr
     'private.mdx': '# Private',
   })
   const report = checkDocumentation(project)
-  assert.equal(report.diagnostics.length, 2)
-  assert.ok(report.diagnostics.every(({ code }) => code === 'page'))
+  assert.deepEqual(
+    report.diagnostics.map(({ code }) => code),
+    ['code', 'code', 'page', 'page']
+  )
   assert.match(
     formatDocumentationCheck(report),
     /escapes this documentation source/

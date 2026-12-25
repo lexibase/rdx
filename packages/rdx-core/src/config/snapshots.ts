@@ -12,7 +12,7 @@ export function collectSnapshotContributions(
   const directories = [
     { sourceDir: options.sourceDir, snapshotDir: options.snapshotDir },
   ]
-  const files: { filename: string; content: string }[] = []
+  const files: { filename: string; content: string | Uint8Array }[] = []
   const snapshotContext: RdxSnapshotContext = {
     ...context,
     version: options.version,
@@ -93,7 +93,8 @@ export function collectSnapshotContributions(
     if (
       !entry ||
       typeof entry !== 'object' ||
-      typeof entry.content !== 'string' ||
+      (typeof entry.content !== 'string' &&
+        !(entry.content instanceof Uint8Array)) ||
       Object.keys(entry).some((key) => !['filename', 'content'].includes(key))
     )
       throw new RdxConfigError('Invalid snapshot file contribution.')

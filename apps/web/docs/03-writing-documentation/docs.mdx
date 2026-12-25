@@ -39,13 +39,13 @@ coding agents where to find the documentation of your RDX version.
 
 Add these files when you need them:
 
-| File or folder    | Purpose                                                                                                         |
-| ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `rdx.css`         | [Highlight color](../04-features/appearance.mdx) and styles for your own homepage                               |
-| `_labels.json`    | [Interface text and category names](../04-features/languages.mdx#translate-the-interface-and-categories)        |
-| `components/`     | React components for a [custom logo](../04-features/custom-logo.mdx) or [homepage](../04-features/homepage.mdx) |
-| `locale/`         | Translated documents, with the [languages plugin](../04-features/languages.mdx)                                 |
-| `versioned_docs/` | Published editions, with the [versioning plugin](../04-features/versioning.mdx)                                 |
+| File or folder    | Purpose                                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rdx.css`         | [Highlight color](../04-features/appearance.mdx) and styles for your own homepage                                                                                |
+| `_labels.json`    | [Interface text and category names](../04-features/languages.mdx#translate-the-interface-and-categories)                                                         |
+| `components/`     | React components for [pages](../04-features/custom-components.mdx), a [custom logo](../04-features/custom-logo.mdx) or a [homepage](../04-features/homepage.mdx) |
+| `locale/`         | Translated documents, with the [languages plugin](../04-features/languages.mdx)                                                                                  |
+| `versioned_docs/` | Published editions, with the [versioning plugin](../04-features/versioning.mdx)                                                                                  |
 
 ## Custom components
 
@@ -57,6 +57,10 @@ it to `navbar.logo`.
 
 For a homepage, create `components/home.tsx` and set `homepage: true` in
 `rdx.config.ts`. RDX loads that file by itself.
+
+To use components in your pages, export them from `components/mdx.tsx`. See
+[Custom components](../04-features/custom-components.mdx).
+
 Keep the other React components used by your homepage in `components/` as well.
 
 ## The internal application

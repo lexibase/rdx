@@ -54,6 +54,12 @@ docs/guides/setup.mdx:12:1 [page] "./installation.mdx": "guides/installation.mdx
 
 Review the suggested link, edit the source file, and run the check again.
 
+In `.mdx` pages, `[component]` marks a component that neither RDX nor your
+[`components/mdx.tsx`](../04-features/custom-components.mdx) provides, and
+`[code]` marks JavaScript that RDX leaves out of the page, such as an `import` or
+`{1 + 1}`. In a published edition, `[code]` is only a warning, because the page
+is frozen and already works without it.
+
 ## Use the report in CI
 
 Add `--json` to write one JSON report to standard output. It contains
