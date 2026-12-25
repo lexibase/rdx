@@ -1,5 +1,6 @@
 import { defineConfig } from '../src/config/index'
-import type { RDXConfig, RdxPlugin } from '@lexibase/rdx-types'
+import type { RDXConfig, RdxCodeTheme, RdxPlugin } from '@lexibase/rdx-types'
+import type { BundledTheme } from 'shiki/themes'
 
 const publicConfig: RDXConfig = {
   site: { name: 'Shared config' },
@@ -106,3 +107,16 @@ defineConfig({
   // @ts-expect-error Plugins must support the current API version.
   plugins: [{ name: 'future', apiVersion: 2 }],
 })
+
+defineConfig({
+  site: { name: 'Typed docs' },
+  // @ts-expect-error Code themes are the names bundled with Shiki.
+  docs: { code: { themes: { dark: 'github-drak' } } },
+})
+
+// The published list must match Shiki's: an update that adds or removes a theme
+// fails here until RdxCodeTheme is updated.
+const everyBundledTheme = {} as Record<BundledTheme, true>
+const everyCodeTheme: Record<RdxCodeTheme, true> = everyBundledTheme
+const everyBundledThemeAgain: Record<BundledTheme, true> = everyCodeTheme
+void everyBundledThemeAgain

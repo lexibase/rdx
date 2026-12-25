@@ -134,12 +134,80 @@ export type RdxDocs = {
     /** Bundled Shiki theme names for each site appearance. */
     themes?: {
       /** Theme of the light appearance. @defaultValue 'github-light' */
-      light?: string
+      light?: RdxCodeTheme
       /** Theme of the dark appearance. @defaultValue 'github-dark' */
-      dark?: string
+      dark?: RdxCodeTheme
     }
   }
 }
+
+/** Bundled Shiki themes accepted by docs.code.themes. */
+export type RdxCodeTheme =
+  | 'andromeeda'
+  | 'aurora-x'
+  | 'ayu-dark'
+  | 'ayu-light'
+  | 'ayu-mirage'
+  | 'catppuccin-frappe'
+  | 'catppuccin-latte'
+  | 'catppuccin-macchiato'
+  | 'catppuccin-mocha'
+  | 'dark-plus'
+  | 'dracula'
+  | 'dracula-soft'
+  | 'everforest-dark'
+  | 'everforest-light'
+  | 'github-dark'
+  | 'github-dark-default'
+  | 'github-dark-dimmed'
+  | 'github-dark-high-contrast'
+  | 'github-light'
+  | 'github-light-default'
+  | 'github-light-high-contrast'
+  | 'gruvbox-dark-hard'
+  | 'gruvbox-dark-medium'
+  | 'gruvbox-dark-soft'
+  | 'gruvbox-light-hard'
+  | 'gruvbox-light-medium'
+  | 'gruvbox-light-soft'
+  | 'horizon'
+  | 'horizon-bright'
+  | 'houston'
+  | 'kanagawa-dragon'
+  | 'kanagawa-lotus'
+  | 'kanagawa-wave'
+  | 'laserwave'
+  | 'light-plus'
+  | 'material-theme'
+  | 'material-theme-darker'
+  | 'material-theme-lighter'
+  | 'material-theme-ocean'
+  | 'material-theme-palenight'
+  | 'min-dark'
+  | 'min-light'
+  | 'monokai'
+  | 'night-owl'
+  | 'night-owl-light'
+  | 'nord'
+  | 'one-dark-pro'
+  | 'one-light'
+  | 'plastic'
+  | 'poimandres'
+  | 'red'
+  | 'rose-pine'
+  | 'rose-pine-dawn'
+  | 'rose-pine-moon'
+  | 'slack-dark'
+  | 'slack-ochin'
+  | 'snazzy-light'
+  | 'solarized-dark'
+  | 'solarized-light'
+  | 'synthwave-84'
+  | 'tokyo-night'
+  | 'vesper'
+  | 'vitesse-black'
+  | 'vitesse-dark'
+  | 'vitesse-light'
 
 /** Props of components/home.tsx, the page shown at '/' when homepage is true. */
 export type RdxHomepageProps = {
