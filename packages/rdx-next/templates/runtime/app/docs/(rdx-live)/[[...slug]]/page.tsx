@@ -5,6 +5,7 @@ import {
   getDocumentMetadata,
 } from '@lexibase/rdx-next/runtime'
 
+import { components } from '../../../../rdx-mdx'
 import { getProject } from '../../../../rdx-project'
 
 export async function generateMetadata({
@@ -27,5 +28,11 @@ export default async function DocumentationPage({
 }) {
   const { slug } = await params
 
-  return <DocsPage slug={slug} project={await getProject()} />
+  return (
+    <DocsPage
+      slug={slug}
+      project={await getProject()}
+      components={components}
+    />
+  )
 }

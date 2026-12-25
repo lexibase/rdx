@@ -34,6 +34,11 @@ import {
   verifySteps,
   verifyStepsList,
 } from './helpers/steps-browser.mjs'
+import {
+  counter,
+  projectComponentsPage,
+  verifyProjectComponents,
+} from './helpers/project-components-browser.mjs'
 import { launchBrowser } from './helpers/browser.mjs'
 
 const packageRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -474,10 +479,27 @@ export default function MyHome({ docsHref }: { docsHref: string }) {
       `import { versioning } from '@lexibase/rdx-versioning'
 export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', themeToggle: true, github: 'https://github.com/lexibase/rdx' }, plugins: [versioning()] }`
     )
+    await mkdir(path.join(rootDir, 'lib'), { recursive: true })
+    for (const [name, content] of [
+      ['components/mdx.tsx', "export { Counter } from './counter'\n"],
+      ['components/counter.tsx', counter('red')],
+      ['components/counter.css', '.counter-frame { border-top: 2px solid; }\n'],
+      ['lib/edition.ts', "export const edition = 'published'\n"],
+      ['docs/init/project-components.mdx', projectComponentsPage],
+    ])
+      await writeFile(path.join(rootDir, name), content)
     await command(rootDir, cli, ['prepare'])
     await command(rootDir, cli, ['version', '1.0.0'])
     await command(rootDir, cli, ['version', '2.0.0'])
     await command(rootDir, cli, ['version', '2.1.0'])
+    // The registry can be a client file; published editions must not change.
+    for (const [name, content] of [
+      ['components/mdx.tsx', counter('blue')],
+      ['components/counter.css', '.counter-frame { border-top: 4px solid; }\n'],
+      ['lib/edition.ts', "export const edition = 'live'\n"],
+    ])
+      await writeFile(path.join(rootDir, name), content)
+    await rm(path.join(rootDir, 'components/counter.tsx'))
     await writeFile(
       path.join(rootDir, 'docs/init/intro.mdx'),
       '---\ntitle: Introduction\nlink_position: 1\n---\nChanged live body\n\n## Details\n\nLive details.'
@@ -1947,6 +1969,7 @@ export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', the
         await verifyHighlighting(page, running.base)
         await verifyMermaid(page, running.base)
         await verifyKeyboardShortcuts(page, running.base)
+        await verifyProjectComponents(page, running.base)
         await verifySkipLink(page, running.base)
         await verifySidebarReflow(page, running.base)
         await verifyPersistentNavigation(page, running.base, '/docs/init/plain')

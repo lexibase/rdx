@@ -1,7 +1,7 @@
 ---
 title: Migrating from RDX 7 to 8
 navTitle: Migrating to v8
-description: Move rdx.config.ts to its new groups, create the homepage file, and rename translation folders when upgrading to RDX 8.
+description: Move rdx.config.ts to its new groups, create the homepage file, rename translation folders, and remove unused code from pages when upgrading to RDX 8.
 order: 92 # 100 minus the major: newer migrations list first
 highlighting: new
 ---
@@ -10,7 +10,8 @@ RDX 8 groups the options of `rdx.config.ts` by subject. Your documents,
 published editions, and URLs do not change.
 
 Follow the steps in order. A project without a homepage, other languages, or
-custom version folders only needs the first two.
+custom version folders only needs to update RDX, move the options, and check
+its pages.
 
 ## Update RDX
 
@@ -190,6 +191,20 @@ Skip this step if you never set `versionsFile` or `versionsDir`.
 Both options were removed from the versioning plugin. Move the editions to
 `versioned_docs/` and the list of versions to `versions.json`, at the project
 root, then remove the options. `live: false` works as before.
+
+## Remove unused code from pages
+
+RDX never ran JavaScript written in `.mdx` pages: it removed `import`, `export`,
+and expressions such as `{1 + 1}` without a message. `rdx check` and `rdx build`
+now stop and show the line. Delete the code or write its result as text.
+Comments such as `{/* note */}` can stay, and published editions only show a
+warning.
+
+Simple values in props, such as `<img width={400} />`, were removed too and now
+work. Review pages that contain them.
+
+To use your own components in a page, see
+[Custom components](../04-features/custom-components.mdx).
 
 ## Update your own plugins
 

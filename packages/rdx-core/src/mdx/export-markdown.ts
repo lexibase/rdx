@@ -5,6 +5,11 @@ import remarkParse from 'remark-parse'
 import remarkStringify from 'remark-stringify'
 import { unified } from 'unified'
 import { hasDisabledTabMarker } from './tab-marker'
+import {
+  isStaticAttribute,
+  remarkStaticValues,
+  type MdxAttribute,
+} from './static-values'
 
 import {
   remarkDocumentLinks,
@@ -20,7 +25,6 @@ type Node = {
   children?: Node[]
   attributes?: unknown
 }
-type Attribute = { type: string; value?: { type?: string } | string | null }
 
 /** Serialize document content without evaluating or publishing MDX JavaScript. */
 export function exportMarkdownBody(
@@ -34,6 +38,7 @@ export function exportMarkdownBody(
   if (links.sourcePath.endsWith('.mdx')) processor.use(remarkMdx)
   const exporter = processor
     .use(remarkStringify)
+    .use(remarkStaticValues)
     .use(() => (tree) => {
       function strip(node: Node, parent?: Node) {
         const disabled =
@@ -51,11 +56,12 @@ export function exportMarkdownBody(
             )
         )
         if (Array.isArray(node.attributes))
-          node.attributes = (node.attributes as Attribute[]).filter(
+          node.attributes = (node.attributes as MdxAttribute[]).filter(
             (attribute) =>
-              attribute.type !== 'mdxJsxExpressionAttribute' &&
-              (typeof attribute.value !== 'object' ||
-                attribute.value?.type !== 'mdxJsxAttributeValueExpression')
+              isStaticAttribute(attribute) ||
+              (attribute.type !== 'mdxJsxExpressionAttribute' &&
+                (typeof attribute.value !== 'object' ||
+                  attribute.value?.type !== 'mdxJsxAttributeValueExpression'))
           )
         node.children?.forEach((child) => strip(child, node))
       }

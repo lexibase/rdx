@@ -27,6 +27,11 @@ import { getSourceOptions } from '../project/index'
 import { getContentSources, isFallbackPage } from '../project/localization'
 import { getHeadingIds } from '../mdx/heading-text'
 import { remarkDocumentationComponents } from '../mdx/markdown-components'
+import {
+  findMdxIssues,
+  remarkStaticValues,
+  type MdxIssue,
+} from '../mdx/static-values'
 import { closestMatch } from './suggestions'
 
 type Position = { start: { line: number; column: number } }
@@ -50,6 +55,7 @@ type Parsed = {
   anchors: Set<string>
   references: Reference[]
   dynamicIds: boolean
+  issues: MdxIssue[]
 }
 type Document = {
   page: RdxDocPage
@@ -59,18 +65,20 @@ type Document = {
   parsed?: Parsed
   lineOffset: number
 }
-type RouteTarget = Document | { sourcePath: string; parsed?: Parsed }
+type RouteTarget =
+  Document | { sourcePath: string; parsed?: Omit<Parsed, 'issues'> }
 
 export type DocumentationDiagnostic = {
   file: string
   line: number
   column: number
-  code: 'page' | 'anchor' | 'asset' | 'syntax'
+  code: 'page' | 'anchor' | 'asset' | 'syntax' | 'component' | 'code'
   message: string
   suggestion?: string
 }
 type DocumentationWarning = Omit<DocumentationDiagnostic, 'code'> & {
-  code: 'unlinked' | 'redirected-link' | 'labels' | 'outdated-translation'
+  code:
+    'unlinked' | 'redirected-link' | 'labels' | 'outdated-translation' | 'code'
 }
 export type DocumentationCheck = {
   checkedPages: number
@@ -82,6 +90,8 @@ export type DocumentationCheck = {
 export type DocumentationCheckOptions = {
   /** English interface texts, used to find stale keys in `_labels.json`. */
   interfaceTexts?: readonly string[]
+  /** Component names available to an edition, or to release notes when omitted. */
+  components?: (source?: RdxContentSource) => ReadonlySet<string>
   documentRoutes?: (
     source: RdxContentSource,
     page: RdxDocPage,
@@ -96,6 +106,7 @@ const parser = unified()
   .use(remarkGfm)
   .use(remarkMdx)
   .use(remarkDocumentationComponents)
+  .use(remarkStaticValues)
 const markdownParser = unified()
   .use(remarkParse)
   .use(remarkGfm)
@@ -115,6 +126,7 @@ function walk(node: Node, visit: (node: Node) => void) {
 function parse(
   content: string,
   markdown: boolean,
+  components: ReadonlySet<string> | undefined,
   duplicateAnchor: (id: string, position?: Position) => void
 ): Parsed {
   const processor = markdown ? markdownParser : parser
@@ -193,7 +205,12 @@ function parse(
       }
     }
   })
-  return { anchors, references, dynamicIds }
+  return {
+    anchors,
+    references,
+    dynamicIds,
+    issues: findMdxIssues(tree, components),
+  }
 }
 
 /** Read static MDX only. Never build Next, evaluate document JS or request URLs. */
@@ -246,16 +263,45 @@ export function checkDocumentation(
       message: value.message ?? String(error),
     })
   }
-  function parseDocument(content: string, file: string, offset: number) {
-    return parse(content, file.endsWith('.md'), (id, position) => {
-      diagnostics.push({
-        file: relativeFile(file),
-        line: (position?.start.line ?? 1) + offset,
-        column: position?.start.column ?? 1,
-        code: 'anchor',
-        message: `Duplicate section ID "${id}". Use a unique ID for each destination on this page.`,
-      })
+  function parseDocument(
+    content: string,
+    file: string,
+    offset: number,
+    source?: RdxContentSource
+  ) {
+    const location = (position?: Position) => ({
+      file: relativeFile(file),
+      line: (position?.start.line ?? 1) + offset,
+      column: position?.start.column ?? 1,
     })
+    const components = options.components?.(source)
+    const parsed = parse(
+      content,
+      file.endsWith('.md'),
+      components,
+      (id, position) => {
+        diagnostics.push({
+          ...location(position),
+          code: 'anchor',
+          message: `Duplicate section ID "${id}". Use a unique ID for each destination on this page.`,
+        })
+      }
+    )
+    for (const { kind, name, message, position } of parsed.issues) {
+      const suggestion =
+        name && components && closestMatch(name, components, (entry) => entry)
+      const entry = { ...location(position), message }
+      // Published editions are frozen, and the page opens without this code.
+      if (kind === 'code' && source?.version !== undefined)
+        warnings.push({ ...entry, code: kind })
+      else
+        diagnostics.push({
+          ...entry,
+          code: kind,
+          ...(suggestion ? { suggestion } : {}),
+        })
+    }
+    return parsed
   }
   const publicRoot = path.resolve(project.rootDir, 'public')
   const publicDirectories = new Map<string, Set<string>>()
@@ -493,7 +539,8 @@ export function checkDocumentation(
       document.parsed = parseDocument(
         content,
         document.page.sourcePath,
-        document.lineOffset
+        document.lineOffset,
+        document.source
       )
       for (const field of ['related', 'prerequisites'] as const) {
         try {

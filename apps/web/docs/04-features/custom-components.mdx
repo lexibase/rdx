@@ -1,0 +1,122 @@
+---
+title: Custom components
+description: Use your own React components in documentation pages.
+order: 8
+---
+
+Use a custom component for content that Markdown cannot describe, such as a
+price calculator or a live preview of your product. For notes, tabs, and
+procedures, use the built-in
+[Markdown components](../03-writing-documentation/mdx-components.mdx).
+
+## Add a component
+
+Create the component in the `components/` folder at the project root. This
+example reacts to clicks, so it starts with `'use client'`:
+
+```tsx title="components/seat-price.tsx"
+'use client'
+
+import { useState } from 'react'
+
+export function SeatPrice({ price }: { price: number }) {
+  const [seats, setSeats] = useState(1)
+
+  return (
+    <div className="my-4 rounded-lg border p-4">
+      <button type="button" onClick={() => setSeats(seats + 1)}>
+        Add a seat
+      </button>
+      <p>
+        {seats} seats: ${seats * price}
+      </p>
+    </div>
+  )
+}
+```
+
+Then export it from `components/mdx.tsx`. Every named export of this file is
+available in your pages:
+
+```tsx title="components/mdx.tsx"
+export { SeatPrice } from './seat-price'
+```
+
+Write its name in any `.mdx` page, without an import:
+
+```mdx title="docs/guides/pricing.mdx"
+<SeatPrice price={12} />
+```
+
+No option in `rdx.config.ts` is needed. If `rdx dev` was running when you created
+`components/mdx.tsx`, restart it once.
+
+Names start with a capital letter and cannot repeat a component included in RDX,
+such as `Tabs` or `Table`. List each component: `export default` and `export *`
+are not accepted.
+
+## Pass values
+
+| Value         | In the page                                  |
+| ------------- | -------------------------------------------- |
+| Text          | `<Plan name="Team" />`                       |
+| Number        | `<Plan price={12} />`                        |
+| True or false | `<Plan featured />`, `<Plan open={false} />` |
+| List          | `<Plan features={['Search', 'Export']} />`   |
+| Object        | `<Plan limits={{ seats: 5 }} />`             |
+
+Pages do not run JavaScript, so variables, calculations, functions, and imports
+do not work there. Put that code in the component.
+
+Content between the tags reaches the component as `children`. Leave a blank line
+around it to write Markdown:
+
+```mdx
+<Plan name="Team">
+
+Includes **unlimited** pages.
+
+</Plan>
+```
+
+Links in this Markdown work as in the rest of the page. A path passed as a prop,
+such as `href="./setup.mdx"`, reaches the component unchanged and is not checked.
+
+## Check your pages
+
+[`rdx check`](../03-writing-documentation/checking.mdx) and `rdx build` stop when
+a page uses a component that does not exist, or contains code that RDX leaves out:
+
+```text
+docs/guides/pricing.mdx:8:1 [component] <SeatPrise> is not an RDX component, and components/mdx.tsx does not export SeatPrise.
+  Did you mean "SeatPrice"?
+```
+
+## Search and Markdown copies
+
+Search finds the text written between the tags. It does not see text that the
+component creates by itself, so keep essential information in the page.
+
+[Markdown copies](../05-guides/llms.mdx) keep the tag and its values, without
+the result shown to readers.
+
+## Published editions
+
+With the [versioning plugin](./versioning.mdx), each edition keeps the components
+it was published with. `rdx version` copies `components/mdx.tsx`, and every
+project file it imports, into the `_components` folder of the edition. You can
+then change or delete a component without breaking older pages.
+
+Three things are not part of the copy:
+
+- **Installed packages.** Editions use the versions in your `package.json`.
+  Review older editions after updating a package that a component imports.
+- **Files in `public/`.** Keep the ones that older editions still show.
+- **Global CSS class names.** Two editions can load the same name with different
+  rules. Use Tailwind classes or a CSS module.
+
+Only imported files are copied, not the whole `components/` folder. Keep large
+files, such as videos, in `public/` so that editions do not repeat them.
+
+Import project files with relative paths, such as `../lib/prices`, so the command
+can find them.

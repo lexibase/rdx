@@ -4,6 +4,7 @@ import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import type { RdxSearchIndex } from '@lexibase/rdx-types'
 import { remarkDocumentationComponents } from '../mdx/markdown-components'
+import { remarkStaticValues } from '../mdx/static-values'
 import { getHeadingIds } from '../mdx/heading-text'
 
 type Node = {
@@ -21,6 +22,7 @@ const parser = unified()
   .use(remarkGfm)
   .use(remarkMdx)
   .use(remarkDocumentationComponents)
+  .use(remarkStaticValues)
 
 const markdownParser = unified()
   .use(remarkParse)

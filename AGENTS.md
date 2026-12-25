@@ -34,6 +34,7 @@
   - document links: `packages/rdx-core/src/content/document-links.ts`;
   - heading IDs, shared by the checker and search: `packages/rdx-core/src/mdx/heading-text.ts`. Compare with the rendered HTML when changing this logic;
   - Markdown components and exports: `packages/rdx-core/src/mdx/`;
+  - custom page components: `packages/rdx-next/bin/mdx-components.mjs` (registry, check names, edition copy) and `packages/rdx-core/src/mdx/static-values.ts` (literal props, ignored code). A component added to `mdxComponents` also goes into `packages/rdx-ui/src/lib/mdx-component-names.ts`, and its name can clash with a user's component;
   - `_labels.json` catalogs: `packages/rdx-core/src/config/labels.ts` and `packages/rdx-next/bin/labels-catalog.mjs`;
   - homepage catalogs: `packages/rdx-next/bin/homepage-translations.mjs`;
   - changelog reading and ordering: `packages/rdx-core/src/config/changelog.ts`.
@@ -52,7 +53,7 @@
 
 - Public documentation teaches the available behavior, with usable examples. A new feature, a behavior change or a migration goes into the documentation in the same change as the code: code without documentation is not done.
 - In package manager tabs (`pnpm`, `npm` and `yarn`), write simple commands as plain text in the panel. Use the tab's own copy control, without wrapping those commands in code blocks or duplicating copy controls.
-- Teach authoring of documentation components through the available Markdown syntax. React examples belong to homepage/logo customization and to technical API or migration references, without requiring JSX to write pages.
+- Teach authoring of documentation components through the available Markdown syntax. React examples belong to homepage, logo and custom component guides and to technical API or migration references, without requiring JSX to write pages.
 - Do not include promises, roadmap, private development history or explanations about removed options in usage guides. Record planning in `ROADMAP.md` and history in `CHANGELOG.md`.
 - Explain operational and security limitations when they are needed to use RDX correctly.
 - Official documentation text follows `LICENSE-docs`; code, examples and CLI templates follow MIT. This does not define the license of documentation created by users.
@@ -64,7 +65,7 @@
 
 ## Authoring and content
 
-- `.md` and `.mdx` are supported. RDX Markdown components do not require JSX; custom React components and imports belong to MDX.
+- `.md` and `.mdx` are supported. RDX Markdown components do not require JSX. Pages never run JavaScript: a project exports its React components from `components/mdx.tsx` and pages use them by name, with literal props only. Do not enable imports or expressions in pages. `rdx version` freezes those components, with their local imports, in the edition's `_components/`.
 - Folders and files with numeric prefixes (`01-`) organize the sidebar; URLs omit these prefixes. `order` and `navTitle` are available frontmatter fields.
 - A category's name comes from its folder, and the sidebar shows it in uppercase by design. To change or translate the text, use the `categories` section of `_labels.json`. Since 7.0, `_category.json` is not read: do not reintroduce that file, nor `categoryTitle` in pages, which was discussed and rejected.
 - `related` and `prerequisites` use relative document paths; `redirectFrom` records former URLs. Last updated, permalinks, page editing, Markdown copy and `llms.txt` already exist: check their options before proposing them as new.

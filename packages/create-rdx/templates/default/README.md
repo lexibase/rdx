@@ -30,7 +30,8 @@ Run `pnpm check` (or `npm run check` / `yarn run check`) to find broken links,
 missing local assets, and invalid content before building the site.
 
 Keep custom React components in `components/` and import them from
-`rdx.config.ts` or `components/home.tsx`. The project-root `tsconfig.json` configures JSX
+`rdx.config.ts` or `components/home.tsx`. To use them in `.mdx` pages, export them
+from `components/mdx.tsx`. The project-root `tsconfig.json` configures JSX
 and bundler-style imports for these files, including inside a monorepo.
 If installation failed during creation, keep these files, fix the reported error
 and retry `pnpm install` (or `npm install` / `yarn install`) before starting.
