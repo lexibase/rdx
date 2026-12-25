@@ -41,7 +41,7 @@
     "@lexibase/rdx-types": "workspace:*",
     "@rdx/eslint-config": "workspace:^",
     "@rdx/typescript-config": "workspace:*",
-    "@types/node": "^24.11.0",
+    "@types/node": "^26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "^9.39.5",
