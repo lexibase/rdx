@@ -212,6 +212,12 @@
   color: var(--shiki-dark, inherit);
 }
 
+/* A blank source line is an empty span, which has no height in the grid. Give it
+   the row CodeBlockLine has. The last span only follows the final newline. */
+[data-rdx-code-block] pre.shiki .line:not(:last-child) {
+  min-height: 1lh;
+}
+
 /* CodeWrapScript marks the reader's saved choice before the first paint. Match
    that layout until React renders it, so blocks keep their height. Only blocks
    with the wrap action take part; a composed CodeBlock keeps its own setting. */

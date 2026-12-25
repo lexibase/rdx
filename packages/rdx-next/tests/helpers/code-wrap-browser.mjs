@@ -9,6 +9,7 @@ const route = '/docs/reference/wrapping'
 export const codeWrapPage =
   '---\ntitle: Wrapping\n---\n' +
   [1, 2, 3, 4, 5, 6].map((index) => block(index)).join('') +
+  '```ts\nconst first = 1\n\nconst second = 2\n```\n\n' +
   '```mermaid\nflowchart LR\n  A --> B\n```\n\n' +
   'Closing text.\n\n'.repeat(60)
 
@@ -33,7 +34,19 @@ export async function verifyCodeWrap(browser, base) {
         exact: true,
       })
       await buttons.nth(4).waitFor()
-      assert.deepEqual(await wrapped(), Array(6).fill(false), label)
+      assert.deepEqual(await wrapped(), Array(7).fill(false), label)
+
+      // Blank lines keep a full row; the final newline does not add one.
+      const rows = await pre
+        .nth(6)
+        .locator('.line')
+        .evaluateAll((all) =>
+          all.map((one) => one.getBoundingClientRect().height)
+        )
+      assert.equal(rows.length, 4, label)
+      assert.ok(rows[0] > 10, `${label}: ${rows}`)
+      assert.ok(Math.abs(rows[1] - rows[0]) <= 1, `${label}: ${rows}`)
+      assert.equal(rows[3], 0, `${label}: ${rows}`)
 
       const button = buttons.nth(4)
       await button.evaluate((element) =>
@@ -57,7 +70,7 @@ export async function verifyCodeWrap(browser, base) {
             resized: Math.abs(first.getBoundingClientRect().height - height),
           }
         })
-        assert.deepEqual(await wrapped(), Array(6).fill(state), label)
+        assert.deepEqual(await wrapped(), Array(7).fill(state), label)
         assert.ok(result.resized > 20, `${label}: blocks above change height`)
         assert.ok(result.immediate <= 2, `${label}: ${JSON.stringify(result)}`)
         assert.ok(result.settled <= 2, `${label}: ${JSON.stringify(result)}`)
@@ -85,11 +98,11 @@ export async function verifyCodeWrap(browser, base) {
       // The choice survives a new visit, and turning it off is remembered too.
       await page.goto(`${base}${route}`)
       await page.locator('pre.shiki[data-wrap="true"]').first().waitFor()
-      assert.deepEqual(await wrapped(), Array(6).fill(true), label)
+      assert.deepEqual(await wrapped(), Array(7).fill(true), label)
       await buttons.first().click()
       await page.reload()
       await buttons.first().waitFor()
-      assert.deepEqual(await wrapped(), Array(6).fill(false), label)
+      assert.deepEqual(await wrapped(), Array(7).fill(false), label)
       assert.deepEqual(errors, [], label)
     } finally {
       await context.close()
@@ -117,7 +130,7 @@ export async function verifyCodeWrap(browser, base) {
     })
     await page.goto(`${base}${route}`)
     await page.getByRole('button', { name: 'Wrap lines' }).first().click()
-    await page.locator('pre.shiki[data-wrap="true"]').nth(5).waitFor()
+    await page.locator('pre.shiki[data-wrap="true"]').nth(6).waitFor()
     assert.deepEqual(errors, [])
   } finally {
     await context.close()
