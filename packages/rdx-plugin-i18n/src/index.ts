@@ -26,7 +26,7 @@ export function i18n(options: RdxLocalizationOptions): RdxPlugin {
     apiVersion: 1,
     setup: () => ({ localization: options }),
     snapshot(context) {
-      const frozen = normalizeLocalization(options, context.config.lang)
+      const frozen = normalizeLocalization(options, context.config.site.lang)
       const directories = frozen.locales
         .filter((locale) => locale.folder)
         .map((locale) => ({

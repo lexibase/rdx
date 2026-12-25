@@ -39,7 +39,6 @@ import {
 import { DocsToc } from '@lexibase/rdx-ui/components/docs-toc'
 import { DocsPageTransition } from '@lexibase/rdx-ui/components/docs-page-transition'
 import { DocsSearch } from '@lexibase/rdx-ui/components/docs-search'
-import { Home, HomeSection } from '@lexibase/rdx-ui/components/home'
 import { SkipLink } from '@lexibase/rdx-ui/components/skip-link'
 import { CodeWrapScript } from '@lexibase/rdx-ui/components/code-wrap-script'
 import {
@@ -87,7 +86,7 @@ export async function createRdxProject(
   ...args: Parameters<typeof createCoreProject>
 ) {
   const project = await createCoreProject(...args)
-  registerInterfaceLabels(project.config.lang, project.labels?.interface)
+  registerInterfaceLabels(project.config.site.lang, project.labels?.interface)
   for (const locale of project.localization?.locales ?? []) {
     if (locale.code === project.localization!.defaultLocale) continue
     registerInterfaceLabels(
@@ -128,20 +127,20 @@ export function RdxLayout({
   bodyClassName?: string
 }) {
   return (
-    <html suppressHydrationWarning lang={config.lang ?? 'en'}>
+    <html suppressHydrationWarning lang={config.site.lang ?? 'en'}>
       <body className={bodyClassName}>
         <CodeWrapScript />
         <ThemeProvider
           disableTransitionOnChange
           enableSystem
           attribute="class"
-          defaultTheme={config.theme?.defaultTheme ?? 'system'}
+          defaultTheme={config.theme ?? 'system'}
         >
           <LocaleProvider
-            lang={config.lang}
-            labels={getInterfaceLabels(config.lang)}
+            lang={config.site.lang}
+            labels={getInterfaceLabels(config.site.lang)}
           >
-            <SkipLink lang={config.lang} />
+            <SkipLink lang={config.site.lang} />
             <div className="flex flex-col h-dvh">{children}</div>
           </LocaleProvider>
         </ThemeProvider>
@@ -159,7 +158,7 @@ function homepageHref(project: RdxProject, locale: RdxLocale | undefined) {
 function logoSource(config: RDXConfig) {
   const source = config.navbar?.logo
   return typeof source === 'string'
-    ? withBasePath(source, config.basePath)
+    ? withBasePath(source, config.site.basePath)
     : source
 }
 
@@ -180,7 +179,7 @@ function RdxHeader({
   onHomepage?: boolean
 }) {
   const { config } = project
-  const messages = getMessages(config.lang)
+  const messages = getMessages(config.site.lang)
   const pages = getDocsPaths(getSourceOptions(project, source))
   const location = { root: getDocsHref(project, source), first: pages[0] }
   const options: DocsVersionOption[] = project.sources
@@ -209,26 +208,26 @@ function RdxHeader({
       }
     })
   const languages = {
-    lang: config.lang,
+    lang: config.site.lang,
     current: project.locale?.code ?? project.localization?.defaultLocale ?? '',
     contributionUrl: project.localization?.contributionUrl,
   }
   const languageOptions = (links: ReturnType<typeof getLanguageLinks>) =>
     links.map((link) => ({
       ...link,
-      href: withBasePath(link.href, config.basePath),
+      href: withBasePath(link.href, config.site.basePath),
     }))
   return (
     <Navbar
-      lang={config.lang}
-      title={config.navbar?.title ?? ''}
+      lang={config.site.lang}
+      title={config.navbar.title ?? ''}
       search={
-        config.search ? (
+        config.docs.search ? (
           <DocsSearch
             docsRoot={getDocsHref(project)}
             indexUrl={withBasePath(
               `${project.locale ? `/${project.locale.path}` : ''}/rdx-search/${encodeURIComponent(source.routePrefix || '_')}`,
-              config.basePath
+              config.site.basePath
             )}
             version={
               source.id === 'current'
@@ -238,10 +237,10 @@ function RdxHeader({
           />
         ) : undefined
       }
-      siteTitle={config.metadata.applicationName}
+      siteTitle={config.site.name}
       logo={<BrandLogo source={logoSource(config)} className="size-5" />}
       homeHref={
-        config.homepage?.enabled
+        config.homepage
           ? homepageHref(project, project.locale)
           : getDocsHref(project)
       }
@@ -289,8 +288,8 @@ function RdxHeader({
           )
         ) : undefined
       }
-      github={config.navbar?.actions?.github}
-      showToggleMode={config.navbar?.actions?.showToggleMode}
+      github={config.navbar.github}
+      themeToggle={config.navbar.themeToggle}
     />
   )
 }
@@ -308,7 +307,7 @@ export async function ChangelogPage({
   if (!config.plugins.some(({ name }) => name === changelogPluginName))
     notFound()
 
-  const formatDate = new Intl.DateTimeFormat(config.lang, {
+  const formatDate = new Intl.DateTimeFormat(config.site.lang, {
     dateStyle: 'long',
     timeZone: 'UTC',
   })
@@ -319,15 +318,15 @@ export async function ChangelogPage({
         ...entry,
         rendered: await compileDocumentation(
           entry.content,
-          getMdxComponents(config.lang),
+          getMdxComponents(config.site.lang),
           {
             sourceRoot: project.rootDir,
             sourcePath: entry.sourcePath,
             documents: [],
-            publicHref: (href) => withBasePath(href, config.basePath),
+            publicHref: (href) => withBasePath(href, config.site.basePath),
           },
           project.syntaxGrammars,
-          config.syntaxHighlighting?.themes
+          config.docs.code?.themes
         ),
       }))
   )
@@ -341,7 +340,7 @@ export async function ChangelogPage({
         className="rdx-scroll-fade relative min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth"
       >
         <ChangelogContent
-          feedHref={withBasePath('/changelog/rss.xml', config.basePath)}
+          feedHref={withBasePath('/changelog/rss.xml', config.site.basePath)}
           releases={entries.map(
             ({ version, date, title, badges, links, rendered }) => ({
               version,
@@ -364,13 +363,16 @@ export async function ChangelogPage({
                     <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
                       <ChangelogBadges badges={badges} />
                       <CopyPage
-                        project={config.metadata.applicationName}
-                        indexHref={withBasePath('/llms.txt', config.basePath)}
+                        project={config.site.name}
+                        indexHref={withBasePath(
+                          '/llms.txt',
+                          config.site.basePath
+                        )}
                         href={withBasePath(
                           getMarkdownHref(
                             `/changelog/${encodeURIComponent(version)}`
                           ),
-                          config.basePath
+                          config.site.basePath
                         )}
                       />
                     </div>
@@ -410,25 +412,39 @@ export async function ChangelogPage({
 
 export function HomePage({
   project,
-  translatedComponent: TranslatedHome,
+  component: Component,
+  client = false,
   messages,
 }: {
   project: RdxProject
-  translatedComponent?: ComponentType<RdxTranslatedHomepageProps>
+  /** Default export of the project's components/home.tsx. */
+  component?: ComponentType<RdxTranslatedHomepageProps>
+  client?: boolean
   messages?: Record<string, unknown>
 }) {
   const { config } = project
   const docsHref = getDocsHref(project)
-  if (!config.homepage?.enabled) redirect(docsHref)
-  const homepage = config.homepage
-  const CustomHome = homepage.component
-  const docsLabel = getMessages(config.lang).docs
-  const source = project.sources[0]!
-  const categories =
-    CustomHome || TranslatedHome
-      ? []
-      : getDocsIndex(getSourceOptions(project, source))
-  const firstPage = categories[0]?.pages[0]
+  if (!config.homepage || !Component) redirect(docsHref)
+  // Functions cannot cross into a client component, so it receives no `t`.
+  const translation = client
+    ? {}
+    : {
+        t: (text: string) => {
+          const translated =
+            messages && Object.hasOwn(messages, text)
+              ? messages[text]
+              : undefined
+          return typeof translated === 'string' && translated.trim()
+            ? translated
+            : text
+        },
+      }
+  const props = {
+    lang: config.site.lang,
+    docsHref,
+    basePath: config.site.basePath,
+    ...translation,
+  } as RdxTranslatedHomepageProps
   return (
     <>
       <RdxHeader project={project} onHomepage />
@@ -437,77 +453,7 @@ export function HomePage({
         tabIndex={-1}
         className="rdx-scroll-fade relative flex-1 min-h-0 overflow-y-auto"
       >
-        {CustomHome ? (
-          <CustomHome
-            lang={config.lang}
-            docsHref={docsHref}
-            basePath={config.basePath}
-          />
-        ) : TranslatedHome ? (
-          <TranslatedHome
-            lang={config.lang}
-            docsHref={docsHref}
-            basePath={config.basePath}
-            t={(text) => {
-              const translation =
-                messages && Object.hasOwn(messages, text)
-                  ? messages[text]
-                  : undefined
-              return typeof translation === 'string' && translation.trim()
-                ? translation
-                : text
-            }}
-          />
-        ) : (
-          <Home
-            title={homepage.title ?? config.metadata.applicationName}
-            logo={<BrandLogo source={logoSource(config)} className="size-5" />}
-            description={homepage.description ?? config.description}
-            buttons={
-              homepage.buttons?.map((button) => ({
-                ...button,
-                href:
-                  project.locale && /^\/docs(?:[/?#]|$)/.test(button.href)
-                    ? `/${project.locale.path}${button.href}`
-                    : button.href,
-              })) ?? [{ label: docsLabel, href: docsHref }]
-            }
-            previewTitle={firstPage?.title}
-            previewDescription={firstPage?.description}
-          >
-            {categories.length > 0 && (
-              <HomeSection
-                aria-labelledby="home-docs-title"
-                className="border-t bg-muted/20"
-              >
-                <div className="mx-auto w-full max-w-6xl">
-                  <h2
-                    id="home-docs-title"
-                    className="text-3xl font-semibold tracking-tight sm:text-4xl"
-                  >
-                    {docsLabel}
-                  </h2>
-                  <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {categories.map((category) => {
-                      const page = category.pages[0]!
-                      return (
-                        <li key={category.id}>
-                          <Button
-                            href={getDocsHref(project, source, page.slug)}
-                            variant="link"
-                            className="h-auto whitespace-normal p-0 text-left"
-                          >
-                            {category.title}
-                          </Button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              </HomeSection>
-            )}
-          </Home>
-        )}
+        <Component {...props} />
       </main>
     </>
   )
@@ -520,15 +466,15 @@ export function NotFoundPage({ project }: { project: RdxProject }) {
       <LocalizedNotFound
         locales={localization.locales.map((locale) => ({
           ...locale,
-          href: withBasePath(`/${locale.path}/docs`, config.basePath),
+          href: withBasePath(`/${locale.path}/docs`, config.site.basePath),
         }))}
         defaultLocale={localization.defaultLocale}
-        homepage={!!config.homepage?.enabled}
+        homepage={config.homepage}
         brand={{
-          title: config.navbar?.title,
-          siteTitle: config.metadata.applicationName,
-          github: config.navbar?.actions?.github,
-          showToggleMode: config.navbar?.actions?.showToggleMode,
+          title: config.navbar.title,
+          siteTitle: config.site.name,
+          github: config.navbar.github,
+          themeToggle: config.navbar.themeToggle,
           logo: <BrandLogo source={logoSource(config)} className="size-5" />,
         }}
       />
@@ -537,7 +483,7 @@ export function NotFoundPage({ project }: { project: RdxProject }) {
   return (
     <>
       <RdxHeader project={project} />
-      <NotFound lang={project.config.lang} />
+      <NotFound lang={project.config.site.lang} />
     </>
   )
 }
@@ -623,7 +569,7 @@ export async function DocsPage({
 }) {
   if (project.localization && !project.locale)
     permanentRedirect(getDocsHref(project, project.sources[0], slug?.join('/')))
-  const messages = getMessages(project.config.lang)
+  const messages = getMessages(project.config.site.lang)
   const {
     source,
     slug: currentSlug,
@@ -668,7 +614,9 @@ export async function DocsPage({
   const contentCategories = fallback
     ? resolveDocsRoute(originalProject, slug).categories
     : categories
-  const contentLanguage = fallback ? primaryLocale!.code : project.config.lang
+  const contentLanguage = fallback
+    ? primaryLocale!.code
+    : project.config.site.lang
   const translationFallbackDir = getSourceOptions(
     project,
     source
@@ -688,7 +636,7 @@ export async function DocsPage({
           primaryProject.sources.find((entry) => entry.id === source.id),
           currentSlug
         ),
-        project.config.basePath
+        project.config.site.basePath
       )
     : undefined
   const lastUpdated = getDocumentLastUpdated(
@@ -706,18 +654,18 @@ export async function DocsPage({
   }
   const { content } = await compileDocumentation(
     document.content,
-    getMdxComponents(project.config.lang),
+    getMdxComponents(project.config.site.lang),
     {
       ...documentLinks,
-      ...(project.config.basePath
+      ...(project.config.site.basePath
         ? {
             publicHref: (href: string) =>
-              withBasePath(href, project.config.basePath),
+              withBasePath(href, project.config.site.basePath),
           }
         : {}),
     },
     originalProject.syntaxGrammars,
-    originalProject.config.syntaxHighlighting?.themes
+    originalProject.config.docs.code?.themes
   )
   const description =
     typeof document.frontmatter.description === 'string'
@@ -741,7 +689,7 @@ export async function DocsPage({
     ? undefined
     : withBasePath(
         getMarkdownHref(hrefFor(currentSlug)),
-        project.config.basePath
+        project.config.site.basePath
       )
   const pages = categories.flatMap((category) => category.pages)
   const index = pages.findIndex((page) => page.slug === currentSlug)
@@ -756,11 +704,11 @@ export async function DocsPage({
       data-rdx-docs-scroll
       className="rdx-scroll-fade relative flex-1 min-w-0 h-full overflow-y-auto outline-none"
     >
-      {project.config.TOC && (
+      {project.config.docs.toc && (
         <DocsToc
           key={hrefFor(currentSlug)}
           editHref={editHref}
-          lang={project.config.lang}
+          lang={project.config.site.lang}
         />
       )}
       <DocsPageTransition
@@ -776,7 +724,7 @@ export async function DocsPage({
           >
             {fallback && (
               <Callout
-                lang={project.config.lang}
+                lang={project.config.site.lang}
                 variant="note"
                 title={messages.translationUnavailable}
                 data-rdx-translation-fallback
@@ -799,7 +747,7 @@ export async function DocsPage({
                             contentSource,
                             currentSlug
                           ),
-                          project.config.basePath
+                          project.config.site.basePath
                         )}
                         hrefLang={contentLanguage}
                       />
@@ -827,7 +775,7 @@ export async function DocsPage({
             )}
             {outdatedTranslation && (
               <Callout
-                lang={project.config.lang}
+                lang={project.config.site.lang}
                 variant="warning"
                 title={messages.translationOutdated}
                 data-rdx-translation-outdated
@@ -884,10 +832,10 @@ export async function DocsPage({
                   <CopyPage
                     key={markdownHref}
                     href={markdownHref}
-                    project={project.config.metadata.applicationName}
+                    project={project.config.site.name}
                     indexHref={withBasePath(
                       '/llms.txt',
-                      project.config.basePath
+                      project.config.site.basePath
                     )}
                   />
                 )}
@@ -899,25 +847,28 @@ export async function DocsPage({
               )}
               <DocumentPrerequisites
                 links={prerequisites}
-                lang={project.config.lang}
+                lang={project.config.site.lang}
               />
             </header>
             <div className="h-full w-full flex-1 max-w-[960px]">{content}</div>
           </main>
           <footer className="flex flex-col gap-6 pt-3">
-            <RelatedDocuments links={relatedLinks} lang={project.config.lang} />
+            <RelatedDocuments
+              links={relatedLinks}
+              lang={project.config.site.lang}
+            />
             {(editHref || lastUpdated) && (
               <div className="flex flex-col gap-2 not-first:mt-4">
                 {editHref && (
                   <EditPageLink
                     href={editHref}
-                    lang={project.config.lang}
+                    lang={project.config.site.lang}
                     className="xl:[body:has([data-rdx-toc])_&]:hidden"
                   />
                 )}
                 <DocumentLastUpdated
                   date={lastUpdated}
-                  lang={project.config.lang}
+                  lang={project.config.site.lang}
                 />
               </div>
             )}
@@ -952,9 +903,9 @@ export async function DocsPage({
               )}
             </section>
             <FooterCredit
-              lang={project.config.lang}
-              name={project.config.metadata.applicationName}
-              since={project.config.metadata.since}
+              lang={project.config.site.lang}
+              name={project.config.site.name}
+              since={project.config.site.since}
             />
           </footer>
         </section>

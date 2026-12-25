@@ -24,10 +24,34 @@ async function readOptional(file) {
   }
 }
 
+const templates = 'https://rdx-tool.vercel.app/templates'
+
+export async function hasHomepage(rootDir) {
+  return (await readOptional(path.join(rootDir, sourceFile))) !== undefined
+}
+
+export const missingHomepage = `homepage is on, but ${sourceFile} does not exist. Create it, or start from a template: ${templates}`
+
+function hasDefaultExport(ts, file) {
+  return file.statements.some(
+    (statement) =>
+      (ts.isExportAssignment(statement) && !statement.isExportEquals) ||
+      (ts.canHaveModifiers(statement) &&
+        ts
+          .getModifiers(statement)
+          ?.some(({ kind }) => kind === ts.SyntaxKind.DefaultKeyword)) ||
+      (ts.isExportDeclaration(statement) &&
+        statement.exportClause &&
+        ts.isNamedExports(statement.exportClause) &&
+        statement.exportClause.elements.some(
+          ({ name }) => name.text === 'default'
+        ))
+  )
+}
+
 async function sourcePhrases(rootDir, report) {
   const source = await readOptional(path.join(rootDir, sourceFile))
-  if (source === undefined)
-    throw new Error(`Create ${sourceFile} to use homepage.translations.`)
+  if (source === undefined) throw new Error(missingHomepage)
   const { default: ts } = await import('typescript')
   const file = ts.createSourceFile(
     sourceFile,
@@ -35,16 +59,19 @@ async function sourcePhrases(rootDir, report) {
     ts.ScriptTarget.Latest,
     true
   )
+  if (!hasDefaultExport(ts, file))
+    throw new Error(
+      `${sourceFile} must export its component as default, e.g. export default function Home().`
+    )
+  // A function such as t cannot cross into a client component.
+  let client = false
   for (const statement of file.statements) {
     if (
       !ts.isExpressionStatement(statement) ||
       !ts.isStringLiteral(statement.expression)
     )
       break
-    if (statement.expression.text === 'use client')
-      throw new Error(
-        `${sourceFile} must be a Server Component when homepage.translations is enabled. Move 'use client' into interactive child components.`
-      )
+    if (statement.expression.text === 'use client') client = true
   }
   const phrases = new Set()
   const warnings = []
@@ -112,7 +139,11 @@ async function sourcePhrases(rootDir, report) {
       console.warn(`[RDX] ${sourceFile}:${line}: ${message}`)
   }
   phrases.delete(metadataKey)
-  return { phrases, warnings }
+  if (client && (phrases.size || warnings.length))
+    throw new Error(
+      `${sourceFile} uses t, which only works in a Server Component. Move 'use client' into interactive child components.`
+    )
+  return { phrases, warnings, client }
 }
 
 function parseCatalog(raw) {
@@ -128,10 +159,8 @@ export async function syncHomepageTranslations(project) {
     ?.localization?.locales
   if (!locales)
     throw new Error('Enable the i18n plugin before running rdx i18n sync.')
-  if (!config.homepage?.enabled || !config.homepage.translations)
-    throw new Error(
-      'Set homepage.enabled and homepage.translations to true before running rdx i18n sync.'
-    )
+  if (!config.homepage)
+    throw new Error('Set homepage to true before running rdx i18n sync.')
 
   const { phrases } = await sourcePhrases(rootDir, true)
   if (!phrases.size) {
@@ -218,7 +247,7 @@ export async function readHomepageTranslations(
   { report = false } = {}
 ) {
   const { rootDir, localization } = project
-  const { phrases, warnings } = await sourcePhrases(rootDir, report)
+  const { phrases, warnings, client } = await sourcePhrases(rootDir, report)
   const catalogs = []
   for (const locale of localization?.locales ?? []) {
     if (!locale.folder) continue
@@ -256,12 +285,18 @@ export async function readHomepageTranslations(
       }
     }
   }
-  return { catalogs, phrases }
+  // Without t, the component translates itself from its lang prop, if at all.
+  return {
+    catalogs,
+    phrases,
+    client,
+    translatesItself: !phrases.size && !warnings.length,
+  }
 }
 
 export async function prepareHomepageTranslations(
   runtime,
-  { catalogs, phrases }
+  { catalogs, phrases, client, translatesItself }
 ) {
   const imports = catalogs.map(
     ({ file }, index) =>
@@ -272,7 +307,7 @@ export async function prepareHomepageTranslations(
   )
   await writeFile(
     path.join(runtime, 'rdx-home.ts'),
-    `import translatedComponent from '../components/home'
+    `import component from '../components/home'
 ${imports.join('\n')}
 
 const catalogs = new Map<string, Record<string, unknown>>([
@@ -282,7 +317,7 @@ ${entries.join('\n')}
 const phrases: string[] = ${JSON.stringify([...phrases])}
 
 export function getHomepageTranslation(locale?: string) {
-  return { translatedComponent, messages: locale ? catalogs.get(locale) : undefined }
+  return { component, client: ${client}, messages: locale ? catalogs.get(locale) : undefined }
 }
 
 export function getHomepageSeo(locale?: string) {
@@ -293,7 +328,7 @@ export function getHomepageSeo(locale?: string) {
       return typeof text === 'string' && text.trim() && text.trim() !== phrase.trim()
     })) translatedLocales.add(path)
   }
-  return { translatedLocales, metadata: locale ? catalogs.get(locale)?.${metadataKey} : undefined }
+  return { translatesItself: ${translatesItself}, translatedLocales, metadata: locale ? catalogs.get(locale)?.${metadataKey} : undefined }
 }
 `
   )

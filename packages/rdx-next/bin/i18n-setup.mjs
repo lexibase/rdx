@@ -12,20 +12,10 @@ import process from 'node:process'
 
 import { normalizeLocalization } from '@lexibase/rdx-core/config'
 
-function languageLabel(code) {
-  try {
-    const label = new Intl.DisplayNames([code], { type: 'language' }).of(code)
-    return label[0].toLocaleUpperCase(code) + label.slice(1)
-  } catch {
-    // Valid tags with extensions need not have a display name in ICU.
-    return code
-  }
-}
-
 /** Additional language tags; the existing lang always remains primary. */
 export function initialLocales(primary, additional) {
   const lang = Intl.getCanonicalLocales(primary)[0]
-  if (!lang) throw new Error('lang must be a valid language tag.')
+  if (!lang) throw new Error('site.lang must be a valid language tag.')
   if (typeof additional !== 'string' || !additional.trim())
     throw new Error('Enter at least one additional language, e.g. en, es-ES.')
   const codes = additional.split(',').map((value) => {
@@ -33,12 +23,7 @@ export function initialLocales(primary, additional) {
     if (!code) throw new Error('Enter language tags separated by commas.')
     return code
   })
-  const locales = [lang, ...codes.filter((code) => code !== lang)].map(
-    (code) => ({
-      code,
-      label: languageLabel(code),
-    })
-  )
+  const locales = codes.filter((code) => code !== lang)
   // Use the same validation as manual configuration, including duplicates.
   normalizeLocalization({ locales }, lang)
   return locales
@@ -47,7 +32,7 @@ export function initialLocales(primary, additional) {
 export async function askI18nLanguages(primary) {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw new Error(
-      'Interactive language setup needs a terminal. Use rdx add i18n --locales en,es-ES (additional languages; lang stays primary).'
+      'Interactive language setup needs a terminal. Use rdx add i18n --locales en,es-ES (additional languages; site.lang stays primary).'
     )
   const { default: prompts } = await import('prompts')
   const response = await prompts({

@@ -23,12 +23,8 @@ async function fixture(t, files, sources = [], plugins = []) {
   }
   return createRdxProject(
     {
-      metadata: {
-        applicationName: 'Docs',
-        metadataBase: 'https://docs.example.com',
-      },
-      homepage: { enabled: true },
-      search: true,
+      site: { name: 'Docs', url: 'https://docs.example.com' },
+      homepage: true,
       plugins: [
         ...plugins,
         ...(sources.length
@@ -119,7 +115,7 @@ test('localized homepages and text endpoints respect configured languages, fallb
         '[Unknown search](/fr/rdx-search/_)',
       ].join('\n\n'),
       'docs/only-en.md': 'English only.',
-      'locale/ptbr/docs/intro.md': 'Introdução.',
+      'locale/pt-br/docs/intro.md': 'Introdução.',
     },
     [],
     [
@@ -130,24 +126,24 @@ test('localized homepages and text endpoints respect configured languages, fallb
           localization: {
             locales: [
               { code: 'en', label: 'English' },
-              { code: 'pt-BR', label: 'Português', folder: 'ptbr' },
+              { code: 'pt-BR', label: 'Português' },
             ],
           },
         }),
       },
     ]
   )
-  project.config.basePath = '/tool'
+  project.config.site.basePath = '/tool'
   const { diagnostics } = checkDocumentation(project)
   assert.deepEqual(
     diagnostics.map(({ line }) => line),
     [13, 15, 17, 19, 25]
   )
-  project.config.search = false
+  project.config.docs.search = false
   assert.ok(
     checkDocumentation(project).diagnostics.some(({ line }) => line === 21)
   )
-  project.config.homepage.enabled = false
+  project.config.homepage = false
   assert.ok(
     checkDocumentation(project).diagnostics.some(({ line }) => line === 1)
   )
@@ -186,7 +182,7 @@ test('redirect warnings preserve the query and anchor with the right public path
     'docs/start/install.md': '---\nredirectFrom: [/docs/old]\n---\n## Setup',
     'docs/install.md': '## Setup',
   })
-  project.config.basePath = '/site'
+  project.config.site.basePath = '/site'
   const report = checkDocumentation(project)
   assert.deepEqual(
     report.diagnostics.map(({ code }) => code),
@@ -466,7 +462,7 @@ test('public asset paths require the exact casing on disk and suggest URL-safe c
     'public/Images/Brand Mark.svg': '<svg />',
     'public/Downloads/Guide.pdf': 'Download',
   })
-  project.config.basePath = '/manual'
+  project.config.site.basePath = '/manual'
   const report = checkDocumentation(project)
   assert.deepEqual(
     report.diagnostics.map(({ file, line, code, suggestion }) => ({
@@ -665,7 +661,7 @@ test('the check command name is reserved for the framework', async (t) => {
   await assert.rejects(
     createRdxProject(
       {
-        metadata: { applicationName: 'Docs' },
+        site: { name: 'Docs' },
         plugins: [
           {
             name: 'collision',

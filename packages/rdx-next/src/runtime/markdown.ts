@@ -23,8 +23,8 @@ type DocumentPath = (
 ) => string
 
 function publicUrl(project: RdxProject, path: string) {
-  const base = project.config.metadata.metadataBase
-  const href = withBasePath(path, project.config.basePath)
+  const base = project.config.site.url
+  const href = withBasePath(path, project.config.site.basePath)
   return base ? new URL(href, base).href : href
 }
 
@@ -105,8 +105,8 @@ export function getLlmIndexResponse(
 ) {
   project = defaultLocale(project)
   const source = edition ?? indexedSource(project)
-  const { metadata, description } = project.config
-  const lines = [`# ${text(metadata.applicationName)} Documentation`, '']
+  const { name, description } = project.config.site
+  const lines = [`# ${text(name)} Documentation`, '']
   if (description) lines.push(`> ${text(description)}`, '')
   if (source?.routePrefix)
     lines.push(`Documentation edition: ${text(editionLabel(source))}`, '')
@@ -141,8 +141,8 @@ export function getRootLlmIndexResponse(
     `${getDocsHref(project, source)}/llms.txt`
 ) {
   project = defaultLocale(project)
-  const { metadata, description } = project.config
-  const lines = [`# ${text(metadata.applicationName)}`, '']
+  const { name, description } = project.config.site
+  const lines = [`# ${text(name)}`, '']
   if (description) lines.push(`> ${text(description)}`, '')
   const current = indexedSource(project)
   lines.push('## Documentation', '')
@@ -340,10 +340,10 @@ export function getDocumentMarkdownResponse(
     virtualPaths: !!options.fallbackDocsDir,
     documents: pages,
     documentHref: (slug) =>
-      project.config.basePath
+      project.config.site.basePath
         ? route(bySlug.get(slug)!)
         : href(bySlug.get(slug)!),
-    ...(project.config.basePath
+    ...(project.config.site.basePath
       ? {
           publicHref: (value: string) =>
             value.startsWith('/') && !value.startsWith('//')

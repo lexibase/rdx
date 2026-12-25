@@ -85,7 +85,7 @@ test('prepare resolves transitive PostCSS plugins into standalone config before 
   const root = await fixture(t)
   await writeFile(
     path.join(root, 'rdx.config.ts'),
-    "export default { metadata: { applicationName: 'PostCSS fixture' } }"
+    "export default { site: { name: 'PostCSS fixture' } }"
   )
   const result = spawnSync(
     process.execPath,

@@ -116,11 +116,7 @@ export async function verifyMultilingualArchives({
     const configPath = path.join(project, 'rdx.config.ts')
     let config = await readFile(configPath, 'utf8')
     config = config
-      .replace('search: false', 'search: true')
-      .replace(
-        'metadata: {',
-        "metadata: { metadataBase: 'https://docs.example.test',"
-      )
+      .replace('site: {', "site: { url: 'https://docs.example.test',")
       .replace(
         'i18n({',
         "i18n({ contributionUrl: 'https://github.com/example/project/tree/main/locale',"

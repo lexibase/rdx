@@ -33,12 +33,9 @@ export default async function RootLayout({
 }>) {
   const { editions } = await getDocumentation()
   return (
-    <html suppressHydrationWarning lang={config.lang}>
+    <html suppressHydrationWarning lang={config.site.lang}>
       <head>
-        <meta
-          content={config.metadata.applicationName}
-          name="apple-mobile-web-app-title"
-        />
+        <meta content={config.site.name} name="apple-mobile-web-app-title" />
 
         {/* MOBILE BAR COLOR */}
         <meta name="theme-color" content="#0a0a0a" />
@@ -49,10 +46,10 @@ export default async function RootLayout({
           disableTransitionOnChange
           enableSystem
           attribute="class"
-          defaultTheme={config.theme?.defaultTheme ?? 'system'}
+          defaultTheme={config.theme}
         >
-          <LocaleProvider lang={config.lang}>
-            <SkipLink lang={config.lang} />
+          <LocaleProvider lang={config.site.lang}>
+            <SkipLink lang={config.site.lang} />
             <VersionProvider editions={editions}>
               <div className="flex flex-col h-screen">
                 <Navbar />

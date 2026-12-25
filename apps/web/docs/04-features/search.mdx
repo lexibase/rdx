@@ -4,21 +4,20 @@ description: Local, version-aware documentation search with no external service.
 order: 3
 ---
 
-## Enable search
+## Search is on by default
 
-Set `search: true` in `rdx.config.ts`:
+The navbar shows the search button without any configuration. Search does not
+need an account, API key, plugin, or versioning package. To turn it off, set
+`docs.search` to `false` in `rdx.config.ts`:
 
 ```ts
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  search: true,
+  site: { name: 'My documentation' },
+  docs: { search: false },
 })
 ```
-
-New projects default to `false`. Search does not need an account, API key,
-plugin, or versioning package.
 
 ## Try it here
 

@@ -28,17 +28,12 @@ async function fixture(t) {
     '---\ntitle: Installation\n---\nOriginalInstallMarker'
   )
   write(
-    'locale/ptbr/docs/intro.mdx',
+    'locale/pt-br/docs/intro.mdx',
     '---\ntitle: Introdução\n---\nTranslatedIntroMarker'
   )
   const project = await createRdxProject(
     {
-      metadata: {
-        applicationName: 'Docs',
-        metadataBase: 'https://docs.example.test',
-      },
-      search: true,
-      lang: 'en',
+      site: { name: 'Docs', url: 'https://docs.example.test', lang: 'en' },
       plugins: [
         {
           name: 'localization-fixture',
@@ -48,7 +43,7 @@ async function fixture(t) {
               localization: {
                 locales: [
                   { code: 'en', label: 'English' },
-                  { code: 'pt-BR', label: 'Português', folder: 'ptbr' },
+                  { code: 'pt-BR', label: 'Português' },
                 ],
               },
             }
@@ -247,7 +242,7 @@ test('Markdown translations feed localized search, metadata and sitemap using th
   const { project, write } = await fixture(t)
   write('docs/markdown.mdx', '---\ntitle: Original\n---\nOriginal marker')
   write(
-    'locale/ptbr/docs/markdown.md',
+    'locale/pt-br/docs/markdown.md',
     '---\ntitle: Traduzido\ndescription: Descrição\n---\n## Literal {value}\n\nTranslatedMarkdownMarker'
   )
   const pt = getLocalizedProject(project, 'pt-br')

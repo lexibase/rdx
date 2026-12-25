@@ -48,10 +48,6 @@ framework selects the tested runtime and UI packages. Current package versions:
 
 <!-- rdx:packages:end -->
 
-Types/core 2.0 remove
-metadata.robots, now managed automatically. See the
-[4.0 migration guide](apps/web/docs/05-guides/updating.mdx#update-from-rdx-3x-to-40).
-
 RDX 2.0 removes the published `ButtonLink` module. Use `Button` with `href`
 from `@lexibase/rdx/ui/components/button`. See the
 [upgrade guide](apps/web/docs/05-guides/updating.mdx#upgrade-from-rdx-1x-to-2x).
@@ -70,24 +66,23 @@ Chaves desconhecidas e tipos inválidos são erros, não opções ignoradas.
 
 Live documentation lives in the project's `docs/` folder.
 
-| Opção                      | Contrato e padrão                                                                                                                |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `metadata.applicationName` | Required non-empty string; the single site name for browser titles, social defaults and branding                                 |
-| `metadata.since`           | Optional positive starting year, no later than the current year; the footer shows equal years once and earlier years as a range  |
-| `description`              | String; padrão `''`                                                                                                              |
-| `basePath`                 | Optional URL prefix such as `/my-tool`. Omit it to serve the site at the domain root.                                            |
-| `lang`                     | Non-empty string; defaults to `'en'`; selects HTML language and interface translations (`en` and `pt-BR`, with English fallback) |
-| `TOC`, `search`            | Booleanos, ambos `false` por padrão; preservar a grafia `TOC`                                                                    |
-| `theme.defaultTheme`       | `'system'`, `'light'` ou `'dark'`; padrão `'system'`                                                                             |
-| `homepage`                 | Opcional e desativada por padrão; aceita conteúdo da Home padrão ou `component`                                                  |
-| `navbar`                   | Título, logo como componente React ou caminho de imagem em `public/`, e ações opcionais; o template explicita GitHub e tema      |
-| `plugins`                  | Array de objetos de plugins; padrão vazio; instalar um pacote não o ativa                                                        |
+| Grupo      | Contrato e padrão                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `site`     | `name` é a única opção obrigatória; `url` (sem caminho), `basePath`, `description` (`''`), `lang` (`'en'`) e `since`        |
+| `navbar`   | `title`, `logo` (componente React ou imagem em `public/`), `github` (URL; omitir esconde o botão) e `themeToggle` (`false`) |
+| `homepage` | Boolean, padrão `false`; `true` carrega o export default de `components/home.tsx`                                           |
+| `docs`     | `search` e `toc`, ambos `true` por padrão; `editLink`; `code.themes` e `code.languages`                                     |
+| `theme`    | `'system'`, `'light'` ou `'dark'`; padrão `'system'`                                                                        |
+| `seo`      | `authors`, `keywords`, `icons`, `manifest`, `openGraph` e `twitter`, todos opcionais                                        |
+| `plugins`  | Array de objetos de plugins; padrão vazio; instalar um pacote não o ativa                                                   |
+
+As opções da RDX 7 são erros que informam o novo lugar de cada uma. Plugins leem
+os mesmos grupos em `context.config`, por exemplo `context.config.site.lang`.
 
 Detalhes e exemplos de propriedades aninhadas ficam em
 [Configuration](./apps/web/docs/02-getting-started/config.mdx). The canonical public type is `RDXConfig`.
-`RdxRuntimeConfig` is an alias for `RDXConfig`.
 
-Search indexing is automatic. `metadata.metadataBase` provides absolute public
+Search indexing is automatic. `site.url` provides absolute public
 URLs for the sitemap and robots.txt. Published non-archived sources are indexed;
 Current/Canary is indexed only without a published source. Archived editions,
 redirect aliases and internal search are excluded. The runtime exports
@@ -113,7 +108,7 @@ estão em [Writing pages](./apps/web/docs/03-writing-documentation/create-docs.m
 - `rdx add versioning [--package-manager npm|pnpm|yarn]`: instala/restaura,
   ativa explicitamente o plugin e prepara o projeto.
 - `rdx add i18n [--locales en,es-ES] [--package-manager npm|pnpm|yarn]`:
-  instala/restaura o plugin, reutiliza `lang` e pergunta pelos idiomas adicionais
+  instala/restaura o plugin, reutiliza `site.lang` e pergunta pelos idiomas adicionais
   na primeira ativação. `--locales` evita a pergunta. Prepara pastas e rotas;
   repetições preservam opções, traduções e dependências existentes. Novos idiomas
   são adicionados depois em `locales` e nas pastas de tradução.
@@ -151,7 +146,7 @@ exato das mensagens, logs do Next.js ou localização dos caches como API estáv
 - `@lexibase/rdx-next/config`: `getRdxTracingConfig({ rootDir, appDir? })`, para
   aplicações Next nativas usando o core. Carrega `rdx.config.ts` e retorna
   `outputFileTracingIncludes` com os arquivos de conteúdo e runtime necessários.
-  The returned configuration includes `basePath` when set in `rdx.config.ts`.
+  The returned configuration includes `basePath` when `site.basePath` is set in `rdx.config.ts`.
   Fontes com `redirectTo` também geram regras nativas `redirects` do Next.js;
   aplique o objeto retornado inteiro no `next.config` para preservar URLs antigas.
   `appDir` é a pasta do `next.config`, por padrão igual a `rootDir`. O runtime

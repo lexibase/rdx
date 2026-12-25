@@ -52,9 +52,9 @@ Set a [bundled Shiki theme](https://shiki.style/themes) for either appearance in
 `rdx.config.ts`. For example, use Catppuccin Mocha in dark mode:
 
 ```ts title="rdx.config.ts"
-syntaxHighlighting: {
-  themes: {
-    dark: 'catppuccin-mocha',
+docs: {
+  code: {
+    themes: { dark: 'catppuccin-mocha' },
   },
 },
 ```
@@ -62,6 +62,7 @@ syntaxHighlighting: {
 Set `light: 'catppuccin-latte'` to use Catppuccin in light mode too. When a theme
 is omitted, RDX uses `github-light` or `github-dark` for that appearance.
 The palette applies to syntax tokens in built-in and custom languages.
+Your editor suggests the available names as you type and marks unknown ones.
 
 ## Highlight a custom language
 
@@ -85,9 +86,11 @@ Save a TextMate JSON grammar in your project, for example at
 Add the grammar to your existing `defineConfig` options:
 
 ```ts title="rdx.config.ts"
-syntaxHighlighting: {
-  languages: {
-    'task-example': './grammars/task-example.tmLanguage.json',
+docs: {
+  code: {
+    languages: {
+      'task-example': './grammars/task-example.tmLanguage.json',
+    },
   },
 },
 ```
@@ -121,8 +124,8 @@ the header:
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  search: true,
+  site: { name: 'My documentation' },
+  theme: 'dark',
 })
 ```
 ````
@@ -131,8 +134,8 @@ export default defineConfig({
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  search: true,
+  site: { name: 'My documentation' },
+  theme: 'dark',
 })
 ```
 

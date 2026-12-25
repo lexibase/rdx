@@ -18,16 +18,13 @@ test('project TextMate grammars highlight Markdown fences and are traced for dep
   const rootDir = await mkdtemp(path.join(os.tmpdir(), 'rdx-grammar-'))
   t.after(() => rm(rootDir, { recursive: true, force: true }))
   const config = {
-    metadata: { applicationName: 'Custom grammar' },
-    syntaxHighlighting: { languages: { 'test-grammar': './grammar.json' } },
+    site: { name: 'Custom grammar' },
+    docs: { code: { languages: { 'test-grammar': './grammar.json' } } },
   }
   const configPath = path.join(rootDir, 'rdx.config.ts')
   const grammarPath = path.join(rootDir, 'grammar.json')
   const load = () => createRdxProject(config, { rootDir })
-  await assert.rejects(
-    load,
-    /syntaxHighlighting.languages.test-grammar.*could not read/
-  )
+  await assert.rejects(load, /docs.code.languages.test-grammar.*could not read/)
   await writeFile(grammarPath, '{}')
   await assert.rejects(load, /TextMate grammar with scopeName and patterns/)
   await writeFile(configPath, `export default ${JSON.stringify(config)}`)
@@ -75,8 +72,8 @@ test('project TextMate grammars highlight Markdown fences and are traced for dep
 
 test('bundled syntax themes work without custom grammars and keep the other mode default', async () => {
   const input = {
-    metadata: { applicationName: 'Syntax themes' },
-    syntaxHighlighting: { themes: { dark: 'catppuccin-mocha' } },
+    site: { name: 'Syntax themes' },
+    docs: { code: { themes: { dark: 'catppuccin-mocha' } } },
   }
   const { config } = await createRdxProject(input)
   const render = async (themes) => {
@@ -92,7 +89,7 @@ test('bundled syntax themes work without custom grammars and keep the other mode
   const lightColor = (html) =>
     html.match(/--shiki-light:([^;"]+)[^"]*">const<\/span>/i)?.[1]
   const defaults = await render()
-  const themed = await render(config.syntaxHighlighting.themes)
+  const themed = await render(config.docs.code.themes)
   assert.ok(lightColor(defaults))
   assert.equal(lightColor(themed), lightColor(defaults))
   assert.match(themed, /--shiki-dark:#cba6f7[^"]*">const<\/span>/i)
@@ -100,8 +97,8 @@ test('bundled syntax themes work without custom grammars and keep the other mode
   await assert.rejects(
     createRdxProject({
       ...input,
-      syntaxHighlighting: { themes: { dark: 'missing-theme' } },
+      docs: { code: { themes: { dark: 'missing-theme' } } },
     }),
-    /syntaxHighlighting.themes.dark.*Unknown theme "missing-theme"/
+    /docs.code.themes.dark.*Unknown theme "missing-theme"/
   )
 })

@@ -16,7 +16,10 @@ export function getLocalizedProject(
   return {
     ...project,
     locale: selected,
-    config: { ...project.config, lang: selected.code },
+    config: {
+      ...project.config,
+      site: { ...project.config.site, lang: selected.code },
+    },
     // The primary language's catalog sits at the root, like its docs/ folder.
     labels: primaryLanguage
       ? (project.labels ?? emptyLabels())

@@ -268,12 +268,12 @@ export async function addI18n(rootDir, options = {}) {
       if (state.configured) {
         if (options.locales !== undefined)
           throw new Error(
-            'i18n is already configured. Add further languages to locales in rdx.config.ts and create their locale/<folder>/docs/ directories.'
+            'i18n is already configured. Add further languages to locales in rdx.config.ts and create their locale/<language>/docs/ directories.'
           )
         return source
       }
       const primary = Intl.getCanonicalLocales(state.lang)[0]
-      if (!primary) throw new Error('lang must be a valid language tag.')
+      if (!primary) throw new Error('site.lang must be a valid language tag.')
       const additional =
         options.locales ?? (await (options.ask ?? askI18nLanguages)(primary))
       if (additional === undefined) return

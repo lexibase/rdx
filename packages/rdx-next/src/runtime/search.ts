@@ -8,7 +8,7 @@ import { buildSearchIndex } from '@lexibase/rdx-core/search'
 import type { RdxProject } from '@lexibase/rdx-types'
 
 export function getSearchSources(project: RdxProject) {
-  return project.config.search
+  return project.config.docs.search
     ? project.sources
         .filter((source) => source.redirectTo === undefined)
         .map((source) => ({ source: source.routePrefix || '_' }))
@@ -17,7 +17,7 @@ export function getSearchSources(project: RdxProject) {
 
 export function getSearchResponse(project: RdxProject, key: string) {
   const headers = { 'X-Robots-Tag': 'noindex, follow' }
-  if (!project.config.search)
+  if (!project.config.docs.search)
     return new Response(null, { status: 404, headers })
   const source = project.sources.find(
     (entry) =>

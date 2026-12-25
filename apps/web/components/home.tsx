@@ -35,7 +35,7 @@ const installCommands = [
   ['Yarn', 'yarn dlx @lexibase/create-rdx@latest'],
 ] as const
 
-export async function Home() {
+export default async function Home() {
   const { content } = await compileMDX({
     source: example,
     components: getMdxComponents('en'),

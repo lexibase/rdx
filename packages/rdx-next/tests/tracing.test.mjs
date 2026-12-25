@@ -28,7 +28,7 @@ test('tracing includes only configured Markdown, MDX and declared runtime files,
     rootDir,
     'rdx.config.ts',
     `export default {
-    metadata: { applicationName: 'Trace fixture' },
+    site: { name: 'Trace fixture' },
     plugins: [{ name: 'custom', apiVersion: 1, setup() { return {
       runtimeFiles: ['metadata/releases.data'],
       sources: [{ id: 'archive', label: 'Archive', docsDir: 'snapshots/v1', routePrefix: 'v1' }]
@@ -81,7 +81,7 @@ test('tracing supports empty projects without enabling versioning or creating fi
   await file(
     rootDir,
     'rdx.config.ts',
-    "export default { metadata: { applicationName: 'Empty project' } }"
+    "export default { site: { name: 'Empty project' } }"
   )
   assert.deepEqual(await getRdxTracingConfig({ rootDir }), {
     outputFileTracingIncludes: { '/*': [] },
@@ -94,7 +94,7 @@ test('historical prefixes become native permanent redirects and do not duplicate
     rootDir,
     'rdx.config.ts',
     `export default {
-    metadata: { applicationName: 'Edition redirects' },
+    site: { name: 'Edition redirects' },
     plugins: [{ name: 'editions', apiVersion: 1, setup() { return { sources: [
       { id: 'published', label: '1.1.0', routePrefix: '1.1.0', docsDir: 'snapshots/latest' },
       { id: 'old', label: '1.0.0', routePrefix: '1.0.0', docsDir: 'snapshots/latest', redirectTo: '1.1.0' }
@@ -115,7 +115,7 @@ test('historical prefixes become native permanent redirects and do not duplicate
   ])
 })
 
-test('configured versioning traces custom manifests and both active and archived snapshots', async (t) => {
+test('configured versioning traces its manifest and both active and archived snapshots', async (t) => {
   const rootDir = await fixture(t)
   const plugin = new URL(
     '../../rdx-plugin-versioning/dist/index.js',
@@ -125,28 +125,26 @@ test('configured versioning traces custom manifests and both active and archived
     rootDir,
     'rdx.config.ts',
     `import { versioning } from '${plugin}';
-    export default { metadata: { applicationName: 'Versions' }, plugins: [versioning({
-      versionsFile: 'metadata/editions.data', versionsDir: 'snapshots'
-    })] }`
+    export default { site: { name: 'Versions' }, plugins: [versioning()] }`
   )
   for (const name of [
     'docs/intro.mdx',
-    'snapshots/version-1.0.0/intro.mdx',
-    'snapshots/version-0.1.0/intro.mdx',
+    'versioned_docs/version-1.0.0/intro.mdx',
+    'versioned_docs/version-0.1.0/intro.mdx',
   ])
     await file(rootDir, name)
   await file(
     rootDir,
-    'metadata/editions.data',
+    'versions.json',
     JSON.stringify({ active: ['1.0.0'], archived: ['0.1.0'] })
   )
   assert.deepEqual(
     (await getRdxTracingConfig({ rootDir })).outputFileTracingIncludes['/*'],
     [
       'docs/intro.mdx',
-      'metadata/editions.data',
-      'snapshots/version-0.1.0/intro.mdx',
-      'snapshots/version-1.0.0/intro.mdx',
+      'versioned_docs/version-0.1.0/intro.mdx',
+      'versioned_docs/version-1.0.0/intro.mdx',
+      'versions.json',
     ]
   )
 })
@@ -156,7 +154,7 @@ test('missing or non-file plugin runtime entries fail instead of creating an inc
   await file(
     rootDir,
     'rdx.config.ts',
-    `export default { metadata: { applicationName: 'Invalid files' },
+    `export default { site: { name: 'Invalid files' },
     plugins: [{ name: 'custom', apiVersion: 1, setup: () => ({runtimeFiles: ['metadata']}) }]
   }`
   )

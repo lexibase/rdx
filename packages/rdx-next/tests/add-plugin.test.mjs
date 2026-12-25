@@ -38,7 +38,7 @@ const expectedInstallArgs = [
   'install',
   versioningInstallRequest(runtimePackage.version).specifier,
 ]
-const basic = `// Project documentation\nexport default { metadata: { applicationName: 'Docs' }, navbar: { title: 'Custom' } }\n`
+const basic = `// Project documentation\nexport default { site: { name: 'Docs' }, navbar: { title: 'Custom' } }\n`
 async function fixture(t, source = basic) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'rdx-add-'))
   t.after(() => rm(root, { force: true, recursive: true }))
@@ -72,15 +72,15 @@ async function installStub(root, { invalid = false } = {}) {
 const silent = () => {}
 
 test('literal editing preserves imports, aliases, comments, plugin options, CRLF and repeatability', () => {
-  const source = `import { defineConfig as config } from '@lexibase/rdx-next'\r\nimport { versioning as snapshots } from '${versioningPackage}'\r\n// Keep this\r\nexport default config({ metadata: { applicationName: 'Docs' }, plugins: [snapshots({ versionsDir: 'history' })], navbar: { title: '' } } satisfies Config)\r\n`
+  const source = `import { defineConfig as config } from '@lexibase/rdx-next'\r\nimport { versioning as snapshots } from '${versioningPackage}'\r\n// Keep this\r\nexport default config({ site: { name: 'Docs' }, plugins: [snapshots({ versionsDir: 'history' })], navbar: { title: '' } } satisfies Config)\r\n`
   assert.equal(activateVersioning(source), source)
-  const existing = `import * as snapshots from '${versioningPackage}'\nexport default { metadata: { applicationName: 'Docs' }, plugins: [snapshots.versioning()] }`
+  const existing = `import * as snapshots from '${versioningPackage}'\nexport default { site: { name: 'Docs' }, plugins: [snapshots.versioning()] }`
   assert.equal(activateVersioning(existing), existing)
-  const unrelated = `import { defineConfig } from '@lexibase/rdx-next'\nconst versioning = 'reserved';\nexport default defineConfig({ metadata: { applicationName: 'Docs' }, plugins: [other(), /* keep */], homepage: { enabled: false } })`
+  const unrelated = `import { defineConfig } from '@lexibase/rdx-next'\nconst versioning = 'reserved';\nexport default defineConfig({ site: { name: 'Docs' }, plugins: [other(), /* keep */], homepage: false })`
   const result = activateVersioning(unrelated)
   assert.match(result, /versioning as rdxVersioning1/)
   assert.match(result, /other\(\), rdxVersioning1\(\), \/\* keep \*\//)
-  assert.match(result, /homepage: \{ enabled: false \}/)
+  assert.match(result, /homepage: false/)
   assert.equal(activateVersioning(result), result)
   const crlf = activateVersioning(basic.replaceAll('\n', '\r\n'))
   assert.doesNotMatch(crlf, /(?<!\r)\n/)
@@ -104,11 +104,11 @@ test('multi-line configurations get one plugin per line and no extra blank lines
     activateChangelog(header + config(options)),
     header + added + config(`${options},\n    changelog()`)
   )
-  // Options of a new multi-line call follow the plugin's indentation.
+  // The new call follows the indentation of the other plugins.
   const versioned = `import { versioning } from '${versioningPackage}'\n\nexport default {\n  plugins: [\n    versioning(),\n  ],\n}\n`
   assert.match(
-    activateI18n(versioned, [{ code: 'en', label: 'English' }]),
-    /\n {4}versioning\(\),\n {4}i18n\(\{\n {6}"locales": \[\n {8}\{\n/
+    activateI18n(versioned, ['en']),
+    /\n {4}versioning\(\),\n {4}i18n\(\{ locales: \['en'\] \}\),\n/
   )
 
   for (const lang of [`  lang: 'en',`, `  lang: 'en'`])
@@ -124,13 +124,13 @@ test('multi-line configurations get one plugin per line and no extra blank lines
 
 test('unsafe dynamic shapes and syntax errors receive manual instructions', () => {
   for (const source of [
-    `export default makeConfig({ metadata: { applicationName: 'Docs' } })`,
-    `const config = { metadata: { applicationName: 'Docs' } }; export default config`,
-    `export default { metadata: { applicationName: 'Docs' }, ...options }`,
-    `export default { metadata: { applicationName: 'Docs' }, plugins: getPlugins() }`,
-    `export default { metadata: { applicationName: 'Docs' }, plugins: [...plugins] }`,
-    `export default { metadata: { applicationName: 'Docs' }, ['plugins']: [] }`,
-    `export default { metadata: { applicationName: 'Docs' }, plugins: [], plugins: [] }`,
+    `export default makeConfig({ site: { name: 'Docs' } })`,
+    `const config = { site: { name: 'Docs' } }; export default config`,
+    `export default { site: { name: 'Docs' }, ...options }`,
+    `export default { site: { name: 'Docs' }, plugins: getPlugins() }`,
+    `export default { site: { name: 'Docs' }, plugins: [...plugins] }`,
+    `export default { site: { name: 'Docs' }, ['plugins']: [] }`,
+    `export default { site: { name: 'Docs' }, plugins: [], plugins: [] }`,
     `export default {`,
   ])
     assert.throws(
@@ -379,7 +379,7 @@ test('installation and validation failures leave the original configuration inta
   for (const failure of ['install', 'plugin', 'config']) {
     const source =
       failure === 'config'
-        ? `export default { metadata: { applicationName: 'Docs' }, theme: { defaultTheme: 'purple' } }`
+        ? `export default { site: { name: 'Docs' }, theme: 'purple' }`
         : basic
     const root = await fixture(t, source)
     await assert.rejects(

@@ -4,18 +4,35 @@ import type { RDXConfig } from '@lexibase/rdx-types'
 import { versioning } from '@lexibase/rdx-versioning'
 import { Logo } from '@lexibase/rdx-ui/components/logo'
 
-import { Home } from './components/home'
-
 const config = {
-  // Site identity, SEO and link previews. '/' paths refer to files in public/.
-  metadata: {
-    // Public site URL for the sitemap and relative metadata URLs, such as share images.
-    metadataBase:
-      process.env.NEXT_PUBLIC_SITE_URL || 'https://rdx-tool.vercel.app',
+  site: {
     // The single site name: browser titles, social previews and default branding.
-    applicationName: 'RDX',
+    name: 'RDX',
+    // Public address for the sitemap, canonical links and share images.
+    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rdx-tool.vercel.app',
+    description:
+      'Simple documentation built on Next.js, Tailwind CSS, and shadcn/ui. Write MDX, add folders, and publish your docs.',
+    lang: 'en',
     // Starting year used in the footer; equal start/current years appear once.
     since: 2025,
+  },
+  navbar: {
+    // Image from public/ (e.g. '/images/logo.png') or a React component accepting className.
+    logo: Logo,
+    github: 'https://github.com/lexibase/rdx',
+  },
+  // Shows components/home.tsx at '/'.
+  homepage: true,
+  // Search and the table of contents are on by default.
+  docs: {
+    // Edit URL up to this project root in the repository.
+    editLink: 'https://github.com/lexibase/rdx/edit/main/apps/web',
+    code: {
+      languages: { 'task-example': './grammars/task-example.tmLanguage.json' },
+    },
+  },
+  // '/' paths refer to files in public/.
+  seo: {
     authors: [{ name: 'DuHNunes', url: 'https://github.com/lexibase/rdx' }],
     keywords: [
       'duhnunes',
@@ -53,45 +70,9 @@ const config = {
       images: ['/icons/favicon-96x96.png'],
     },
   },
-  // HTML language tag, such as 'en' or 'pt-BR'. Other languages translate the interface in _labels.json.
-  lang: 'en',
-  // When disabled, '/' redirects to '/docs'. A custom component can be provided.
-  homepage: { enabled: true, component: Home },
   // Installed plugins only become active when registered here.
   plugins: [versioning(), changelog()],
-  // Floating heading navigation; shown only on pages with enough sections.
-  TOC: true,
-  // Local documentation search in the navbar; no external search service needed.
-  search: true,
-  // Edit URL up to this project root in the repository.
-  editPage: { baseUrl: 'https://github.com/lexibase/rdx/edit/main/apps/web' },
-  syntaxHighlighting: {
-    languages: { 'task-example': './grammars/task-example.tmLanguage.json' },
-  },
-  description:
-    'Simple documentation built on Next.js, Tailwind CSS, and shadcn/ui. Write MDX, add folders, and publish your docs.',
-
-  theme: {
-    defaultTheme: 'system',
-  },
-
-  navbar: {
-    // Text beside the logo; empty or omitted shows only the logo.
-    title: '',
-    // Image from public/ (e.g. '/images/logo.png') or a React component accepting className.
-    logo: Logo,
-
-    actions: {
-      github: {
-        visible: true,
-        url: 'https://github.com/lexibase/rdx',
-      },
-      showToggleMode: false,
-    },
-  },
 } satisfies RDXConfig
 
-defineConfig(config)
-
-export const { basePath }: RDXConfig = config
-export default config
+export const { basePath }: RDXConfig['site'] = config.site
+export default defineConfig(config)

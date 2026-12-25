@@ -25,7 +25,7 @@ export function Navbar({
   languageMenu,
   search,
   github,
-  showToggleMode = false,
+  themeToggle = false,
 }: {
   lang?: string
   title?: string
@@ -40,8 +40,9 @@ export function Navbar({
   versionMenu?: ReactNode
   languageMenu?: ReactNode
   search?: ReactNode
-  github?: { visible: boolean; url: string }
-  showToggleMode?: boolean
+  /** Repository URL; omit to hide the link. */
+  github?: string
+  themeToggle?: boolean
 }) {
   const messages = getMessages(lang)
   const docs = docsLink ?? (
@@ -52,15 +53,15 @@ export function Navbar({
   const changelog = changelogHref && (
     <NavbarLink href={changelogHref}>{messages.changelog}</NavbarLink>
   )
-  const githubLink = github?.visible && github.url && (
+  const githubLink = github && (
     <Button
       variant="ghost"
       size="icon"
       title="GitHub"
       aria-label="GitHub"
-      href={github.url}
-      target={github.url === '#' ? undefined : '_blank'}
-      rel={github.url === '#' ? undefined : 'noopener noreferrer'}
+      href={github}
+      target="_blank"
+      rel="noopener noreferrer"
       className="cursor-default"
     >
       <GitHubIcon className="h-[1.2rem] w-[1.2rem]" />
@@ -103,7 +104,7 @@ export function Navbar({
               {githubLink}
             </>
           )}
-          {showToggleMode && (
+          {themeToggle && (
             <>
               <Separator orientation="vertical" />
               <ModeToggle />
@@ -123,10 +124,10 @@ export function Navbar({
               )
             }
             actions={
-              (githubLink || showToggleMode) && (
+              (githubLink || themeToggle) && (
                 <>
                   {githubLink}
-                  {showToggleMode && <ModeToggle />}
+                  {themeToggle && <ModeToggle />}
                 </>
               )
             }

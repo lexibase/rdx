@@ -43,7 +43,7 @@ async function fixture(t, { lang = 'en', localized = false } = {}) {
               localization: {
                 locales: [
                   { code: lang, label: 'Primary' },
-                  { code: 'pt-BR', label: 'Português', folder: 'ptbr' },
+                  { code: 'pt-BR', label: 'Português' },
                 ],
               },
             }
@@ -54,7 +54,7 @@ async function fixture(t, { lang = 'en', localized = false } = {}) {
   const sync = async (options) =>
     syncLabelCatalogs(
       await createRdxProject(
-        { metadata: { applicationName: 'Sync' }, lang, plugins },
+        { site: { name: 'Sync', lang }, plugins },
         { rootDir }
       ),
       interfaceTexts,
@@ -89,7 +89,7 @@ test('a non-English primary language gets every interface text and category', as
 test('sync keeps translations and orphans; --prune removes only unused keys', async (t) => {
   const { write, read, sync } = await fixture(t, { localized: true })
   await write(
-    'locale/ptbr/_labels.json',
+    'locale/pt-br/_labels.json',
     JSON.stringify({
       interface: { 'On this page': 'Nesta página', 'Retired text': 'x' },
       categories: { 'Getting Started': 'Primeiros passos', Removed: 'Velho' },
@@ -97,13 +97,13 @@ test('sync keeps translations and orphans; --prune removes only unused keys', as
   )
   const output = quietly(t)
   await sync()
-  let catalog = await read('locale/ptbr/_labels.json')
+  let catalog = await read('locale/pt-br/_labels.json')
   assert.equal(catalog.interface['On this page'], 'Nesta página')
   assert.equal(catalog.interface['Retired text'], 'x')
   assert.equal(catalog.categories.Removed, 'Velho')
   assert.equal(catalog.categories.Migration, '')
   await sync({ prune: true })
-  catalog = await read('locale/ptbr/_labels.json')
+  catalog = await read('locale/pt-br/_labels.json')
   assert.equal(catalog.interface['On this page'], 'Nesta página')
   assert.equal(Object.hasOwn(catalog.interface, 'Retired text'), false)
   assert.deepEqual(catalog.categories, {

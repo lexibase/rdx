@@ -63,7 +63,7 @@ export default async function DocPage({
     version,
     slug,
     // The RDX site wraps long code lines from the start; projects opt in per block.
-    getMdxComponents(config.lang, { wrapCode: true }),
+    getMdxComponents(config.site.lang, { wrapCode: true }),
     documentation
   )
   if (!result) return notFound()
@@ -76,11 +76,11 @@ export default async function DocPage({
 
   return (
     <>
-      {config.TOC && (
+      {config.docs?.toc !== false && (
         <DocsToc
           key={`${version}/${doc.join('/')}`}
           editHref={documentation.editPageHref(version, document.sourcePath)}
-          lang={config.lang}
+          lang={config.site.lang}
         />
       )}
       <DocsPageTransition
@@ -95,7 +95,7 @@ export default async function DocPage({
           >
             <header className="mb-6">
               <VersionBanner
-                lang={config.lang}
+                lang={config.site.lang}
                 version={version}
                 currentVersion={
                   documentation.editions.find(
@@ -120,7 +120,7 @@ export default async function DocPage({
                   document,
                   'prerequisites'
                 )}
-                lang={config.lang}
+                lang={config.site.lang}
               />
             </header>
             <div className="h-full w-full flex-1 max-w-[960px]">{content}</div>

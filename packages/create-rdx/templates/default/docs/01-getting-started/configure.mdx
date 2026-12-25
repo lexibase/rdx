@@ -5,35 +5,34 @@ description: Set your site identity and enable optional documentation features.
 order: 3
 ---
 
-Edit `rdx.config.ts` at the root of your project. `metadata.applicationName`
-is the site name and starts as the name you gave the project; change it to the
-name readers should see. Set `metadata.metadataBase` to the public origin for
-the sitemap and absolute URLs in Markdown exports.
+Edit `rdx.config.ts` at the root of your project. `site.name` is the site name
+and starts as the name you gave the project; change it to the name readers
+should see. Set `site.url` to the public address for the sitemap and absolute
+URLs in Markdown exports.
 
 ```ts title="rdx.config.ts"
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: {
-    applicationName: 'My documentation',
-    metadataBase: 'https://docs.example.com',
+  site: {
+    name: 'My documentation',
+    url: 'https://docs.example.com',
   },
-  search: true,
-  TOC: true,
   navbar: {
     logo: '/images/rdx.svg',
+    github: 'https://github.com/example/project',
   },
 })
 ```
 
-Use `search: true` to enable search in the navbar. Use `TOC: true` to show
-heading navigation on pages with enough sections. Put your logo in
+Search and the table of contents are on by default. To turn one off, add
+`docs: { search: false }` or `docs: { toc: false }`. Put your logo in
 `public/images/` and set `navbar.logo` to its public path, starting with `/images/`.
 
-Set `lang` to the language of your documentation. RDX uses it for the page
-language and selects the corresponding interface messages when available.
-To add a custom landing page, create `components/home.tsx`, import it into
-`rdx.config.ts`, and set `homepage: { enabled: true, component: Home }`.
+Set `site.lang` to the language of your documentation. English interface text is
+built in; run `rdx i18n sync` to translate it for another language.
+To add a custom landing page, create `components/home.tsx` with a default export
+and set `homepage: true`.
 
 See the [configuration reference](https://rdx-tool.vercel.app/docs) for more
 options, including plugins and the source edit link.

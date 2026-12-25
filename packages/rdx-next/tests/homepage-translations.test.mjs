@@ -98,6 +98,35 @@ function OtherHome({ t: translate }) {
   )
 })
 
+test('homepages without t translate themselves, and client components receive none', async (t) => {
+  const read = async (source) => {
+    const { rootDir } = await analyze(t, source, {})
+    return readHomepageTranslations({ rootDir })
+  }
+  const server = await read('export default ({ lang }) => lang')
+  assert.equal(server.client, false)
+  assert.equal(server.translatesItself, true)
+  const client = await read(
+    `'use client'\nfunction Home() { return null }\nexport { Home as default }`
+  )
+  assert.equal(client.client, true)
+  assert.equal(client.translatesItself, true)
+  const translated = await read(
+    `export default function Home({ t }) { return t('Hi') }`
+  )
+  assert.equal(translated.translatesItself, false)
+  await assert.rejects(
+    read(
+      `'use client'\nexport default function Home({ t }) { return t('Hi') }`
+    ),
+    /uses t, which only works in a Server Component/
+  )
+  await assert.rejects(
+    read('export function Home() { return null }'),
+    /must export its component as default/
+  )
+})
+
 test('extracts all supported literal quotes and ignores a shadowed t', async (t) => {
   const result = await analyze(
     t,
@@ -128,6 +157,8 @@ test('UTF-8 BOM catalogs retain translations and metadata without false warnings
   await prepareHomepageTranslations(runtime, {
     catalogs: result.catalogs,
     phrases: new Set(result.phrases),
+    client: false,
+    translatesItself: false,
   })
   const jiti = createJiti(import.meta.url, {
     moduleCache: false,

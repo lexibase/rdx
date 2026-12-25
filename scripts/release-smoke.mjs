@@ -555,16 +555,16 @@ async function verifyFrameworkUpgrade(project) {
     path.join(project, 'docs/02-examples/ui-upgrade.mdx'),
     '---\ntitle: UI upgrade\n---\n\n<UiUpgradeProbe />\n'
   )
+  await mkdir(path.join(project, 'components'), { recursive: true })
   await writeFile(
-    path.join(project, 'home.tsx'),
+    path.join(project, 'components/home.tsx'),
     "import { Home } from '@lexibase/rdx/ui/components/home'\nexport default function HomePage() { return <Home title='FrameworkHomepageMarker' /> }\n"
   )
   const configPath = path.join(project, 'rdx.config.ts')
   const config = await readFile(configPath, 'utf8')
   await writeFile(
     configPath,
-    "import HomePage from './home'\n" +
-      config.replace('enabled: false', 'enabled: true, component: HomePage')
+    config.replace('site: {', 'homepage: true,\n  site: {')
   )
   buildProject(project)
   await withProductionServer(
@@ -591,8 +591,8 @@ async function verifyFrameworkUpgrade(project) {
 
 async function verifyMetadataMigration(project, configPath, config) {
   const previousConfig = config.replace(
-    'metadata: {',
-    'metadata: { robots: { index: true, follow: true },'
+    'site: {',
+    "metadata: { applicationName: 'Docs' }, site: {"
   )
   assert.notEqual(previousConfig, config)
   try {
@@ -603,14 +603,14 @@ async function verifyMetadataMigration(project, configPath, config) {
       { cwd: project, encoding: 'utf8' }
     )
     assert.equal(result.status, 1, result.stdout + result.stderr)
-    assert.match(result.stderr, /metadata\.robots/)
+    assert.match(result.stderr, /metadata\.applicationName -> site\.name/)
     assert.equal(await readFile(configPath, 'utf8'), previousConfig)
   } finally {
     await writeFile(configPath, config)
   }
   pnpm(project, ['exec', 'rdx', 'check'])
   console.log(
-    'OK 3.x configuration migration: removed metadata.robots is rejected, removing the field restores the packed CLI'
+    'OK configuration migration: RDX 7 options are rejected with their new names, and removing them restores the packed CLI'
   )
 }
 
@@ -898,8 +898,8 @@ async function verifyRollingEditions(project) {
   await writeFile(
     configPath,
     (await readFile(configPath, 'utf8')).replace(
-      'search: false',
-      'search: true'
+      'docs: { search: false }, ',
+      ''
     )
   )
   const manifest = JSON.parse(
@@ -1157,17 +1157,17 @@ if (checkInstallation) {
     configPath,
     config
       .replace(
-        'metadata: {',
-        `metadata: {
-        metadataBase: 'https://docs.example.test',
+        'site: {',
+        `seo: {
         authors: [{ name: 'RDX Metadata Fixture' }],
         keywords: ['rdx-metadata-fixture'],
         icons: { icon: '/images/rdx.svg' },
         openGraph: { type: 'website', images: [{ url: '/images/rdx.svg' }] },
-        twitter: { card: 'summary_large_image' },`
+        twitter: { card: 'summary_large_image' },
+        },
+        site: {
+        url: 'https://docs.example.test',`
       )
-      .replace('TOC: false', 'TOC: true')
-      .replace('search: false', 'search: true')
       .replace('navbar: {', "navbar: { logo: '/images/rdx.svg',")
   )
   await writeFile(
@@ -1276,7 +1276,7 @@ if (checkInstallation) {
     configPath,
     (await readFile(configPath, 'utf8'))
       .replace("lang: 'en'", "lang: 'pt-BR'")
-      .replace('search: true', 'search: false')
+      .replace('site: {', 'docs: { search: false }, site: {')
   )
   await translateInterface(project)
   buildProject(project)
@@ -1319,7 +1319,7 @@ if (checkInstallation) {
     'versioned_docs',
     'versions.json',
     'rdx.config.ts',
-    'home.tsx',
+    'components',
     'package.json',
     '_labels.json',
   ]) {
@@ -1356,7 +1356,7 @@ if (checkInstallation) {
       "from '@lexibase/rdx-next'"
     )
   )
-  const homePath = path.join(legacyProject, 'home.tsx')
+  const homePath = path.join(legacyProject, 'components/home.tsx')
   await writeFile(
     homePath,
     (await readFile(homePath, 'utf8')).replace(

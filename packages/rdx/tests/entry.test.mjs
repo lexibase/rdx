@@ -23,14 +23,14 @@ const cli = path.join(root, 'bin/rdx.mjs')
 
 test('the main package preserves configuration identity without loading server or UI code', () => {
   assert.equal(defineConfig, adapterDefineConfig)
-  const input = { metadata: { applicationName: 'Framework docs' } }
+  const input = { site: { name: 'Framework docs' } }
   assert.equal(defineConfig(input), input)
   const child = spawnSync(
     process.execPath,
     [
       '--input-type=module',
       '-e',
-      `import { defineConfig } from ${JSON.stringify(new URL('../dist/index.js', import.meta.url).href)}; console.log(defineConfig({metadata:{applicationName:'Isolated'}}).metadata.applicationName)`,
+      `import { defineConfig } from ${JSON.stringify(new URL('../dist/index.js', import.meta.url).href)}; console.log(defineConfig({site:{name:'Isolated'}}).site.name)`,
     ],
     { encoding: 'utf8' }
   )
@@ -109,7 +109,7 @@ test('main CLI prepares its own public-import templates without changing user so
     process.platform === 'win32' ? 'junction' : 'dir'
   )
   const config =
-    "import { defineConfig } from '@lexibase/rdx'\nexport default defineConfig({metadata:{applicationName:'Entry fixture'}})\n"
+    "import { defineConfig } from '@lexibase/rdx'\nexport default defineConfig({site:{name:'Entry fixture'}})\n"
   await writeFile(path.join(project, 'rdx.config.ts'), config)
   await mkdir(path.join(project, 'docs'))
   await writeFile(path.join(project, 'docs/intro.mdx'), '# Preserve this')

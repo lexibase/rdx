@@ -28,8 +28,8 @@ yarn rdx add i18n
 
 :::
 
-The command uses `lang` from `rdx.config.ts` as the primary language and asks
-for additional language tags, separated by commas. With `lang: 'pt-BR'`, your
+The command uses `site.lang` from `rdx.config.ts` as the primary language and asks
+for additional language tags, separated by commas. With `pt-BR` there, your
 terminal shows:
 
 ```text title="Terminal"
@@ -37,8 +37,8 @@ terminal shows:
 ```
 
 It installs the plugin, adds its configuration and prepares the translation folders
-and runtime. Display labels use each language's native name when available; edit `label`
-to customize them. Empty folders include `.gitkeep` so they can be committed.
+and runtime. The language selector shows each language's native name. Empty
+folders include `.gitkeep` so they can be committed.
 
 For scripts or a terminal without interactive input, provide the additional
 languages explicitly:
@@ -72,31 +72,38 @@ import { defineConfig } from '@lexibase/rdx'
 import { i18n } from '@lexibase/rdx-i18n'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  lang: 'en',
+  site: { name: 'My documentation', lang: 'en' },
   plugins: [
     i18n({
-      locales: [
-        { code: 'en', label: 'English' },
-        { code: 'pt-BR', label: 'Português (Brasil)', folder: 'ptbr' },
-        { code: 'es-ES', label: 'Español' },
-      ],
+      locales: ['pt-BR', 'es-ES'],
     }),
   ],
 })
 ```
 
-`lang` identifies the primary language. Its entry belongs in the language list
-without a folder setting. Other entries can specify a folder alias; by default,
-the folder is the lower-case language tag. Labels are displayed as written.
+`site.lang` identifies the primary language, and `locales` lists the others.
+Each language keeps its files in a folder named after its tag in lower case:
+`pt-BR` uses `locale/pt-br/`, and `es-ES` uses `locale/es-es/`.
 
-To add another language later, add its entry to `locales`, create its
-`locale/<folder>/docs/` directory and write the translated pages. Restart the
+RDX fills in the name shown in the language selector, such as **Português
+(Brasil)**. To show another name, use an object with `code` and `label`:
+
+```ts title="rdx.config.ts"
+i18n({
+  locales: ['pt-BR', { code: 'es-ES', label: 'Español' }],
+})
+```
+
+The primary language comes first in the selector. List it in `locales` only to
+change its name or its position.
+
+To add another language later, add its tag to `locales`, create its
+`locale/<language>/docs/` directory and write the translated pages. Restart the
 development server. The plugin is installed once for all configured languages.
 
 ## Organize translations
 
-Keep primary content in `docs/`. Create `locale/<folder>/docs/` for every secondary
+Keep primary content in `docs/`. Create `locale/<language>/docs/` for every secondary
 language. Mirror the structure of the original pages using the same folder
 and file names:
 
@@ -105,7 +112,7 @@ docs/
   01-guides/
     02-installation.mdx
 locale/
-  ptbr/
+  pt-br/
     docs/
       01-guides/
         02-installation.md
@@ -141,7 +148,7 @@ my-docs/
   docs/
   _labels.json
   locale/
-    ptbr/
+    pt-br/
       docs/
       _labels.json
 ```
@@ -168,7 +175,7 @@ yarn rdx i18n sync
 Keys are the English interface text and the primary category names. Fill in the
 values you want to translate:
 
-```json title="locale/ptbr/_labels.json"
+```json title="locale/pt-br/_labels.json"
 {
   "interface": {
     "On this page": "Nesta página",
@@ -223,8 +230,7 @@ the documentation URL:
 - `/pt-br/docs/guides/installation`
 - `/es-es/docs/guides/installation`
 
-The `ptbr` folder alias still produces the `pt-br` language prefix. Existing
-unprefixed documentation links redirect to the primary language.
+Existing unprefixed documentation links redirect to the primary language.
 
 Restart the development server after enabling, disabling or changing configured
 languages so RDX can regenerate the route structure.
@@ -244,11 +250,8 @@ in the language of the current documentation page.
 
 ### Translate the text with `home.json`
 
-To share one homepage across languages, set
-`homepage: { enabled: true, translations: true }` in `rdx.config.ts` and default
-export your server component from `components/home.tsx`. If you already have a
-custom homepage, adapt that component in place. Replace `homepage.component`
-with `translations: true` so RDX loads your component from that path.
+One `components/home.tsx` serves every language. It receives `t`, a function
+that translates a phrase into the active language.
 
 Wrap each translatable phrase in `t()` and use `docsHref` for documentation links.
 
@@ -290,10 +293,9 @@ It preserves existing entries, including translations, metadata, and orphaned
 keys. Use `rdx check` to find orphaned keys and review them before removing them
 manually. Run `rdx i18n sync` again whenever the homepage adds phrases.
 
-Fill in the values you want to translate. With the `ptbr` folder alias, the
-Portuguese file looks like this after translating the first phrase:
+Fill in the values you want to translate. The Portuguese file looks like this after translating the first phrase:
 
-```json title="locale/ptbr/home.json"
+```json title="locale/pt-br/home.json"
 {
   "Welcome to Atlas": "Bem-vindo ao Atlas",
   "Read the docs": ""
@@ -314,6 +316,9 @@ find them. If you pass `t` to another component or helper, rename it, or call it
 with a dynamic value, the check warns with the file and line and skips orphan
 warnings because it cannot verify the entire catalog.
 
+A homepage that does not use `t` can read the `lang` prop and choose its own
+text.
+
 Keep `t()` in the server homepage and pass the translated strings to interactive
 child components. Edits to an existing catalog are picked up in development.
 Restart the dev server after adding or removing a catalog.
@@ -328,7 +333,7 @@ Add `$metadata` to the same `home.json` that contains your translated phrases.
 The fields are optional and apply to the browser title, page description, and
 Open Graph and Twitter previews.
 
-```json title="locale/ptbr/home.json"
+```json title="locale/pt-br/home.json"
 {
   "Welcome to Atlas": "Bem-vindo ao Atlas",
   "$metadata": {
@@ -338,7 +343,7 @@ Open Graph and Twitter previews.
 }
 ```
 
-When `metadata.metadataBase` is set in `rdx.config.ts`, RDX generates canonical
+When `site.url` is set in `rdx.config.ts`, RDX generates canonical
 URLs and `hreflang` links for `/` and homepages with at least one translated
 `t('literal phrase')`. An empty catalog, outdated phrases,
 or `$metadata` alone leave the language out of the alternates. The language
@@ -350,10 +355,7 @@ Set `contributionUrl` on the i18n plugin to invite readers to help translate:
 
 ```ts title="rdx.config.ts"
 i18n({
-  locales: [
-    { code: 'en', label: 'English' },
-    { code: 'pt-BR', label: 'Português', folder: 'ptbr' },
-  ],
+  locales: ['pt-BR'],
   contributionUrl: 'https://github.com/organization/project/tree/main/locale',
 })
 ```
@@ -372,7 +374,7 @@ Commit the translation directory to that branch before sharing its contribution 
 The `locale/` directory contains the additional languages. The original pages
 remain in `docs/`; contributors use those paths to identify the corresponding
 translated files. For example, `docs/guides/installation.mdx` corresponds to
-`locale/ptbr/docs/guides/installation.mdx` in the configuration above.
+`locale/pt-br/docs/guides/installation.mdx` in the configuration above.
 All documentation editions use the current contribution URL.
 
 ## Missing translations
@@ -386,7 +388,7 @@ anchors keep working. Sidebar and previous/next navigation stay in the selected
 language. A page absent from both trees returns 404.
 
 Fallback copies are excluded from the sitemap and marked `noindex, follow`.
-With `metadata.metadataBase` configured, their canonical URL points to the
+With `site.url` configured, their canonical URL points to the
 original page. Actual translations have their own metadata and language alternates.
 
 ## Outdated translations
@@ -402,15 +404,15 @@ it matches. After translating or reviewing a page, mark it:
 
 ### pnpm
 
-pnpm rdx i18n mark locale/ptbr/docs/guides/installation.mdx
+pnpm rdx i18n mark locale/pt-br/docs/guides/installation.mdx
 
 ### npm
 
-npm exec -- rdx i18n mark locale/ptbr/docs/guides/installation.mdx
+npm exec -- rdx i18n mark locale/pt-br/docs/guides/installation.mdx
 
 ### yarn
 
-yarn rdx i18n mark locale/ptbr/docs/guides/installation.mdx
+yarn rdx i18n mark locale/pt-br/docs/guides/installation.mdx
 
 :::
 
@@ -418,7 +420,7 @@ The command writes `sourceHash` to the translation's frontmatter. It is a
 fingerprint of the original's title, description and content, so changes to its
 other frontmatter fields, line endings or trailing spaces do not count.
 
-```md title="locale/ptbr/docs/guides/installation.mdx"
+```md title="locale/pt-br/docs/guides/installation.mdx"
 ---
 title: Instalação
 sourceHash: '3f9a1c2b7d40'
@@ -426,7 +428,7 @@ sourceHash: '3f9a1c2b7d40'
 ```
 
 Pass several files at once, or `--all` to mark every translation in
-`locale/<folder>/docs/`. Use `--all` to start tracking translations that already
+`locale/<language>/docs/`. Use `--all` to start tracking translations that already
 match their originals. Translations without `sourceHash` are not compared.
 
 When an original changes, [`rdx check`](../03-writing-documentation/checking.mdx#find-outdated-translations)
@@ -455,15 +457,11 @@ import { i18n } from '@lexibase/rdx-i18n'
 import { versioning } from '@lexibase/rdx-versioning'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  lang: 'en',
+  site: { name: 'My documentation', lang: 'en' },
   plugins: [
     versioning(),
     i18n({
-      locales: [
-        { code: 'en', label: 'English' },
-        { code: 'pt-BR', label: 'Português (Brasil)', folder: 'ptbr' },
-      ],
+      locales: ['pt-BR'],
     }),
   ],
 })
@@ -496,7 +494,7 @@ versioned_docs/
     01-guides/
       02-installation.mdx
 locale/
-  ptbr/
+  pt-br/
     docs/
       01-guides/
         02-installation.md
@@ -520,8 +518,7 @@ page from that same edition, never a later translation from the live tree.
 
 Snapshots created before language support contain primary-language content.
 Adding the plugin does not copy current translations into those snapshots.
-Changing a live translation's folder alias does not move existing snapshots.
-Keep the primary `lang` stable after publishing multilingual snapshots.
+Keep `site.lang` stable after publishing multilingual snapshots.
 
 The [versioning commands](./versioning.mdx) also archive, restore and advance the
 whole edition. Same-major redirects preserve the language and page. Retain the

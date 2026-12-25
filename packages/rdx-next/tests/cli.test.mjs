@@ -29,18 +29,36 @@ function run(cwd, ...args) {
   return spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8' })
 }
 
+test('an active homepage needs components/home.tsx to check, but not to prepare', async (t) => {
+  const rootDir = await fixture(
+    t,
+    `export default { site: { name: 'Docs' }, homepage: true }`
+  )
+  await mkdir(path.join(rootDir, 'docs'))
+  await writeFile(path.join(rootDir, 'docs/intro.md'), '# Intro\n')
+  const missing =
+    /homepage is on, but components\/home\.tsx does not exist.*https:\/\/rdx-tool\.vercel\.app\/templates/
+  const checked = run(rootDir, 'check')
+  assert.equal(checked.status, 1)
+  assert.match(checked.stderr, missing)
+  const prepared = run(rootDir, 'prepare')
+  assert.equal(prepared.status, 0, prepared.stderr)
+  assert.match(prepared.stderr, missing)
+  assert.match(prepared.stderr, /\/ redirects to \/docs/)
+})
+
 test('i18n sync adds missing homepage phrases, preserves catalogs and validates before writing', async (t) => {
   const plugin = new URL('../../rdx-plugin-i18n/dist/index.js', import.meta.url)
     .href
   const rootDir = await fixture(
     t,
     `import { i18n } from '${plugin}'; export default {
-    metadata: { applicationName: 'Docs' }, lang: 'en', homepage: { enabled: true, translations: true },
-    plugins: [i18n({ locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português', folder: 'ptbr' }, { code: 'fr-FR', label: 'Français' }] })]
+    site: { name: 'Docs', lang: 'en' }, homepage: true,
+    plugins: [i18n({ locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português' }, { code: 'fr-FR', label: 'Français' }] })]
   }`
   )
   await mkdir(path.join(rootDir, 'components'))
-  for (const folder of ['ptbr', 'fr-fr'])
+  for (const folder of ['pt-br', 'fr-fr'])
     await mkdir(path.join(rootDir, 'locale', folder, 'docs'), {
       recursive: true,
     })
@@ -48,7 +66,7 @@ test('i18n sync adds missing homepage phrases, preserves catalogs and validates 
     path.join(rootDir, 'components/home.tsx'),
     `export default function Home({ t, label }) { return [t('Welcome'), t('Read the docs'), t('__proto__'), t('Welcome'), t(label)] }`
   )
-  const portuguese = path.join(rootDir, 'locale/ptbr/home.json')
+  const portuguese = path.join(rootDir, 'locale/pt-br/home.json')
   const french = path.join(rootDir, 'locale/fr-fr/home.json')
   const existing = {
     Welcome: 'Bem-vindo',
@@ -67,7 +85,7 @@ test('i18n sync adds missing homepage phrases, preserves catalogs and validates 
 
   const synced = run(rootDir, 'i18n', 'sync')
   assert.equal(synced.status, 0, synced.stderr)
-  assert.match(synced.stdout, /locale\/ptbr\/home\.json: added 2 phrases/)
+  assert.match(synced.stdout, /locale\/pt-br\/home\.json: added 2 phrases/)
   assert.match(synced.stdout, /locale\/fr-fr\/home\.json: added 3 phrases/)
   assert.match(
     synced.stderr,
@@ -97,12 +115,12 @@ test('i18n mark records the primary page and check warns when it changes', async
   const rootDir = await fixture(
     t,
     `import { i18n } from '${plugin}'; export default {
-    metadata: { applicationName: 'Docs' }, lang: 'en',
-    plugins: [i18n({ locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português', folder: 'ptbr' }] })]
+    site: { name: 'Docs', lang: 'en' },
+    plugins: [i18n({ locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português' }] })]
   }`
   )
   const docs = path.join(rootDir, 'docs')
-  const translated = path.join(rootDir, 'locale/ptbr/docs')
+  const translated = path.join(rootDir, 'locale/pt-br/docs')
   await mkdir(docs)
   await mkdir(translated, { recursive: true })
   const intro = path.join(docs, '01-intro.md')
@@ -126,7 +144,11 @@ test('i18n mark records the primary page and check warns when it changes', async
   // Pages without a recorded source are not compared.
   assert.deepEqual(outdated(), [])
 
-  for (const args of [[], ['--all', 'locale/ptbr/docs/01-intro.md'], ['--x']]) {
+  for (const args of [
+    [],
+    ['--all', 'locale/pt-br/docs/01-intro.md'],
+    ['--x'],
+  ]) {
     const rejected = run(rootDir, 'i18n', 'mark', ...args)
     assert.equal(rejected.status, 1)
     assert.match(rejected.stderr, /Usage: rdx i18n mark/)
@@ -157,16 +179,16 @@ test('i18n mark records the primary page and check warns when it changes', async
   await writeFile(intro, '---\ntitle: Intro\n---\n\nHello.\n\n## New section\n')
   assert.deepEqual(outdated(), [
     {
-      file: 'locale/ptbr/docs/01-intro.md',
+      file: 'locale/pt-br/docs/01-intro.md',
       line: 1,
       column: 1,
       code: 'outdated-translation',
       message:
-        'docs/01-intro.md changed after this translation. Update the translation, then run "rdx i18n mark locale/ptbr/docs/01-intro.md".',
+        'docs/01-intro.md changed after this translation. Update the translation, then run "rdx i18n mark locale/pt-br/docs/01-intro.md".',
     },
   ])
 
-  const one = run(rootDir, 'i18n', 'mark', 'locale/ptbr/docs/01-intro.md')
+  const one = run(rootDir, 'i18n', 'mark', 'locale/pt-br/docs/01-intro.md')
   assert.equal(one.status, 0, one.stderr)
   assert.match(one.stdout, /1 translation marked as up to date/)
   assert.notEqual(await readFile(introTranslation, 'utf8'), introText)
@@ -188,10 +210,7 @@ async function nextProbe(rootDir) {
 }
 
 test('build rejects broken content before changing the runtime or starting Next', async (t) => {
-  const rootDir = await fixture(
-    t,
-    "export default { metadata: { applicationName: 'Docs' } }"
-  )
+  const rootDir = await fixture(t, "export default { site: { name: 'Docs' } }")
   await nextProbe(rootDir)
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(
@@ -212,10 +231,7 @@ test('build rejects broken content before changing the runtime or starting Next'
 })
 
 test('valid build checks content then prepares runtime and forwards Next arguments', async (t) => {
-  const rootDir = await fixture(
-    t,
-    "export default { metadata: { applicationName: 'Docs' } }"
-  )
+  const rootDir = await fixture(t, "export default { site: { name: 'Docs' } }")
   await nextProbe(rootDir)
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(
@@ -244,7 +260,7 @@ test('build checks archived documentation as well as live content', async (t) =>
   ).href
   const rootDir = await fixture(
     t,
-    `import { versioning } from '${plugin}'; export default { metadata: { applicationName: 'Docs' }, plugins: [versioning()] }`
+    `import { versioning } from '${plugin}'; export default { site: { name: 'Docs' }, plugins: [versioning()] }`
   )
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(path.join(rootDir, 'docs/intro.mdx'), '## Live')
@@ -269,10 +285,7 @@ test('build checks archived documentation as well as live content', async (t) =>
 })
 
 test('dev and start do not block on documentation checks', async (t) => {
-  const rootDir = await fixture(
-    t,
-    "export default { metadata: { applicationName: 'Docs' } }"
-  )
+  const rootDir = await fixture(t, "export default { site: { name: 'Docs' } }")
   await nextProbe(rootDir)
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(
@@ -288,10 +301,7 @@ test('dev and start do not block on documentation checks', async (t) => {
 })
 
 test('check aggregates content errors and never prepares runtime, assets or a Next server', async (t) => {
-  const rootDir = await fixture(
-    t,
-    `export default { metadata: { applicationName: 'Docs' } }`
-  )
+  const rootDir = await fixture(t, `export default { site: { name: 'Docs' } }`)
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(
     path.join(rootDir, 'docs/intro.mdx'),
@@ -332,14 +342,12 @@ test('check accepts generated endpoints and localized homes in normal and JSON r
   const rootDir = await fixture(
     t,
     `export default {
-    metadata: { applicationName: 'Docs', metadataBase: 'https://docs.example.com' },
-    basePath: '/tool',
-    homepage: { enabled: true },
-    search: true,
+    site: { name: 'Docs', url: 'https://docs.example.com', basePath: '/tool' },
+    homepage: true,
     plugins: [{ name: 'locale-fixture', apiVersion: 1, setup: () => ({
       localization: { locales: [
         { code: 'en', label: 'English' },
-        { code: 'pt-BR', label: 'Português', folder: 'ptbr' }
+        { code: 'pt-BR', label: 'Português' }
       ] }
     }) }]
   }`
@@ -354,7 +362,12 @@ test('check accepts generated endpoints and localized homes in normal and JSON r
       '[Search](/pt-br/rdx-search/_)',
     ].join('\n\n')
   )
-  await mkdir(path.join(rootDir, 'locale/ptbr/docs'), { recursive: true })
+  await mkdir(path.join(rootDir, 'locale/pt-br/docs'), { recursive: true })
+  await mkdir(path.join(rootDir, 'components'))
+  await writeFile(
+    path.join(rootDir, 'components/home.tsx'),
+    'export default function Home() { return null }'
+  )
   const normal = run(rootDir, 'check')
   assert.equal(normal.status, 0, normal.stderr)
   assert.match(normal.stdout, /RDX check passed/)
@@ -365,10 +378,7 @@ test('check accepts generated endpoints and localized homes in normal and JSON r
 })
 
 test('check --json writes errors, suggestions and warnings to stdout', async (t) => {
-  const rootDir = await fixture(
-    t,
-    `export default { metadata: { applicationName: 'Docs' } }`
-  )
+  const rootDir = await fixture(t, `export default { site: { name: 'Docs' } }`)
   const docs = path.join(rootDir, 'docs')
   await mkdir(docs)
   const intro = path.join(docs, '01-intro.md')
@@ -456,10 +466,7 @@ test('check --json writes errors, suggestions and warnings to stdout', async (t)
 })
 
 test('check baseline ignores line changes but catches a new occurrence at the same warning total', async (t) => {
-  const rootDir = await fixture(
-    t,
-    'export default { metadata: { applicationName: "Docs" } }'
-  )
+  const rootDir = await fixture(t, 'export default { site: { name: "Docs" } }')
   const docs = path.join(rootDir, 'docs')
   await mkdir(docs)
   const intro = path.join(docs, '01-intro.md')
@@ -540,10 +547,7 @@ test('check baseline ignores line changes but catches a new occurrence at the sa
 })
 
 test('check reports missing or invalid baseline files without writing a JSON report', async (t) => {
-  const rootDir = await fixture(
-    t,
-    'export default { metadata: { applicationName: "Docs" } }'
-  )
+  const rootDir = await fixture(t, 'export default { site: { name: "Docs" } }')
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(path.join(rootDir, 'docs', 'intro.md'), '# Intro\n')
   const missing = run(rootDir, 'check', '--baseline', 'missing.json', '--json')
@@ -594,10 +598,7 @@ test('check help and invalid arguments are handled before reading configuration'
 })
 
 test('all creator documentation examples pass the public check command without warnings', async (t) => {
-  const rootDir = await fixture(
-    t,
-    `export default { metadata: { applicationName: 'Docs' } }`
-  )
+  const rootDir = await fixture(t, `export default { site: { name: 'Docs' } }`)
   const template = new URL(
     '../../create-rdx/templates/default/',
     import.meta.url
@@ -620,7 +621,7 @@ test('checking versioned content never initializes a missing manifest', async (t
   ).href
   const rootDir = await fixture(
     t,
-    `import { versioning } from '${plugin}'; export default { metadata: { applicationName: 'Docs' }, plugins: [versioning()] }`
+    `import { versioning } from '${plugin}'; export default { site: { name: 'Docs' }, plugins: [versioning()] }`
   )
   const result = run(rootDir, 'check')
   assert.equal(result.status, 1)
@@ -632,7 +633,7 @@ test('checking versioned content never initializes a missing manifest', async (t
 test('prepare loads typed config with defineConfig without loading a Next server or versioning', async (t) => {
   const rootDir = await fixture(
     t,
-    `import { defineConfig } from '${definition}'; export default defineConfig({ metadata: { applicationName: 'Typed docs' } })`
+    `import { defineConfig } from '${definition}'; export default defineConfig({ site: { name: 'Typed docs' } })`
   )
   const result = run(rootDir, 'prepare')
   assert.equal(result.status, 0, result.stderr)
@@ -686,7 +687,7 @@ test('prepare loads typed config with defineConfig without loading a Next server
 test('prepare discovers project CSS without creating or replacing user styles', async (t) => {
   const root = await fixture(
     t,
-    "export default { metadata: { applicationName: 'Styled docs' } }"
+    "export default { site: { name: 'Styled docs' } }"
   )
   let result = run(root, 'prepare')
   assert.equal(result.status, 0, result.stderr)
@@ -708,18 +709,18 @@ test('prepare discovers project CSS without creating or replacing user styles', 
 test('preflight rejects invalid config before creating .rdx', async (t) => {
   const rootDir = await fixture(
     t,
-    `export default { metadata: { applicationName: 'Docs' }, theme: { defaultTheme: 'purple' } }`
+    `export default { site: { name: 'Docs' }, theme: 'purple' }`
   )
   const result = run(rootDir, 'prepare')
   assert.equal(result.status, 1)
-  assert.match(result.stderr, /theme.defaultTheme/)
+  assert.match(result.stderr, /theme must be system, dark, or light/)
   await assert.rejects(access(path.join(rootDir, '.rdx')))
 })
 
 test('removed docsDir option fails before preparing runtime or moving content', async (t) => {
   const rootDir = await fixture(
     t,
-    "export default { metadata: { applicationName: 'Docs' }, docsDir: 'content' }"
+    "export default { site: { name: 'Docs' }, docsDir: 'content' }"
   )
   await mkdir(path.join(rootDir, 'content'))
   const filename = path.join(rootDir, 'content/intro.mdx')
@@ -735,7 +736,7 @@ test('removed docsDir option fails before preparing runtime or moving content', 
 test('plugin commands are registered only through config', async (t) => {
   const rootDir = await fixture(
     t,
-    `export default { metadata: { applicationName: 'Docs' }, plugins: [{ name: 'fixture', apiVersion: 1, commands: [{ name: 'ping', description: 'Fixture command', run(context) { console.log(context.args.join(':')) } }] }] }`
+    `export default { site: { name: 'Docs' }, plugins: [{ name: 'fixture', apiVersion: 1, commands: [{ name: 'ping', description: 'Fixture command', run(context) { console.log(context.args.join(':')) } }] }] }`
   )
   const result = run(rootDir, 'ping', 'hello', 'world')
   assert.equal(result.status, 0, result.stderr)
@@ -757,7 +758,7 @@ test('versioning archive commands work through the CLI without preparing a runti
   ).href
   const rootDir = await fixture(
     t,
-    `import { versioning } from '${plugin}'; export default { metadata: { applicationName: 'Docs' }, plugins: [versioning()] }`
+    `import { versioning } from '${plugin}'; export default { site: { name: 'Docs' }, plugins: [versioning()] }`
   )
   await mkdir(path.join(rootDir, 'docs'))
   await writeFile(path.join(rootDir, 'docs/intro.mdx'), 'Preserved snapshot')
@@ -792,7 +793,7 @@ test('missing configuration and missing plugin packages fail with actionable mes
   assert.match(run(rootDir, 'prepare').stderr, /Missing.*rdx.config.ts/)
   await writeFile(
     path.join(rootDir, 'rdx.config.ts'),
-    `import plugin from '@rdx-nonexistent/plugin'; export default { metadata: { applicationName: 'Docs' }, plugins: [plugin()] }`
+    `import plugin from '@rdx-nonexistent/plugin'; export default { site: { name: 'Docs' }, plugins: [plugin()] }`
   )
   const result = run(rootDir, 'prepare')
   assert.equal(result.status, 1)

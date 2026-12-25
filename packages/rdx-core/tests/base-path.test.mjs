@@ -24,10 +24,11 @@ test('the deployment prefix applies once to app-relative paths, including root l
 })
 
 test('basePath accepts URL-safe path segments and rejects unsafe prefixes', () => {
-  const config = { metadata: { applicationName: 'Docs' } }
-  assert.equal(defineConfig(config).basePath, undefined)
+  const config = { site: { name: 'Docs' } }
+  assert.equal(defineConfig(config).site.basePath, undefined)
   assert.equal(
-    defineConfig({ ...config, basePath: '/tools/my-tool' }).basePath,
+    defineConfig({ site: { ...config.site, basePath: '/tools/my-tool' } }).site
+      .basePath,
     '/tools/my-tool'
   )
   for (const basePath of [
@@ -45,7 +46,7 @@ test('basePath accepts URL-safe path segments and rejects unsafe prefixes', () =
     1,
   ])
     assert.throws(
-      () => defineConfig({ ...config, basePath }),
+      () => defineConfig({ site: { ...config.site, basePath } }),
       /basePath must start with/
     )
 })

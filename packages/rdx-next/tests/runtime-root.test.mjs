@@ -28,23 +28,22 @@ test('generated project resolves content from the CLI root and internal Next/ser
     path.join(root, 'docs/guides/intro.mdx'),
     'Current fixture body'
   )
-  await mkdir(path.join(root, 'snapshots/version-1.0.0/guides'), {
+  await mkdir(path.join(root, 'versioned_docs/version-1.0.0/guides'), {
     recursive: true,
   })
   await writeFile(
-    path.join(root, 'snapshots/version-1.0.0/guides/intro.mdx'),
+    path.join(root, 'versioned_docs/version-1.0.0/guides/intro.mdx'),
     'Snapshot fixture body'
   )
-  await mkdir(path.join(root, 'metadata'))
   await writeFile(
-    path.join(root, 'metadata/editions.json'),
+    path.join(root, 'versions.json'),
     JSON.stringify({ active: ['1.0.0'], archived: [] })
   )
   for (const versioned of [false, true]) {
     await writeFile(
       path.join(root, 'rdx.config.ts'),
       `${versioned ? `import { versioning } from '${plugin}'` : ''}
-      export default { metadata: { applicationName: 'Fixture' }, plugins: [${versioned ? "versioning({ versionsFile: 'metadata/editions.json', versionsDir: 'snapshots' })" : ''}] }`
+      export default { site: { name: 'Fixture' }, plugins: [${versioned ? 'versioning()' : ''}] }`
     )
     for (const cwd of [root, path.join(root, '.rdx')]) {
       const script = `import { createJiti } from ${JSON.stringify(pathToFileURL(require.resolve('jiti')).href)};

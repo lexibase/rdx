@@ -90,7 +90,7 @@ test(
       '---\ntitle: Installation\nlink_position: 2\n---\n\n## Requirements\n\nOriginalInstallMarker\n\n[Hello](./intro.mdx#hello)'
     )
     await write(
-      'locale/ptbr/docs/guides/intro.mdx',
+      'locale/pt-br/docs/guides/intro.mdx',
       '---\ntitle: Introdução\nredirectFrom: [/docs/introducao-antiga]\nrelated: [./install.mdx]\nprerequisites: [./install.mdx]\n---\n\n## Olá\n\nTranslatedIntroMarker\n\n[Instalar](./install.mdx#requirements)\n\n![Logo](/logo.svg)'
     )
     await write(
@@ -99,7 +99,7 @@ test(
     )
     // Recorded against an older primary page, so the translation is behind.
     await write(
-      'locale/ptbr/docs/guides/tour.mdx',
+      'locale/pt-br/docs/guides/tour.mdx',
       "---\ntitle: Passeio\nsourceHash: '000000000000'\n---\n\nTranslatedTourMarker"
     )
     await mkdir(path.join(root, 'locale/es-es/docs'), { recursive: true })
@@ -123,11 +123,11 @@ export default function Home({ lang, docsHref, t }: RdxTranslatedHomepageProps) 
     // RDX ships English only: the project translates its interface. The
     // generated catalog prefixes each text with PT-BR.
     await write(
-      'locale/ptbr/_labels.json',
+      'locale/pt-br/_labels.json',
       JSON.stringify({ interface: portugueseLabels })
     )
     await write(
-      'locale/ptbr/home.json',
+      'locale/pt-br/home.json',
       '{"CustomHomepageMarker":"TranslatedHomepageMarker","Docs":"Documentação","$metadata":{"title":"Início do projeto"}}'
     )
     await write(
@@ -139,7 +139,7 @@ export default function Home({ lang, docsHref, t }: RdxTranslatedHomepageProps) 
       '{"$metadata":{"title":"Accueil sans traduction"},"Old phrase":"Texte obsolète"}'
     )
     await write(
-      'locale/ptbr/home.tsx',
+      'locale/pt-br/home.tsx',
       'export default function Home() { return <h1>LocaleOverrideMarker</h1> }'
     )
     await write(
@@ -151,7 +151,7 @@ export default function Home({ lang, docsHref, t }: RdxTranslatedHomepageProps) 
       `import { defineConfig } from '@lexibase/rdx'
 import { i18n } from '@lexibase/rdx-i18n'
 import Logo from './components/logo'
-export default defineConfig({ metadata: { applicationName: 'Locale Docs', metadataBase: 'https://docs.example.test', openGraph: { images: [{ url: '/brand.png' }] } }, lang: 'en', search: true, homepage: { enabled: true, translations: true }, navbar: { logo: Logo }, plugins: [i18n({ contributionUrl: 'https://github.com/example/project/tree/main/locale', locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português', folder: 'ptbr' }, { code: 'es-ES', label: 'Español' }, { code: 'fr-FR', label: 'Français' }] })] })`
+export default defineConfig({ site: { name: 'Locale Docs', url: 'https://docs.example.test', lang: 'en' }, seo: { openGraph: { images: [{ url: '/brand.png' }] } }, homepage: true, navbar: { logo: Logo }, plugins: [i18n({ contributionUrl: 'https://github.com/example/project/tree/main/locale', locales: [{ code: 'en', label: 'English' }, { code: 'pt-BR', label: 'Português' }, { code: 'es-ES', label: 'Español' }, { code: 'fr-FR', label: 'Français' }] })] })`
     )
     const cli = path.resolve(packageRoot, '../rdx/bin/rdx.mjs')
     const checked = spawnSync(process.execPath, [cli, 'check'], {
@@ -167,7 +167,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     assert.match(checked.stderr, /orphaned translation for "Obsolete phrase"/)
     assert.match(
       checked.stderr,
-      /locale\/ptbr\/home\.json: missing translation for "PrimaryOnlyMarker"/
+      /locale\/pt-br\/home\.json: missing translation for "PrimaryOnlyMarker"/
     )
     assert.doesNotMatch(checked.stderr, /orphaned translation for "\$metadata"/)
     for (const args of [
@@ -176,7 +176,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
         'add',
         '--',
         'docs/guides/intro.mdx',
-        'locale/ptbr/docs/guides/intro.mdx',
+        'locale/pt-br/docs/guides/intro.mdx',
       ],
       [
         '-c',
@@ -212,12 +212,12 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       await readFile(path.join(root, '.rdx/.rdx-document-dates.json'), 'utf8')
     )
     assert.equal(dates['docs/guides/intro.mdx'], '2026-08-25')
-    assert.equal(dates['locale/ptbr/docs/guides/intro.mdx'], '2026-08-25')
+    assert.equal(dates['locale/pt-br/docs/guides/intro.mdx'], '2026-08-25')
     await rm(path.join(root, '.git'), { recursive: true, force: true })
     assert.match(built.stdout, /5 pages checked, 0 problems/)
     assert.match(
       built.stdout,
-      /locale\/ptbr\/docs\/guides\/tour\.mdx:1:1 \[warning: outdated-translation\] docs\/guides\/tour\.mdx changed after this translation\./
+      /locale\/pt-br\/docs\/guides\/tour\.mdx:1:1 \[warning: outdated-translation\] docs\/guides\/tour\.mdx changed after this translation\./
     )
     assert.match(built.stderr, /orphaned translation for "Obsolete phrase"/)
     const clientOutput = path.join(root, '.rdx/.next/static')
@@ -431,7 +431,9 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     )
     assert.ok(
       JSON.parse(trace).files.some((file) =>
-        file.replaceAll('\\', '/').endsWith('locale/ptbr/docs/guides/intro.mdx')
+        file
+          .replaceAll('\\', '/')
+          .endsWith('locale/pt-br/docs/guides/intro.mdx')
       )
     )
     assert.ok(
@@ -439,7 +441,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
         file.endsWith('.rdx-document-dates.json')
       )
     )
-    await access(path.join(root, 'locale/ptbr/docs/guides/intro.mdx'))
+    await access(path.join(root, 'locale/pt-br/docs/guides/intro.mdx'))
 
     // Enable the independent versioning plugin on the same generated project.
     await mkdir(path.join(root, 'locale/es-es/docs'), { recursive: true })
@@ -456,16 +458,12 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
         config
           .replace("lang: 'en'", "basePath: '/minha-tool', lang: 'en'")
           .replace(
-            "applicationName: 'Locale Docs'",
-            "applicationName: 'Locale Docs', icons: { icon: '/logo.svg' }, twitter: { images: ['/brand.png'] }"
+            'seo: {',
+            "seo: { icons: { icon: '/logo.svg' }, twitter: { images: ['/brand.png'] },"
           )
           .replace('plugins: [', 'plugins: [versioning(), ')
           .replace("import Logo from './components/logo'", '')
           .replace('navbar: { logo: Logo }', "navbar: { logo: '/brand.png' }")
-          .replace(
-            'homepage: { enabled: true, translations: true }',
-            'homepage: { enabled: true }'
-          )
     )
     const command = (...args) => {
       const result = spawnSync(process.execPath, [cli, ...args], {
@@ -506,11 +504,11 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       'utf8'
     )
     const portuguese = await readFile(
-      path.join(root, 'locale/ptbr/docs/guides/intro.mdx'),
+      path.join(root, 'locale/pt-br/docs/guides/intro.mdx'),
       'utf8'
     )
     await write(
-      'locale/ptbr/docs/guides/intro.mdx',
+      'locale/pt-br/docs/guides/intro.mdx',
       portuguese.replace('TranslatedIntroMarker', 'UpdatedPortugueseMarker')
     )
     const english = await readFile(
@@ -525,11 +523,11 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     command('version', '2.0.0')
     command('archive', '1.1.0')
     await write(
-      'locale/ptbr/docs/guides/intro.mdx',
+      'locale/pt-br/docs/guides/intro.mdx',
       portuguese.replace('TranslatedIntroMarker', 'UnreleasedPortugueseMarker')
     )
     await write(
-      'locale/ptbr/docs/guides/install.mdx',
+      'locale/pt-br/docs/guides/install.mdx',
       '---\ntitle: Instalação\n---\n\n## Requirements\n\nPortugueseInstallLiveMarker'
     )
     for (const version of ['1.0.0', '1.1.0', '2.0.0'])
@@ -549,7 +547,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       await readFile(
         path.join(
           root,
-          'locale/ptbr/versioned_docs/version-1.0.0/guides/intro.mdx'
+          'locale/pt-br/versioned_docs/version-1.0.0/guides/intro.mdx'
         ),
         'utf8'
       ),
@@ -564,7 +562,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
         return response.text()
       }
       const home = await html('/')
-      assert.match(home, /data-rdx-home/)
+      assert.match(home, /data-home-lang="en"[^>]*>CustomHomepageMarker</)
       assert.match(home, /href="\/minha-tool\/changelog"[^>]*>Changelog</)
       assert.doesNotMatch(
         home.match(/<nav\b[^>]*data-rdx-navbar[\s\S]*?<\/nav>/)[0],
@@ -652,7 +650,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
       )
       assert.equal(
         (home.match(/src="\/minha-tool\/brand\.png"/g) ?? []).length,
-        2
+        1
       )
       assert.match(home, /href="\/minha-tool\/logo.svg"/)
       const missingPage = await fetch(base + '/pt-br/docs/no-page', {
@@ -1197,7 +1195,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     assert.ok(
       frozenTrace.some((file) =>
         file.endsWith(
-          'locale/ptbr/versioned_docs/version-1.1.0/guides/intro.mdx'
+          'locale/pt-br/versioned_docs/version-1.1.0/guides/intro.mdx'
         )
       )
     )
@@ -1209,7 +1207,7 @@ export default defineConfig({ metadata: { applicationName: 'Locale Docs', metada
     assert.equal(
       frozenTrace.some((file) =>
         file.endsWith(
-          'locale/ptbr/versioned_docs/version-1.0.0/guides/intro.mdx'
+          'locale/pt-br/versioned_docs/version-1.0.0/guides/intro.mdx'
         )
       ),
       false

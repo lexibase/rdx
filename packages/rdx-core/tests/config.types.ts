@@ -1,22 +1,18 @@
 import { defineConfig } from '../src/config/index'
-import type {
-  RDXConfig,
-  RdxRuntimeConfig,
-  RdxPlugin,
-} from '@lexibase/rdx-types'
+import type { RDXConfig, RdxCodeTheme, RdxPlugin } from '@lexibase/rdx-types'
+import type { BundledTheme } from 'shiki/themes'
 
-const alias: RdxRuntimeConfig = {
-  metadata: { applicationName: 'Compatible config' },
+const publicConfig: RDXConfig = {
+  site: { name: 'Shared config' },
 }
-const publicConfig: RDXConfig = alias
 
-// @ts-expect-error The site name belongs only in metadata.applicationName.
-defineConfig({ title: 'Old name', metadata: { applicationName: 'Docs' } })
+// @ts-expect-error The site name belongs only in site.name.
+defineConfig({ title: 'Old name', site: { name: 'Docs' } })
 
-// @ts-expect-error applicationName is required, not replaced by a metadata title.
-defineConfig({ metadata: {} })
+// @ts-expect-error The site name is required.
+defineConfig({ site: {} })
 
-// @ts-expect-error Root metadata is required.
+// @ts-expect-error The site is required.
 defineConfig({})
 const plugin: RdxPlugin = {
   name: 'contract-test',
@@ -25,7 +21,7 @@ const plugin: RdxPlugin = {
     const context: [string, string, string] = [
       rootDir,
       command,
-      config.metadata.applicationName,
+      config.site.name,
     ]
     void context
     return {
@@ -54,73 +50,73 @@ const plugin: RdxPlugin = {
 defineConfig({ ...publicConfig, plugins: [plugin] })
 
 defineConfig({
-  TOC: true,
-  search: true,
-  metadata: {
-    applicationName: 'Typed docs',
-    metadataBase: 'https://docs.example.com',
+  site: { name: 'Typed docs', url: 'https://docs.example.com' },
+  navbar: {
+    logo: () => null,
+    github: 'https://github.com/example/docs',
+    themeToggle: true,
+  },
+  homepage: true,
+  docs: { toc: true, search: false, code: { themes: { dark: 'nord' } } },
+  theme: 'dark',
+  seo: {
     authors: [{ name: 'Team' }],
     openGraph: { type: 'website', images: [{ url: '/og.png', width: 1200 }] },
     twitter: { card: 'summary_large_image' },
   },
-  navbar: { logo: () => null, actions: { showToggleMode: true } },
-  homepage: { enabled: true, buttons: [{ label: 'Docs', href: '/docs' }] },
-  theme: { defaultTheme: 'dark' },
 })
 
-// @ts-expect-error TOC activation must be boolean, not a string.
-defineConfig({ metadata: { applicationName: 'Typed docs' }, TOC: 'false' })
+defineConfig({
+  site: { name: 'Typed docs' },
+  // @ts-expect-error The table of contents option must be boolean, not a string.
+  docs: { toc: 'false' },
+})
 
 defineConfig({
+  site: { name: 'Typed docs' },
   // @ts-expect-error Search indexing is managed by RDX, not public configuration.
-  metadata: { applicationName: 'Typed docs', robots: { index: true } },
+  seo: { robots: { index: true } },
 })
 
 defineConfig({
-  // @ts-expect-error Only the supported portable metadata fields are accepted.
-  metadata: { applicationName: 'Typed docs', favicon: '/favicon.ico' },
-})
-
-// @ts-expect-error Search activation must be boolean.
-defineConfig({ metadata: { applicationName: 'Typed docs' }, search: 'true' })
-
-defineConfig({
-  metadata: { applicationName: 'Typed docs' },
-  // @ts-expect-error Homepage activation must be boolean.
-  homepage: { enabled: 'yes' },
+  site: { name: 'Typed docs' },
+  // @ts-expect-error The homepage is a file, components/home.tsx.
+  homepage: { enabled: true },
 })
 
 defineConfig({
-  metadata: { applicationName: 'Typed docs' },
-  homepage: { enabled: true, component: () => null },
-})
-
-defineConfig({
-  metadata: { applicationName: 'Typed docs' },
-  // @ts-expect-error Homepage components must be components, not path strings.
-  homepage: { component: './home.tsx' },
-})
-
-defineConfig({
-  metadata: { applicationName: 'Typed docs' },
+  site: { name: 'Typed docs' },
   // @ts-expect-error Unknown config keys must also be rejected by TypeScript.
   docsDirectory: 'content',
 })
 
 defineConfig({
-  metadata: { applicationName: 'Typed docs' },
+  site: { name: 'Typed docs' },
   // @ts-expect-error Live documentation always uses docs/; its path is not configurable.
   docsDir: 'content',
 })
 
 defineConfig({
-  metadata: { applicationName: 'Typed docs' },
+  site: { name: 'Typed docs' },
   // @ts-expect-error Theme values are a closed union.
-  theme: { defaultTheme: 'purple' },
+  theme: 'purple',
 })
 
 defineConfig({
-  metadata: { applicationName: 'Typed docs' },
+  site: { name: 'Typed docs' },
   // @ts-expect-error Plugins must support the current API version.
   plugins: [{ name: 'future', apiVersion: 2 }],
 })
+
+defineConfig({
+  site: { name: 'Typed docs' },
+  // @ts-expect-error Code themes are the names bundled with Shiki.
+  docs: { code: { themes: { dark: 'github-drak' } } },
+})
+
+// The published list must match Shiki's: an update that adds or removes a theme
+// fails here until RdxCodeTheme is updated.
+const everyBundledTheme = {} as Record<BundledTheme, true>
+const everyCodeTheme: Record<RdxCodeTheme, true> = everyBundledTheme
+const everyBundledThemeAgain: Record<BundledTheme, true> = everyCodeTheme
+void everyBundledThemeAgain

@@ -25,8 +25,6 @@ import {
 } from './editions'
 
 export type VersioningOptions = {
-  versionsFile?: string
-  versionsDir?: string
   /**
    * Show the live documentation in production. With `false`, production
    * serves only published editions and the live docs redirect to the latest.
@@ -132,39 +130,29 @@ function inside(parent: string, child: string) {
   )
 }
 
-function locations(context: RdxPluginContext, options: VersioningOptions) {
-  const versionsFile = resolveProjectPath(
-    context.rootDir,
-    options.versionsFile ?? 'versions.json',
-    'versioning.versionsFile'
-  )
-  const versionsDir = resolveProjectPath(
-    context.rootDir,
-    options.versionsDir ?? 'versioned_docs',
-    'versioning.versionsDir'
-  )
-  // Live MDX files are explicitly included by getRdxTracingConfig. Snapshot
-  // commands must not cause the bundler to trace the whole project directory.
-  const docsDir = path.resolve(
-    /* turbopackIgnore: true */ context.rootDir,
-    'docs'
-  )
-  if (inside(docsDir, versionsDir) || inside(versionsDir, docsDir)) {
-    throw new Error(
-      'versioning.versionsDir and the live docs/ directory must be separate directories so snapshots cannot index or copy themselves.'
-    )
+function locations(context: RdxPluginContext) {
+  return {
+    versionsFile: resolveProjectPath(
+      context.rootDir,
+      'versions.json',
+      'versions.json'
+    ),
+    versionsDir: resolveProjectPath(
+      context.rootDir,
+      'versioned_docs',
+      'versioned_docs/'
+    ),
+    // Live MDX files are explicitly included by getRdxTracingConfig. Snapshot
+    // commands must not cause the bundler to trace the whole project directory.
+    docsDir: path.resolve(/* turbopackIgnore: true */ context.rootDir, 'docs'),
   }
-  return { versionsFile, versionsDir, docsDir }
 }
 
-function lockedCommands(
-  options: VersioningOptions,
-  commands: RdxPluginCommand[]
-): RdxPluginCommand[] {
+function lockedCommands(commands: RdxPluginCommand[]): RdxPluginCommand[] {
   return commands.map((entry) => ({
     ...entry,
     run(context) {
-      const { versionsFile } = locations(context, options)
+      const { versionsFile } = locations(context)
       const root = fs.realpathSync(/* turbopackIgnore: true */ context.rootDir)
       const parent = fs.realpathSync(
         /* turbopackIgnore: true */ path.dirname(versionsFile)
@@ -194,25 +182,24 @@ function lockedCommands(
 
 /** Installing the package has no effect until versioning() is in config.plugins. */
 export function versioning(options: VersioningOptions = {}): RdxPlugin {
-  if (
-    typeof options !== 'object' ||
-    options === null ||
-    Array.isArray(options) ||
-    Object.keys(options).some(
-      (key) => !['versionsFile', 'versionsDir', 'live'].includes(key)
-    )
-  ) {
+  if (typeof options !== 'object' || options === null || Array.isArray(options))
+    throw new Error('versioning() expects an object, such as { live: false }.')
+  const locationsOption = ['versionsFile', 'versionsDir'].find(
+    (key) => key in options
+  )
+  if (locationsOption)
     throw new Error(
-      'versioning() accepts only versionsFile, versionsDir and live options.'
+      `versioning() ${locationsOption} was removed in RDX 8. Keep editions in versioned_docs/ and their list in versions.json, then remove the option.`
     )
-  }
+  if (Object.keys(options).some((key) => key !== 'live'))
+    throw new Error('versioning() accepts only the live option.')
   if (options.live !== undefined && typeof options.live !== 'boolean')
     throw new Error('versioning() live must be true or false.')
   return {
     name: '@lexibase/rdx-versioning',
     apiVersion: 1,
     setup(context) {
-      const { versionsFile, versionsDir } = locations(context, options)
+      const { versionsFile, versionsDir } = locations(context)
       if (!fs.existsSync(versionsFile)) {
         if (!['prepare', 'dev', 'build', 'version'].includes(context.command)) {
           throw new Error(
@@ -285,7 +272,7 @@ export function versioning(options: VersioningOptions = {}): RdxPlugin {
         }),
       }
     },
-    commands: lockedCommands(options, [
+    commands: lockedCommands([
       {
         name: 'version',
         description:
@@ -295,10 +282,7 @@ export function versioning(options: VersioningOptions = {}): RdxPlugin {
             throw new Error('Usage: rdx version <version>')
           const version = context.args[0]
           validateVersion(version)
-          const { versionsFile, versionsDir, docsDir } = locations(
-            context,
-            options
-          )
+          const { versionsFile, versionsDir, docsDir } = locations(context)
           const versions = parseVersions(versionsFile)
           const snapshotDir = path.join(
             /* turbopackIgnore: true */ versionsDir,
@@ -422,7 +406,7 @@ export function versioning(options: VersioningOptions = {}): RdxPlugin {
             throw new Error(`Usage: rdx ${name} <version>`)
           const version = context.args[0]
           validateVersion(version)
-          const { versionsFile, versionsDir } = locations(context, options)
+          const { versionsFile, versionsDir } = locations(context)
           const versions = parseVersions(versionsFile)
           if (versions.redirects?.[version])
             throw new Error(
@@ -474,7 +458,7 @@ export function versioning(options: VersioningOptions = {}): RdxPlugin {
             throw new Error('Usage: rdx delete <version>')
           const version = context.args[0]
           validateVersion(version)
-          const { versionsFile, versionsDir } = locations(context, options)
+          const { versionsFile, versionsDir } = locations(context)
           const versions = parseVersions(versionsFile)
           const redirects = { ...versions.redirects }
           if (

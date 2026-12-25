@@ -214,7 +214,7 @@ export async function prepareProjectRoutes(project, runtime, template) {
     `import { notFound } from 'next/navigation'\nexport default function Missing() { notFound() }\n`
   )
   // Let missing docs reach the locale's not-found boundary under a base path.
-  const prefixed = Boolean(project.config.basePath)
+  const prefixed = Boolean(project.config.site.basePath)
   await emit(
     'app/(rdx-locales)/[locale]/layout.tsx',
     `import { RdxLayout, getRdxMetadata, getLocalizedProject } from '${provider}'
@@ -248,7 +248,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const project = await getProject()
   const { locale } = await params
   const selected = project.localization?.locales.find(entry => entry.path === locale)
-  if (!project.config.homepage?.enabled || !selected) notFound()
+  if (!project.config.homepage || !selected) notFound()
   if (selected.code === project.localization!.defaultLocale) permanentRedirect('/')
   return <HomePage project={getLocalizedProject(project, locale)} {...getHomepageTranslation(locale)} />
 }

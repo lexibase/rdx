@@ -83,12 +83,20 @@ Page URLs include the path inside `docs/`; for example,
 
 ## Configuration fails validation
 
-Check the named field in the error. `metadata.applicationName` is required,
-`TOC` is uppercase, and live files always belong in `docs/`. Restart the
+Check the named field in the error. `site.name` is required, and live files
+always belong in `docs/`. If the error says that RDX 8 reorganized the options,
+follow [Migrating from RDX 7 to 8](./migrating-7-to-8.mdx). Restart the
 development server after changing configuration.
 
 If a configured plugin cannot be resolved, install its package in this project.
 Do not add unknown options to silence errors.
+
+## The homepage does not appear
+
+`homepage: true` shows the default export of `components/home.tsx`. Without that
+file, `rdx check` and `rdx build` stop, and `rdx dev` redirects `/` to the
+documentation. Create the file or copy a template, as explained in
+[Homepage](../04-features/homepage.mdx).
 
 ## A production page returns 500
 

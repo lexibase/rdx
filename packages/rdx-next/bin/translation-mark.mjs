@@ -54,7 +54,7 @@ export function markTranslations(project, args) {
       const entry = byFile.get(path.resolve(project.rootDir, file))
       if (!entry)
         throw new Error(
-          `${file} is not a translated page in locale/<folder>/docs/ with a primary-language counterpart.`
+          `${file} is not a translated page in locale/<language>/docs/ with a primary-language counterpart.`
         )
       return entry
     })

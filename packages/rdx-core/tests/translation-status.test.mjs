@@ -15,7 +15,7 @@ async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'rdx-translation-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const primary = path.join(root, 'docs')
-  const translated = path.join(root, 'locale/ptbr/docs')
+  const translated = path.join(root, 'locale/pt-br/docs')
   await mkdir(primary, { recursive: true })
   await mkdir(translated, { recursive: true })
   return { primary, translated }

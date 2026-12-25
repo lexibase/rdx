@@ -1,5 +1,10 @@
 import type { Metadata } from 'next'
-import type { RdxDocPage, RdxProject, RDXConfig } from '@lexibase/rdx-types'
+import type {
+  RdxDocPage,
+  RdxProject,
+  RDXConfig,
+  RdxSeo,
+} from '@lexibase/rdx-types'
 import {
   resolveDocsRoute,
   getLocalizedProject,
@@ -13,10 +18,7 @@ import { notFound } from 'next/navigation'
 
 import { getSourceRobots } from './indexing'
 
-function openGraphAssets(
-  social: RDXConfig['metadata']['openGraph'],
-  basePath?: string
-) {
+function openGraphAssets(social: RdxSeo['openGraph'], basePath?: string) {
   if (!basePath || !social?.images) return social
   return {
     ...social,
@@ -27,10 +29,7 @@ function openGraphAssets(
   }
 }
 
-function twitterAssets(
-  social: RDXConfig['metadata']['twitter'],
-  basePath?: string
-) {
+function twitterAssets(social: RdxSeo['twitter'], basePath?: string) {
   if (!basePath || !social?.images) return social
   return {
     ...social,
@@ -41,28 +40,29 @@ function twitterAssets(
 export function getHomepageMetadata({
   project,
   locale,
+  translatesItself = false,
   translatedLocales,
   metadata,
 }: {
   project: RdxProject
   locale?: string
+  /** The homepage does not use `t`; it may translate its content using lang. */
+  translatesItself?: boolean
   translatedLocales?: ReadonlySet<string>
   metadata?: unknown
 }): Metadata {
   const { config, localization } = project
-  if (!config.homepage?.enabled || (!localization && !config.basePath))
-    return {}
+  if (!config.homepage || (!localization && !config.site.basePath)) return {}
   const selected = localization?.locales.find((entry) => entry.path === locale)
   if (locale && (!selected || selected.code === localization?.defaultLocale))
     return {}
 
-  const base = config.metadata.metadataBase
+  const base = config.site.url
   const primaryUrl = base
-    ? new URL(withBasePath('/', config.basePath), base).href
+    ? new URL(withBasePath('/', config.site.basePath), base).href
     : undefined
   if (locale && !translatedLocales?.has(locale)) {
-    // A legacy custom component can translate its own content using lang.
-    if (config.homepage.component) return {}
+    if (translatesItself) return {}
     return {
       robots: { index: false, follow: true },
       ...(primaryUrl ? { alternates: { canonical: primaryUrl } } : {}),
@@ -71,8 +71,10 @@ export function getHomepageMetadata({
 
   const url =
     base &&
-    new URL(withBasePath(locale ? `/${locale}` : '/', config.basePath), base)
-      .href
+    new URL(
+      withBasePath(locale ? `/${locale}` : '/', config.site.basePath),
+      base
+    ).href
   const site = getRdxMetadata(config)
   const fields = metadata && typeof metadata === 'object' ? metadata : {}
   const title =
@@ -84,8 +86,8 @@ export function getHomepageMetadata({
       ? fields.description.trim()
       : ''
   const defaults = {
-    title: config.metadata.applicationName,
-    description: config.description,
+    title: config.site.name,
+    description: config.site.description,
   }
   const social = {
     ...(title ? { title: { absolute: title } } : {}),
@@ -93,7 +95,7 @@ export function getHomepageMetadata({
   }
   return {
     ...social,
-    ...(site.openGraph || title || description || (config.basePath && url)
+    ...(site.openGraph || title || description || (config.site.basePath && url)
       ? {
           openGraph: {
             ...defaults,
@@ -121,7 +123,10 @@ export function getHomepageMetadata({
                         .map((entry) => [
                           entry.code,
                           new URL(
-                            withBasePath(`/${entry.path}`, config.basePath),
+                            withBasePath(
+                              `/${entry.path}`,
+                              config.site.basePath
+                            ),
                             base
                           ).href,
                         ])
@@ -162,8 +167,8 @@ export function getDocumentMetadata({
   const canonicalProject = fallback
     ? getLocalizedProject(project, primary!.path)
     : project
-  const base = project.config.metadata.metadataBase
-  const prefix = project.config.basePath
+  const base = project.config.site.url
+  const prefix = project.config.site.basePath
   const languages =
     project.localization && base
       ? Object.fromEntries(
@@ -231,26 +236,23 @@ export function getPageMetadata(
   href?: string
 ): Metadata {
   const title = page.title
-  const description = page.description || config.description
+  const description = page.description || config.site.description
   const url =
-    config.basePath && config.metadata.metadataBase && href
-      ? new URL(
-          withBasePath(href, config.basePath),
-          config.metadata.metadataBase
-        ).href
+    config.site.basePath && config.site.url && href
+      ? new URL(withBasePath(href, config.site.basePath), config.site.url).href
       : undefined
   return {
     title,
     description,
     ...(url ? { alternates: { canonical: url } } : {}),
     openGraph: {
-      ...openGraphAssets(config.metadata.openGraph, config.basePath),
+      ...openGraphAssets(config.seo?.openGraph, config.site.basePath),
       title,
       description,
       ...(url ? { url } : {}),
     },
     twitter: {
-      ...twitterAssets(config.metadata.twitter, config.basePath),
+      ...twitterAssets(config.seo?.twitter, config.site.basePath),
       title,
       description,
     },
@@ -259,16 +261,15 @@ export function getPageMetadata(
 
 /** Translate the shared configuration through Next's native Metadata API. */
 export function getRdxMetadata(config: RDXConfig): Metadata {
-  const { metadataBase, ...metadata } = config.metadata
-  delete metadata.since
-  const name = metadata.applicationName
-  const prefix = config.basePath
+  const { name, url: metadataBase } = config.site
+  const metadata = { applicationName: name, ...config.seo }
+  const prefix = config.site.basePath
   const asset = (value?: string) =>
     value === undefined ? undefined : withBasePath(value, prefix)
   const icons = metadata.icons
   return {
     title: { default: name, template: `%s | ${name}` },
-    description: config.description,
+    description: config.site.description,
     ...metadata,
     ...(prefix && icons
       ? {
@@ -293,7 +294,7 @@ export function getRdxMetadata(config: RDXConfig): Metadata {
       ? {
           openGraph: {
             title: name,
-            description: config.description,
+            description: config.site.description,
             ...openGraphAssets(metadata.openGraph, prefix),
           },
         }
@@ -302,7 +303,7 @@ export function getRdxMetadata(config: RDXConfig): Metadata {
       ? {
           twitter: {
             title: name,
-            description: config.description,
+            description: config.site.description,
             ...twitterAssets(metadata.twitter, prefix),
           },
         }

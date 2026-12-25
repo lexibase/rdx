@@ -109,7 +109,9 @@ let customHighlighter:
 export function rehypeDocumentationCode(
   this: ThisParameterType<typeof rehypeShiki>,
   grammars?: SyntaxGrammars,
-  configuredThemes?: NonNullable<RDXConfig['syntaxHighlighting']>['themes']
+  configuredThemes?: NonNullable<
+    NonNullable<RDXConfig['docs']>['code']
+  >['themes']
 ): ReturnType<typeof rehypeShiki> {
   const themes = {
     light: configuredThemes?.light ?? 'github-light',

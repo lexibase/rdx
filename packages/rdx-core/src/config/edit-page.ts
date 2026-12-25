@@ -7,14 +7,14 @@ export function getEditPageHref(
   source: Pick<RdxContentSource, 'id'> | undefined,
   sourcePath: string
 ): string | undefined {
-  const editPage = project.config.editPage
-  if (!editPage || source?.id !== 'current') return
+  const { editLink } = project.config.docs
+  if (!editLink || source?.id !== 'current') return
 
   const relative = path.relative(project.rootDir, sourcePath)
   const segments = relative.split(path.sep)
   if (!relative || path.isAbsolute(relative) || segments[0] === '..') return
 
-  const url = new URL(editPage.baseUrl)
+  const url = new URL(editLink)
   url.pathname = `${url.pathname.replace(/\/+$/, '')}/${segments.map(encodeURIComponent).join('/')}`
   return url.href
 }

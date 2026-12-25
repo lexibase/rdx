@@ -6,7 +6,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-// Keep in step with `metadata.metadataBase` in apps/web/rdx.config.ts.
+// Keep in step with `site.url` in apps/web/rdx.config.ts.
 export const siteUrl = 'https://rdx-tool.vercel.app'
 const stable = /^\d+\.\d+\.\d+$/
 const manifestFile = 'release-manifest.json'

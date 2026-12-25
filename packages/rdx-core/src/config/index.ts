@@ -3,7 +3,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 
 import { bundledThemes } from 'shiki/themes'
 
-import { validateMetadata } from './metadata.js'
+import { rejectLegacyOptions } from './legacy.js'
+import { validateSeo } from './seo.js'
 import { RdxConfigError } from './error.js'
 import { resolveLocalization } from './localization'
 import { boundedProjectPath, resolveProjectPath } from './paths'
@@ -28,7 +29,11 @@ export {
   readChangelog,
 } from './changelog'
 export { resolveProjectPath } from './paths'
-export { normalizeLocalization } from './localization'
+export {
+  editionLocaleFolder,
+  normalizeLocalization,
+  readFrozenLocales,
+} from './localization'
 export {
   labelsFile,
   labelsFileName,
@@ -95,227 +100,182 @@ function keys(
   }
 }
 
-export function resolveConfig(input: unknown): ResolvedRdxConfig {
-  const config = object(input, 'default export')
-  if ('title' in config)
-    throw new RdxConfigError(
-      'title has been removed. Set the site name in metadata.applicationName instead.'
-    )
-  if ('docsDir' in config)
-    throw new RdxConfigError(
-      'docsDir is not configurable. Live documentation must be stored in docs/.'
-    )
-  keys(
-    config,
-    [
-      'description',
-      'basePath',
-      'metadata',
-      'lang',
-      'theme',
-      'navbar',
-      'plugins',
-      'homepage',
-      'TOC',
-      'search',
-      'editPage',
-      'syntaxHighlighting',
-    ],
-    ''
-  )
+function boolean(value: unknown, field: string) {
+  if (value !== undefined && typeof value !== 'boolean')
+    throw new RdxConfigError(`${field} must be a boolean.`)
+}
+
+function group(value: unknown, field: string, allowed: string[]) {
+  if (value === undefined) return {}
+  const options = object(value, field)
+  keys(options, allowed, `${field}.`)
+  return options
+}
+
+const themes = ['system', 'dark', 'light']
+
+/** The host and its path are separate options, so each has a single source. */
+function siteUrl(value: unknown) {
+  const source = text(value, 'site.url')
+  const url = URL.parse(source)
   if (
-    config.basePath !== undefined &&
-    (typeof config.basePath !== 'string' ||
-      !/^(?:\/[A-Za-z0-9._~-]+)+$/.test(config.basePath) ||
-      config.basePath
+    !/^https?:\/\//i.test(source) ||
+    /[\s\\]/.test(source) ||
+    !url ||
+    url.username ||
+    url.password
+  )
+    throw new RdxConfigError(
+      'site.url must be an absolute HTTP(S) URL without credentials, e.g. https://docs.example.com.'
+    )
+  if (url.pathname !== '/' || url.search || url.hash)
+    throw new RdxConfigError(
+      `site.url must be only the address, e.g. ${url.origin}. Set the folder of the site in site.basePath.`
+    )
+}
+
+function repositoryUrl(value: unknown, field: string, message: string) {
+  const source = text(value, field)
+  const url = URL.parse(source)
+  if (
+    !/^https?:\/\//i.test(source) ||
+    /[\s\\]/.test(source) ||
+    !url ||
+    url.username ||
+    url.password
+  )
+    throw new RdxConfigError(message)
+  return url
+}
+
+function validateSite(value: unknown) {
+  if (value === undefined)
+    throw new RdxConfigError(
+      "site.name is required, e.g. site: { name: 'My documentation' }."
+    )
+  const site = object(value, 'site')
+  keys(
+    site,
+    ['name', 'url', 'basePath', 'description', 'lang', 'since'],
+    'site.'
+  )
+  text(site.name, 'site.name')
+  if (site.url !== undefined) siteUrl(site.url)
+  if (
+    site.basePath !== undefined &&
+    (typeof site.basePath !== 'string' ||
+      !/^(?:\/[A-Za-z0-9._~-]+)+$/.test(site.basePath) ||
+      site.basePath
         .split('/')
         .some((segment) => segment === '.' || segment === '..'))
   )
     throw new RdxConfigError(
-      'basePath must start with / and contain URL-safe path segments without a trailing slash.'
+      'site.basePath must start with / and contain URL-safe path segments without a trailing slash.'
     )
-  if (config.search !== undefined && typeof config.search !== 'boolean')
-    throw new RdxConfigError('search must be a boolean.')
-  if (config.TOC !== undefined && typeof config.TOC !== 'boolean')
-    throw new RdxConfigError('TOC must be a boolean.')
-  if (config.description !== undefined)
-    text(config.description, 'description', true)
-  if (config.lang !== undefined) text(config.lang, 'lang')
-  validateMetadata(config.metadata)
-
-  if (config.syntaxHighlighting !== undefined) {
-    const highlighting = object(config.syntaxHighlighting, 'syntaxHighlighting')
-    keys(highlighting, ['languages', 'themes'], 'syntaxHighlighting.')
-    if (highlighting.themes !== undefined) {
-      const themes = object(highlighting.themes, 'syntaxHighlighting.themes')
-      keys(themes, ['light', 'dark'], 'syntaxHighlighting.themes.')
-      for (const [mode, value] of Object.entries(themes)) {
-        const field = `syntaxHighlighting.themes.${mode}`
-        const name = text(value, field)
-        if (!Object.hasOwn(bundledThemes, name))
-          throw new RdxConfigError(
-            `${field} must name a bundled Shiki theme. Unknown theme "${name}".`
-          )
-      }
-    }
-    const languages = object(
-      highlighting.languages === undefined ? {} : highlighting.languages,
-      'syntaxHighlighting.languages'
+  if (site.description !== undefined)
+    text(site.description, 'site.description', true)
+  if (site.lang !== undefined) text(site.lang, 'site.lang')
+  if (
+    site.since !== undefined &&
+    (typeof site.since !== 'number' ||
+      !Number.isInteger(site.since) ||
+      site.since < 1 ||
+      site.since > new Date().getFullYear())
+  )
+    throw new RdxConfigError(
+      'site.since must be a positive integer no later than the current year.'
     )
-    for (const [name, filename] of Object.entries(languages)) {
-      const field = `syntaxHighlighting.languages.${name}`
-      if (
-        !/^[a-z0-9][a-z0-9_+-]*$/.test(name) ||
-        [
-          'ansi',
-          'diff',
-          'folder',
-          'mermaid',
-          'plain',
-          'plaintext',
-          'text',
-          'txt',
-        ].includes(name)
-      )
-        throw new RdxConfigError(
-          `${field} must use a lowercase, non-reserved fence name.`
-        )
-      if (!text(filename, field).endsWith('.json'))
-        throw new RdxConfigError(`${field} must point to a TextMate JSON file.`)
-    }
-  }
+}
 
-  if (config.editPage !== undefined && config.editPage !== false) {
-    const editPage = object(config.editPage, 'editPage')
-    keys(editPage, ['baseUrl'], 'editPage.')
-    const value = text(editPage.baseUrl, 'editPage.baseUrl')
-    const url = URL.parse(value)
+function validateNavbar(value: unknown) {
+  const navbar = group(value, 'navbar', [
+    'title',
+    'logo',
+    'github',
+    'themeToggle',
+  ])
+  if (typeof navbar.logo === 'string') {
     if (
-      !/^https?:\/\//i.test(value) ||
-      /[\s\\?#]/.test(value) ||
-      !url ||
-      url.username ||
-      url.password
+      !/^\/(?!\/)/.test(navbar.logo) ||
+      /[\s\\\0]/.test(navbar.logo) ||
+      new URL(navbar.logo, 'https://rdx.invalid').pathname === '/'
     )
       throw new RdxConfigError(
-        'editPage.baseUrl must be an absolute HTTP(S) edit URL without credentials, a query, or a fragment.'
+        "navbar.logo must be a root-relative image path from public/, e.g. '/images/logo.png', or an imported React component."
+      )
+  } else if (navbar.logo !== undefined) component(navbar.logo, 'navbar.logo')
+  if (navbar.title !== undefined) text(navbar.title, 'navbar.title', true)
+  if (navbar.github !== undefined)
+    repositoryUrl(
+      navbar.github,
+      'navbar.github',
+      'navbar.github must be an absolute HTTP(S) repository URL. Remove the option to hide the button.'
+    )
+  boolean(navbar.themeToggle, 'navbar.themeToggle')
+}
+
+function validateDocs(value: unknown) {
+  const docs = group(value, 'docs', ['search', 'toc', 'editLink', 'code'])
+  boolean(docs.search, 'docs.search')
+  boolean(docs.toc, 'docs.toc')
+  if (docs.editLink !== undefined) {
+    const message =
+      'docs.editLink must be an absolute HTTP(S) edit URL without credentials, a query, or a fragment.'
+    repositoryUrl(docs.editLink, 'docs.editLink', message)
+    if (/[?#]/.test(docs.editLink as string)) throw new RdxConfigError(message)
+  }
+  const code = group(docs.code, 'docs.code', ['languages', 'themes'])
+  const syntaxThemes = group(code.themes, 'docs.code.themes', ['light', 'dark'])
+  for (const [mode, value] of Object.entries(syntaxThemes)) {
+    const field = `docs.code.themes.${mode}`
+    const name = text(value, field)
+    if (!Object.hasOwn(bundledThemes, name))
+      throw new RdxConfigError(
+        `${field} must name a bundled Shiki theme. Unknown theme "${name}".`
       )
   }
-
-  if (config.homepage !== undefined) {
-    const homepage = object(config.homepage, 'homepage')
-    keys(
-      homepage,
+  const languages = object(
+    code.languages === undefined ? {} : code.languages,
+    'docs.code.languages'
+  )
+  for (const [name, filename] of Object.entries(languages)) {
+    const field = `docs.code.languages.${name}`
+    if (
+      !/^[a-z0-9][a-z0-9_+-]*$/.test(name) ||
       [
-        'enabled',
-        'component',
-        'translations',
-        'title',
-        'description',
-        'buttons',
-      ],
-      'homepage.'
+        'ansi',
+        'diff',
+        'folder',
+        'mermaid',
+        'plain',
+        'plaintext',
+        'text',
+        'txt',
+      ].includes(name)
     )
-    if (homepage.component !== undefined)
-      component(homepage.component, 'homepage.component')
-    if (
-      homepage.translations !== undefined &&
-      typeof homepage.translations !== 'boolean'
-    )
-      throw new RdxConfigError('homepage.translations must be a boolean.')
-    if (homepage.translations && homepage.component !== undefined)
       throw new RdxConfigError(
-        'homepage.translations loads components/home.tsx. Use either homepage.translations or homepage.component.'
+        `${field} must use a lowercase, non-reserved fence name.`
       )
-    if (homepage.enabled !== undefined && typeof homepage.enabled !== 'boolean')
-      throw new RdxConfigError('homepage.enabled must be a boolean.')
-    if (homepage.title !== undefined) text(homepage.title, 'homepage.title')
-    if (homepage.description !== undefined)
-      text(homepage.description, 'homepage.description', true)
-    if (homepage.buttons !== undefined) {
-      if (!Array.isArray(homepage.buttons))
-        throw new RdxConfigError('homepage.buttons must be an array.')
-      for (const [index, value] of homepage.buttons.entries()) {
-        const field = `homepage.buttons[${index}]`
-        const button = object(value, field)
-        keys(button, ['label', 'href'], `${field}.`)
-        text(button.label, `${field}.label`)
-        const href = text(button.href, `${field}.href`)
-        if (
-          /[\s\\]/.test(href) ||
-          (!/^\/(?!\/)/.test(href) && !/^https?:\/\//i.test(href))
-        )
-          throw new RdxConfigError(
-            `${field}.href must be a root-relative path or http(s) URL.`
-          )
-        try {
-          new URL(href, 'https://rdx.local')
-        } catch {
-          throw new RdxConfigError(`${field}.href must be a valid URL.`)
-        }
-      }
-    }
+    if (!text(filename, field).endsWith('.json'))
+      throw new RdxConfigError(`${field} must point to a TextMate JSON file.`)
   }
+}
 
-  if (config.theme !== undefined) {
-    const theme = object(config.theme, 'theme')
-    keys(theme, ['defaultTheme'], 'theme.')
-    if (
-      theme.defaultTheme !== undefined &&
-      (typeof theme.defaultTheme !== 'string' ||
-        !['system', 'dark', 'light'].includes(theme.defaultTheme))
-    ) {
-      throw new RdxConfigError(
-        'theme.defaultTheme must be system, dark, or light.'
-      )
-    }
-  }
-  if (config.navbar !== undefined) {
-    const navbar = object(config.navbar, 'navbar')
-    keys(navbar, ['title', 'logo', 'actions'], 'navbar.')
-    if (typeof navbar.logo === 'string') {
-      if (
-        !/^\/(?!\/)/.test(navbar.logo) ||
-        /[\s\\\0]/.test(navbar.logo) ||
-        new URL(navbar.logo, 'https://rdx.invalid').pathname === '/'
-      )
-        throw new RdxConfigError(
-          "navbar.logo must be a root-relative image path from public/, e.g. '/images/logo.png', or an imported React component."
-        )
-    } else if (navbar.logo !== undefined) component(navbar.logo, 'navbar.logo')
-    if (navbar.title !== undefined) text(navbar.title, 'navbar.title', true)
-    if (navbar.actions !== undefined) {
-      const actions = object(navbar.actions, 'navbar.actions')
-      keys(actions, ['github', 'showToggleMode'], 'navbar.actions.')
-      if (
-        actions.showToggleMode !== undefined &&
-        typeof actions.showToggleMode !== 'boolean'
-      )
-        throw new RdxConfigError(
-          'navbar.actions.showToggleMode must be a boolean.'
-        )
-      if (actions.github !== undefined) {
-        const github = object(actions.github, 'navbar.actions.github')
-        keys(github, ['visible', 'url'], 'navbar.actions.github.')
-        if (typeof github.visible !== 'boolean')
-          throw new RdxConfigError(
-            'navbar.actions.github.visible must be a boolean.'
-          )
-        const url = text(github.url, 'navbar.actions.github.url')
-        if (url !== '#' && !/^https?:\/\//i.test(url))
-          throw new RdxConfigError(
-            'navbar.actions.github.url must use http or https, or "#" as a placeholder.'
-          )
-        try {
-          if (url !== '#') new URL(url)
-        } catch {
-          throw new RdxConfigError(
-            'navbar.actions.github.url must be a valid URL.'
-          )
-        }
-      }
-    }
-  }
+export function resolveConfig(input: unknown): ResolvedRdxConfig {
+  const config = object(input, 'default export')
+  rejectLegacyOptions(config)
+  keys(
+    config,
+    ['site', 'navbar', 'homepage', 'docs', 'theme', 'seo', 'plugins'],
+    ''
+  )
+  validateSite(config.site)
+  validateNavbar(config.navbar)
+  boolean(config.homepage, 'homepage')
+  validateDocs(config.docs)
+  if (config.theme !== undefined && !themes.includes(config.theme as string))
+    throw new RdxConfigError('theme must be system, dark, or light.')
+  validateSeo(config.seo)
 
   if (config.plugins !== undefined && !Array.isArray(config.plugins)) {
     throw new RdxConfigError('plugins must be an array of plugin objects.')
@@ -344,12 +304,20 @@ export function resolveConfig(input: unknown): ResolvedRdxConfig {
 
   const typed = config as RDXConfig
   return {
-    ...typed,
-    TOC: typed.TOC ?? false,
-    search: typed.search ?? false,
-    description: typed.description ?? '',
-    lang: typed.lang ?? 'en',
-    theme: { defaultTheme: typed.theme?.defaultTheme ?? 'system' },
+    site: {
+      ...typed.site,
+      description: typed.site.description ?? '',
+      lang: typed.site.lang ?? 'en',
+    },
+    navbar: typed.navbar ?? {},
+    homepage: typed.homepage ?? false,
+    docs: {
+      ...typed.docs,
+      search: typed.docs?.search ?? true,
+      toc: typed.docs?.toc ?? true,
+    },
+    theme: typed.theme ?? 'system',
+    seo: typed.seo ?? {},
     plugins: typed.plugins ?? [],
   }
 }
@@ -383,43 +351,43 @@ export async function createRdxProject(
   ]
   const commands: RdxPluginCommand[] = []
   const runtimeFiles = new Set<string>()
-  const syntaxGrammars = Object.entries(
-    config.syntaxHighlighting?.languages ?? {}
-  ).map(([name, filename]) => {
-    const field = `syntaxHighlighting.languages.${name}`
-    const resolved = boundedProjectPath(rootDir, filename, field)
-    let grammar: unknown
-    try {
-      if (!statSync(/* turbopackIgnore: true */ resolved).isFile())
-        throw new Error('Expected a regular file')
-      grammar = JSON.parse(
-        readFileSync(/* turbopackIgnore: true */ resolved, 'utf8')
+  const syntaxGrammars = Object.entries(config.docs.code?.languages ?? {}).map(
+    ([name, filename]) => {
+      const field = `docs.code.languages.${name}`
+      const resolved = boundedProjectPath(rootDir, filename, field)
+      let grammar: unknown
+      try {
+        if (!statSync(/* turbopackIgnore: true */ resolved).isFile())
+          throw new Error('Expected a regular file')
+        grammar = JSON.parse(
+          readFileSync(/* turbopackIgnore: true */ resolved, 'utf8')
+        )
+      } catch (error) {
+        throw new RdxConfigError(
+          `${field} could not read "${filename}": ${(error as Error).message}`
+        )
+      }
+      if (
+        !record(grammar) ||
+        typeof grammar.scopeName !== 'string' ||
+        !grammar.scopeName.trim() ||
+        !Array.isArray(grammar.patterns)
       )
-    } catch (error) {
-      throw new RdxConfigError(
-        `${field} could not read "${filename}": ${(error as Error).message}`
+        throw new RdxConfigError(
+          `${field} must contain a TextMate grammar with scopeName and patterns.`
+        )
+      runtimeFiles.add(
+        path.relative(rootDir, resolveProjectPath(rootDir, filename, field))
       )
+      runtimeFiles.add(path.relative(rootDir, resolved))
+      return {
+        ...grammar,
+        name,
+        scopeName: grammar.scopeName,
+        patterns: grammar.patterns,
+      }
     }
-    if (
-      !record(grammar) ||
-      typeof grammar.scopeName !== 'string' ||
-      !grammar.scopeName.trim() ||
-      !Array.isArray(grammar.patterns)
-    )
-      throw new RdxConfigError(
-        `${field} must contain a TextMate grammar with scopeName and patterns.`
-      )
-    runtimeFiles.add(
-      path.relative(rootDir, resolveProjectPath(rootDir, filename, field))
-    )
-    runtimeFiles.add(path.relative(rootDir, resolved))
-    return {
-      ...grammar,
-      name,
-      scopeName: grammar.scopeName,
-      patterns: grammar.patterns,
-    }
-  })
+  )
   let localization: RdxProject['localization']
   let liveRedirect: string | undefined
   const commandNames = new Set([
@@ -466,7 +434,7 @@ export async function createRdxProject(
         throw new RdxConfigError('Only one plugin may declare localization.')
       localization = resolveLocalization(
         contribution.localization,
-        config.lang,
+        config.site.lang,
         rootDir,
         command
       )

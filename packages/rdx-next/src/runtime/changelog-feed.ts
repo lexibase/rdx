@@ -25,10 +25,13 @@ export function getChangelogFeedResponse(
   if (!config.plugins.some(({ name }) => name === changelogPluginName))
     return new Response(null, { status: 404 })
 
-  const origin = config.metadata.metadataBase ?? new URL(request.url).origin
-  const changelog = new URL(withBasePath('/changelog', config.basePath), origin)
+  const origin = config.site.url ?? new URL(request.url).origin
+  const changelog = new URL(
+    withBasePath('/changelog', config.site.basePath),
+    origin
+  )
   const feed = new URL(
-    withBasePath('/changelog/rss.xml', config.basePath),
+    withBasePath('/changelog/rss.xml', config.site.basePath),
     origin
   )
   const items = readChangelog(project.rootDir)
@@ -47,10 +50,10 @@ export function getChangelogFeedResponse(
     `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${xml(`${config.metadata.applicationName} · Changelog`)}</title>
+    <title>${xml(`${config.site.name} · Changelog`)}</title>
     <link>${xml(changelog.href)}</link>
-    <description>${xml(config.description || `Release notes for ${config.metadata.applicationName}.`)}</description>
-    <language>${xml(config.lang)}</language>
+    <description>${xml(config.site.description || `Release notes for ${config.site.name}.`)}</description>
+    <language>${xml(config.site.lang)}</language>
     <atom:link href="${xml(feed.href)}" rel="self" type="application/rss+xml" />
 ${items.join('\n')}
   </channel>

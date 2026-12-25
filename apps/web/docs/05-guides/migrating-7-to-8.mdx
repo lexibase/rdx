@@ -1,0 +1,209 @@
+---
+title: Migrating from RDX 7 to 8
+navTitle: Migrating to v8
+description: Move rdx.config.ts to its new groups, create the homepage file, and rename translation folders when upgrading to RDX 8.
+order: 92 # 100 minus the major: newer migrations list first
+highlighting: new
+---
+
+RDX 8 groups the options of `rdx.config.ts` by subject. Your documents,
+published editions, and URLs do not change.
+
+Follow the steps in order. A project without a homepage, other languages, or
+custom version folders only needs the first two.
+
+## Update RDX
+
+Update the framework and every installed plugin, as described in
+[Updating RDX](./updating.mdx). RDX 8 needs the plugin versions released with it.
+
+## Move the options
+
+Run `rdx check`. It lists every option that has a new place in your file:
+
+```text title="Terminal"
+Invalid rdx.config.ts: RDX 8 reorganized these options:
+  lang -> site.lang
+  search -> docs.search
+  metadata.applicationName -> site.name
+```
+
+This is the same configuration in both versions:
+
+:::tabs
+
+### RDX 8
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  site: {
+    name: 'Atlas',
+    url: 'https://docs.example.com',
+    basePath: '/atlas',
+    description: 'Guides and reference for Atlas.',
+    lang: 'en',
+    since: 2024,
+  },
+  navbar: {
+    github: 'https://github.com/example/atlas',
+    themeToggle: true,
+  },
+  docs: {
+    editLink: 'https://github.com/example/atlas/edit/main',
+    code: { themes: { dark: 'catppuccin-mocha' } },
+  },
+  theme: 'dark',
+  seo: {
+    icons: { icon: '/icon.svg' },
+  },
+})
+```
+
+### RDX 7
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  description: 'Guides and reference for Atlas.',
+  lang: 'en',
+  basePath: '/atlas',
+  search: true,
+  TOC: true,
+  metadata: {
+    applicationName: 'Atlas',
+    metadataBase: 'https://docs.example.com',
+    since: 2024,
+    icons: { icon: '/icon.svg' },
+  },
+  navbar: {
+    actions: {
+      github: { visible: true, url: 'https://github.com/example/atlas' },
+      showToggleMode: true,
+    },
+  },
+  editPage: { baseUrl: 'https://github.com/example/atlas/edit/main' },
+  syntaxHighlighting: { themes: { dark: 'catppuccin-mocha' } },
+  theme: { defaultTheme: 'dark' },
+})
+```
+
+:::
+
+Every option and its new place:
+
+| RDX 7                                                                       | RDX 8                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------ |
+| `metadata.applicationName`                                                  | `site.name`                                      |
+| `metadata.metadataBase`                                                     | `site.url`                                       |
+| `metadata.since`                                                            | `site.since`                                     |
+| `description`, `lang`, `basePath`                                           | `site.description`, `site.lang`, `site.basePath` |
+| `metadata.authors`, `keywords`, `icons`, `manifest`, `openGraph`, `twitter` | The same names inside `seo`                      |
+| `navbar.actions.github`                                                     | `navbar.github`, with only the address           |
+| `navbar.actions.showToggleMode`                                             | `navbar.themeToggle`                             |
+| `search`                                                                    | `docs.search`                                    |
+| `TOC`                                                                       | `docs.toc`                                       |
+| `editPage.baseUrl`                                                          | `docs.editLink`                                  |
+| `syntaxHighlighting.themes`, `syntaxHighlighting.languages`                 | `docs.code.themes`, `docs.code.languages`        |
+| `theme.defaultTheme`                                                        | `theme`                                          |
+| `homepage.enabled`                                                          | `homepage: true` or `homepage: false`            |
+
+Check these details while you move them:
+
+- **Search and the table of contents are on by default.** If your site had them
+  off, set `docs: { search: false, toc: false }`.
+- **`site.url` holds only the address.** If `metadataBase` included a folder,
+  such as `https://example.com/atlas`, move the folder to `site.basePath`.
+- **The GitHub button appears when `navbar.github` is set.** Remove a `'#'`
+  placeholder, or an address that had `visible: false`.
+
+## Create the homepage file
+
+Skip this step if your site has no homepage.
+
+RDX 8 always reads the homepage from `components/home.tsx`, so
+`homepage.component` and `homepage.translations` are no longer needed. Export
+your component as default, remove its import from `rdx.config.ts`, and set
+`homepage: true`.
+
+RDX no longer includes a ready-made homepage. If you used the one configured
+with `homepage.title`, `description`, and `buttons`, create the file with your
+texts:
+
+```tsx title="components/home.tsx"
+import type { RdxHomepageProps } from '@lexibase/rdx'
+import { Home } from '@lexibase/rdx/ui/components/home'
+
+export default function MyHome({ docsHref }: RdxHomepageProps) {
+  return (
+    <Home
+      title="Atlas"
+      description="Guides, examples, and reference in one place."
+      buttons={[
+        { label: 'Get started', href: docsHref },
+        { label: 'GitHub', href: 'https://github.com/example/atlas' },
+      ]}
+    />
+  )
+}
+```
+
+The list of categories below the old homepage is not included. To add sections,
+or start from a template, see [Homepage](../04-features/homepage.mdx).
+
+## Rename the translation folders
+
+Skip this step if you do not use the languages plugin.
+
+List only the languages besides the primary one. Their names in the selector are
+filled in for you; use `{ code: 'pt-BR', label: 'Português' }` to keep a
+different one:
+
+```diff title="rdx.config.ts"
+ i18n({
+-  locales: [
+-    { code: 'en', label: 'English' },
+-    { code: 'pt-BR', label: 'Português (Brasil)', folder: 'ptbr' },
+-  ],
++  locales: ['pt-BR'],
+ })
+```
+
+The `folder` option was removed: each folder has the name of its language tag in
+lower case. If you used it, rename the whole folder, such as `locale/ptbr/` to
+`locale/pt-br/`:
+
+```powershell
+git mv locale/ptbr locale/pt-br
+```
+
+Published editions inside the folder move with it and keep opening. Do not edit
+the `.rdx-locales.json` files. URLs do not change, because they already used
+`/pt-br/`. Update `contributionUrl` if it points to the renamed folder.
+
+## Restore the version folders
+
+Skip this step if you never set `versionsFile` or `versionsDir`.
+
+Both options were removed from the versioning plugin. Move the editions to
+`versioned_docs/` and the list of versions to `versions.json`, at the project
+root, then remove the options. `live: false` works as before.
+
+## Update your own plugins
+
+Skip this step if you did not write an RDX plugin.
+
+`context.config` has the same groups as `rdx.config.ts`: read
+`context.config.site.lang` instead of `context.config.lang`. The type
+`RdxRuntimeConfig` was removed; use `RDXConfig`.
+
+In React components, the `Navbar` of `@lexibase/rdx-ui` takes the repository
+address in `github`, and `showToggleMode` is now `themeToggle`.
+
+## Check and deploy
+
+Run `rdx check` again until it reports no errors. Then build, review the
+homepage, a translated page and an older edition, and redeploy as described in
+[Validate and deploy](./updating.mdx#validate-and-deploy).

@@ -209,10 +209,7 @@ async function main() {
           .replace("lang: 'en',", `lang: '${lang}',`)
           // Validated names hold only letters, digits, dots, dashes and
           // underscores, so they are safe inside the quoted string.
-          .replace(
-            "applicationName: 'My documentation',",
-            `applicationName: '${projectName}',`
-          )
+          .replace("name: 'My documentation',", `name: '${projectName}',`)
       )
 
       const gitignoreTemplatePath = path.join(targetDir, 'gitignore.template')

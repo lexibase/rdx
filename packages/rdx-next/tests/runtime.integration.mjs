@@ -319,16 +319,19 @@ test(
         'LongCodeValue'.repeat(60) +
         '\n```\n'
     )
-    await writeFile(
-      configPath,
-      await readFile(
-        new URL(
-          '../../create-rdx/templates/default/rdx.config.ts',
-          import.meta.url
-        ),
-        'utf8'
-      )
+    const starter = await readFile(
+      new URL(
+        '../../create-rdx/templates/default/rdx.config.ts',
+        import.meta.url
+      ),
+      'utf8'
     )
+    const withoutSearch = starter.replace(
+      '  site: {',
+      '  docs: { search: false },\n  site: {'
+    )
+    assert.notEqual(withoutSearch, starter)
+    await writeFile(configPath, withoutSearch)
     await command(rootDir, cli, ['prepare'])
     running = await server(rootDir, 'dev')
     const redirect = await fetch(running.base, { redirect: 'manual' })
@@ -356,12 +359,8 @@ test(
     assert.equal(brokenResponse.status, 500)
     assert.match(running.logs(), /Invalid document link/)
     await unlink(brokenPage)
-    const githubPlaceholder = plain.match(
-      /<a\b[^>]*aria-label="GitHub"[^>]*>/
-    )?.[0]
-    assert.ok(githubPlaceholder, 'The default GitHub action must be rendered')
-    assert.match(githubPlaceholder, /href="#"/)
-    assert.doesNotMatch(githubPlaceholder, /target="_blank"/)
+    // The starter has no repository yet, so the GitHub button stays hidden.
+    assert.doesNotMatch(plain, /aria-label="GitHub"/)
     await assertPublicFile(
       running.base,
       '/downloads/example.ts',
@@ -418,15 +417,17 @@ test(
 
     await writeFile(
       configPath,
-      `export default { metadata: { applicationName: 'Fixture docs' }, search: true, homepage: { enabled: true } }`
+      `export default { site: { name: 'Fixture docs' }, homepage: true }`
     )
     await command(rootDir, cli, ['prepare'])
     running = await server(rootDir, 'dev')
-    const defaultHome = await (await fetch(running.base)).text()
-    assert.match(defaultHome, /data-rdx-home/)
-    assert.match(defaultHome, /viewBox="0 0 681 606"/)
-    assert.doesNotMatch(defaultHome, /data-rdx-version-trigger/)
-    assert.match(defaultHome, /data-rdx-search-trigger/)
+    // Without components/home.tsx, development keeps serving the docs.
+    const withoutHome = await fetch(running.base)
+    assert.match(withoutHome.url, /\/docs$/)
+    const documentation = await withoutHome.text()
+    assert.match(documentation, /viewBox="0 0 681 606"/)
+    assert.doesNotMatch(documentation, /data-rdx-version-trigger/)
+    assert.match(documentation, /data-rdx-search-trigger/)
     const devIndex = await (await fetch(`${running.base}/rdx-search/_`)).json()
     assert.equal(devIndex.schemaVersion, 1)
     const liveProbe = path.join(rootDir, 'docs/init/search-probe.mdx')
@@ -459,10 +460,19 @@ test(
     running.close()
     running = undefined
 
+    await mkdir(path.join(rootDir, 'components'), { recursive: true })
+    await writeFile(
+      path.join(rootDir, 'components/home.tsx'),
+      `import { Home } from '@lexibase/rdx/ui/components/home'
+export default function MyHome({ docsHref }: { docsHref: string }) {
+  return <Home title="RDX" buttons={[{ label: 'Docs', href: docsHref }]} />
+}
+`
+    )
     await writeFile(
       configPath,
       `import { versioning } from '@lexibase/rdx-versioning'
-export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, homepage: { enabled: true }, navbar: { title: '', actions: { showToggleMode: true, github: { visible: true, url: 'https://github.com/lexibase/rdx' } } }, plugins: [versioning()] }`
+export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', themeToggle: true, github: 'https://github.com/lexibase/rdx' }, plugins: [versioning()] }`
     )
     await command(rootDir, cli, ['prepare'])
     await command(rootDir, cli, ['version', '1.0.0'])
@@ -518,7 +528,12 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
       404
     )
     assert.equal(home.status, 200)
-    assert.match(await home.text(), /data-rdx-home/)
+    const homeHtml = await home.text()
+    assert.match(homeHtml, /data-rdx-home/)
+    assert.match(
+      homeHtml,
+      /<a\b(?=[^>]*aria-label="GitHub")(?=[^>]*href="https:\/\/github\.com\/lexibase\/rdx")[^>]*>/
+    )
     await assertPublicFile(
       running.base,
       '/downloads/example.ts',
@@ -1958,7 +1973,7 @@ export default { metadata: { applicationName: 'RDX' }, TOC: true, search: true, 
     await writeFile(
       configPath,
       `import { versioning } from '@lexibase/rdx-versioning'
-export default { metadata: { applicationName: 'RDX' }, search: true, plugins: [versioning({ live: false })] }`
+export default { site: { name: 'RDX' }, plugins: [versioning({ live: false })] }`
     )
     await command(rootDir, cli, ['prepare'])
     await command(rootDir, nextCli, ['build', path.join(rootDir, '.rdx')])
@@ -1996,7 +2011,7 @@ export default { metadata: { applicationName: 'RDX' }, search: true, plugins: [v
     running = undefined
 
     await writeFile(
-      path.join(rootDir, 'home.tsx'),
+      path.join(rootDir, 'components/home.tsx'),
       await readFile(
         new URL('./fixtures/base-ui-home.tsx', import.meta.url),
         'utf8'
@@ -2004,8 +2019,7 @@ export default { metadata: { applicationName: 'RDX' }, search: true, plugins: [v
     )
     await writeFile(
       configPath,
-      `import MyHome from './home'
-export default { metadata: { applicationName: 'Custom site' }, homepage: { enabled: true, component: MyHome } }`
+      `export default { site: { name: 'Custom site' }, docs: { toc: false }, homepage: true }`
     )
     await command(rootDir, cli, ['prepare'])
     running = await server(rootDir, 'dev')
@@ -2022,7 +2036,7 @@ export default { metadata: { applicationName: 'Custom site' }, homepage: { enabl
         assert.equal(
           await page.locator('[data-rdx-toc]').count(),
           0,
-          'TOC must stay off when omitted from config'
+          'TOC must stay off when disabled in config'
         )
         const errors = []
         page.on('pageerror', (error) => errors.push(error.message))

@@ -33,23 +33,20 @@ import { i18n } from '@lexibase/rdx-i18n'
 // Inside defineConfig:
 plugins: [
   i18n({
-    locales: [
-      { code: 'en', label: 'English' },
-      { code: 'pt-BR', label: 'Português (Brasil)', folder: 'ptbr' },
-      { code: 'es-ES', label: 'Español' },
-    ],
+    locales: ['pt-BR', { code: 'es-ES', label: 'Español' }],
   }),
 ]
 ```
 
-`lang` in the main configuration identifies the primary language. Keep its
-content in `docs/`. Secondary content lives in `locale/<folder>/docs/`; folders
-default to the lower-case language tag. Declare the primary language in the
-list without a folder override. Secondary directories must exist, but pages can
+`site.lang` in the main configuration identifies the primary language. Keep its
+content in `docs/`. Secondary content lives in `locale/<language>/docs/`; each
+folder is the language tag in lower case. The native language name is used when
+`label` is omitted. List the primary language only to change its label or
+position. Secondary directories must exist, but pages can
 be untranslated.
 
 Translations match the primary page's route. For example,
-`locale/ptbr/docs/01-guides/02-intro.md` translates `docs/01-guides/02-intro.mdx`.
+`locale/pt-br/docs/01-guides/02-intro.md` translates `docs/01-guides/02-intro.mdx`.
 Numeric prefixes and extensions are omitted from the URL. Use the translated
 page's `title` or `navTitle` to label it in the sidebar.
 
@@ -59,14 +56,14 @@ is no machine translation or file copying. Missing primary and translated pages
 return 404. Sidebar ordering follows the primary tree. Keep shared assets in
 root `public/`.
 
-URLs use language tags, not folder aliases: `/en/docs/guides/intro` and
+URLs use language tags: `/en/docs/guides/intro` and
 `/pt-br/docs/guides/intro`. Existing `/docs/...` URLs redirect to the primary
 language. Search indexes contain authored content for the selected language.
-Fallback pages are noindex and canonical to the original when metadataBase is
+Fallback pages are noindex and canonical to the original when `site.url` is
 configured. The sitemap excludes untranslated fallback copies.
 
 With the optional versioning plugin, one `rdx version <release>` captures every
-language. Translated snapshots live in `locale/<folder>/versioned_docs/`; their
+language. Translated snapshots live in `locale/<language>/versioned_docs/`; their
 identity metadata is stored with the primary snapshot. Missing translations use
 that edition's primary content, never the live tree. Archive, restore and
 same-major redirects apply to the whole edition. Plugin declaration order does

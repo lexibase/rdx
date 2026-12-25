@@ -17,7 +17,7 @@ export function LocalizedNotFound({
   defaultLocale: string
   brand: Pick<
     ComponentProps<typeof Navbar>,
-    'title' | 'siteTitle' | 'github' | 'showToggleMode'
+    'title' | 'siteTitle' | 'github' | 'themeToggle'
   > & { logo: ReactNode }
   homepage: boolean
 }) {

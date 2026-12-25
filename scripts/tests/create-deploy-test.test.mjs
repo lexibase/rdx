@@ -70,7 +70,7 @@ async function fixture(t) {
   )
   await writeFile(
     path.join(source, 'rdx.config.ts'),
-    'export default { metadata: { applicationName: "Fixture" }, search: false, TOC: false }'
+    'export default { site: { name: "Fixture" } }'
   )
   for (const dir of [
     'docs',
@@ -138,7 +138,7 @@ test('deploy exporter creates relative vendor references and copies only source 
     assert.equal(entries.includes(name), false)
   assert.match(
     await readFile(path.join(target, 'rdx.config.ts'), 'utf8'),
-    /search: true, TOC: true/
+    /name: "Fixture"/
   )
   assert.equal(
     await readFile(path.join(source, 'package.json'), 'utf8'),
@@ -146,7 +146,7 @@ test('deploy exporter creates relative vendor references and copies only source 
   )
   assert.match(
     await readFile(path.join(source, 'rdx.config.ts'), 'utf8'),
-    /search: false/
+    /name: "Fixture"/
   )
   const vercel = JSON.parse(
     await readFile(path.join(target, 'vercel.json'), 'utf8')

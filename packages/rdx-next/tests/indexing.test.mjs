@@ -19,7 +19,7 @@ const {
   getMarkdownResponse,
 } = await jiti.import('../src/runtime/markdown.ts')
 
-function fixture(t, metadata = { metadataBase: 'https://docs.example.com' }) {
+function fixture(t, site = { url: 'https://docs.example.com' }) {
   const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rdx-indexing-'))
   t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }))
   for (const directory of ['docs', 'v2', 'v1']) {
@@ -32,8 +32,7 @@ function fixture(t, metadata = { metadataBase: 'https://docs.example.com' }) {
   return {
     rootDir,
     config: resolveConfig({
-      metadata: { applicationName: 'Docs', ...metadata },
-      search: true,
+      site: { name: 'Docs', ...site },
     }),
     sources: [
       { id: 'current', label: 'Current', docsDir: 'docs', routePrefix: '' },
@@ -124,7 +123,7 @@ test('the root llms.txt and each served edition have their own index', async (t)
     path.join(project.rootDir, 'v1/guides/legacy.mdx'),
     '---\ntitle: Legacy\n---\nOld'
   )
-  project.config.description = 'Guides for Docs.'
+  project.config.site.description = 'Guides for Docs.'
 
   const root = getRootLlmIndexResponse(project)
   assert.equal(root.headers.get('content-type'), 'text/plain; charset=utf-8')
@@ -198,7 +197,7 @@ test('plain sites index their documents, encode path segments and include only e
     getDocumentMetadata({ project, slug: ['guides', 'intro'] }).robots,
     { index: true, follow: true }
   )
-  project.config.homepage = { enabled: true }
+  project.config.homepage = true
   assert.equal(getRdxSitemap(project)[0].url, 'https://docs.example.com/')
 })
 

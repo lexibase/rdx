@@ -100,7 +100,7 @@ export function HomePreviewFrame({
   )
 }
 
-/** The built-in homepage with project branding. */
+/** The standard homepage hero, for a project's components/home.tsx. */
 export function Home({
   title = 'RDX',
   logo,
