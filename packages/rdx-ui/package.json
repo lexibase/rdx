@@ -61,7 +61,7 @@
     "@types/node": "^24.11.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "next": "^16.5.1",
     "postcss": "^8.5.35",
     "react": "19.3.1",
