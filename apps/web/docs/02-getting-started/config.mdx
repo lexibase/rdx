@@ -35,15 +35,16 @@ as `atlas-docs`. Change it to the name readers should see.
 
 Each group covers one subject:
 
-| Group      | What it controls                                                |
-| ---------- | --------------------------------------------------------------- |
-| `site`     | [Name, address, language, and footer year](#site)               |
-| `navbar`   | [Logo, GitHub button, and theme switcher](#navbar)              |
-| `homepage` | [Your landing page at `/`](#homepage)                           |
-| `docs`     | [Search, table of contents, edit links, and code blocks](#docs) |
-| `theme`    | [Light, dark, or system appearance](#theme)                     |
-| `seo`      | [Icons, link previews, and other page metadata](#seo)           |
-| `plugins`  | [Optional features, such as languages and versioning](#plugins) |
+| Group       | What it controls                                                |
+| ----------- | --------------------------------------------------------------- |
+| `site`      | [Name, address, language, and footer year](#site)               |
+| `navbar`    | [Logo, GitHub button, and theme switcher](#navbar)              |
+| `homepage`  | [Your landing page at `/`](#homepage)                           |
+| `docs`      | [Search, table of contents, edit links, and code blocks](#docs) |
+| `theme`     | [Light, dark, or system appearance](#theme)                     |
+| `seo`       | [Icons, link previews, and other page metadata](#seo)           |
+| `analytics` | [Visitor statistics](#analytics)                                |
+| `plugins`   | [Optional features, such as languages and versioning](#plugins) |
 
 `defineConfig` gives your editor the type of every option: it suggests names and
 values, shows their descriptions, and marks unknown options.
@@ -266,6 +267,16 @@ deployment. All documents within an edition follow its indexing policy.
 Excluded documentation remains accessible. RDX allows crawlers to read its
 `noindex` directive and follow its links. These directives are not access control;
 search engines decide whether and when to include a page in their results.
+
+## Analytics
+
+| Option                 | Accepted value                     | Default                | What it controls                                              |
+| ---------------------- | ---------------------------------- | ---------------------- | ------------------------------------------------------------- |
+| `analytics`            | `'vercel'` or an object            | Unset                  | Service that counts visits to the published site              |
+| `analytics.script`     | HTTP(S) URL or path from `public/` | Required in the object | Address of the service's script                               |
+| `analytics.attributes` | Object with text values            | Unset                  | Other attributes of the script tag, such as `data-website-id` |
+
+See [Web Analytics](../04-features/analytics.mdx) for an example of each service.
 
 ## Plugins
 

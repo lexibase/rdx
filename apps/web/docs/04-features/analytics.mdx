@@ -1,0 +1,97 @@
+---
+title: Web Analytics
+description: Count the visits to your documentation with Vercel Web Analytics or the script of another service, such as Umami or Cloudflare.
+order: 12
+---
+
+Set `analytics` in `rdx.config.ts` to see which pages people read. RDX adds the
+service to every page, including the homepage, translations, and published
+editions. It also counts when a reader moves between pages without reloading the
+site.
+
+The script loads only in production builds. `rdx dev` does not count your visits,
+but `rdx start` runs a production build and loads it.
+
+## Vercel
+
+If your site is hosted on Vercel, set one word:
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  site: { name: 'My documentation' },
+  analytics: 'vercel',
+})
+```
+
+Then open **Analytics** in the Vercel dashboard, select your project, click
+**Enable**, and deploy again. RDX includes the official component, so there is no package to
+install.
+
+> [!NOTE] Only on Vercel
+> The script comes from an address that exists only in Vercel deployments with
+> Web Analytics enabled. Elsewhere, including `rdx start` on your computer, the
+> browser console shows that it could not load. The site keeps working.
+
+The number of visits included depends on your plan. See Vercel's
+[limits and pricing](https://vercel.com/docs/analytics/limits-and-pricing).
+
+## Other services
+
+Most services give you a `<script>` tag. Copy its `src` to `script` and its other
+attributes to `attributes`:
+
+:::tabs
+
+### Umami
+
+```ts title="rdx.config.ts"
+analytics: {
+  script: 'https://cloud.umami.is/script.js',
+  attributes: { 'data-website-id': 'your-website-id' },
+}
+```
+
+### Cloudflare
+
+```ts title="rdx.config.ts"
+analytics: {
+  script: 'https://static.cloudflareinsights.com/beacon.min.js',
+  attributes: {
+    type: 'module',
+    'data-cf-beacon': '{"token": "your-token"}',
+  },
+}
+```
+
+If Cloudflare proxies your site, it can already add this script automatically.
+Use only one of the two, so visits are not counted twice.
+
+:::
+
+`script` accepts a complete HTTP(S) address or a file in `public/`, such as
+`/stats.js`. RDX adds `site.basePath` to files in `public/`.
+
+`attributes` accepts `data-*`, `id`, `type`, `integrity`, `crossorigin`, and
+`referrerpolicy`. RDX loads the script with `defer`, after the page content.
+
+> [!IMPORTANT] Services that also need inline code
+> RDX adds a single script tag. A service whose instructions include a second
+> `<script>` with code inside, such as Google Analytics, does not work with this
+> option.
+
+## Privacy
+
+The service you choose receives data about your readers' visits. Check whether it
+uses cookies and which notice or consent the laws that apply to your site require.
+RDX does not show a consent notice.
+
+## Check that it works
+
+1. Deploy the site and open a page.
+2. In the browser's developer tools, open **Network** and search for the script.
+3. Open another page of the documentation, then look for both visits in the
+   service's dashboard.
+
+Ad blockers can block these scripts. Turn yours off for this test.

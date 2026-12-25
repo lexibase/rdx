@@ -7,6 +7,8 @@ export {
   RdxHomepageProps,
   RdxTranslatedHomepageProps,
   RdxNavbar,
+  RdxAnalytics,
+  RdxAnalyticsScript,
   RdxSeo,
   RdxSite,
   ResolvedRdxConfig,
