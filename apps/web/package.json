@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": "^22.18.0 || ^24.11.0"
+    "node": "^24.11.0 || ^26.13.0"
   },
   "scripts": {
     "dev": "pnpm run docs:prepare && next dev",
@@ -41,7 +41,7 @@
     "@lexibase/rdx-types": "workspace:*",
     "@rdx/eslint-config": "workspace:^",
     "@rdx/typescript-config": "workspace:*",
-    "@types/node": "^22.15.3",
+    "@types/node": "^24.11.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "^9.39.5",

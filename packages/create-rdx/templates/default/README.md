@@ -2,7 +2,7 @@
 
 This documentation site was created with RDX.
 
-Requires Node.js 22.18+ (22.x) or 24.11+ (24.x). Use the latest patch of either line.
+Requires Node.js 24.11+ (24.x) or 26.13+ (26.x). Use the latest patch of either line.
 
 ## Development
 

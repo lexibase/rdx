@@ -25,7 +25,7 @@ pnpm dev
 :::
 
 Use a Node.js version supported by the repository's `engines` field. The tested
-CI environments use Linux/Node 22 and Windows/Node 24.
+CI environments use Linux/Node 26 and Windows/Node 24.
 
 ## What runs locally?
 
@@ -68,7 +68,7 @@ Release test artifacts are retained for inspection under
 
 ## Pull request checks
 
-GitHub Actions runs the same checks on Ubuntu with Node.js 22 and Windows with
+GitHub Actions runs the same checks on Ubuntu with Node.js 26 and Windows with
 Node.js 24 for pull requests and pushes to `main`. Each runner installs the
 pnpm version in `packageManager` and uses the frozen workspace lockfile. It runs
 `pnpm check` and `pnpm test:release --install --i18n`. Dependency and build
