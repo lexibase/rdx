@@ -1,7 +1,7 @@
 ---
 title: Migrating from RDX 7 to 8
 navTitle: Migrating to v8
-description: Move rdx.config.ts to its new groups, create the homepage file, rename translation folders, and remove unused code from pages when upgrading to RDX 8.
+description: Update Node.js, move rdx.config.ts to its new groups, create the homepage file, rename translation folders, and remove unused code from pages when upgrading to RDX 8.
 order: 92 # 100 minus the major: newer migrations list first
 highlighting: new
 ---
@@ -10,8 +10,32 @@ RDX 8 groups the options of `rdx.config.ts` by subject. Your documents,
 published editions, and URLs do not change.
 
 Follow the steps in order. A project without a homepage, other languages, or
-custom version folders only needs to update RDX, move the options, and check
+custom version folders only needs to update Node.js and RDX, move the options, and check
 its pages.
+
+## Update Node.js
+
+RDX 8 supports Node.js **24.11+ (24.x)** and **26.13+ (26.x)**. Node.js 22 is no
+longer supported. Check your version:
+
+```bash
+node --version
+```
+
+If it is older, install a supported version from
+[nodejs.org](https://nodejs.org/en/download). Then update `engines` in your
+`package.json`:
+
+```json title="package.json"
+{
+  "engines": {
+    "node": "^24.11.0 || ^26.13.0"
+  }
+}
+```
+
+Change the version in your CI and hosting settings too. Some hosts, such as
+Render, choose it from `engines`.
 
 ## Update RDX
 

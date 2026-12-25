@@ -100,7 +100,7 @@
 
 ## Environment
 
-- pnpm is pinned to 12.21.0 by `packageManager`. Supported Node: `^22.18.0 || ^24.11.0`. CI runs on Ubuntu and Windows; see `.github/workflows/ci.yml`.
+- pnpm is pinned to 12.21.0 by `packageManager`. Supported Node: `^24.11.0 || ^26.13.0`. CI runs on Ubuntu and Windows; see `.github/workflows/ci.yml`.
 - pnpm overrides and settings live in `pnpm-workspace.yaml`, not in the `pnpm.overrides` field of `package.json`.
 - At the root of this monorepo, `pnpm check` is the full workspace suite. In a project created by the CLI, `pnpm check` runs `rdx check`. They are different commands.
 - Packages whose tests import `dist` must be built after a change. Use each package's own ESLint: running it from `apps/web` can skip files outside that base.

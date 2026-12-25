@@ -106,7 +106,7 @@ export default function VideoFirst({
     },
   ]
   const requirements = [
-    t('Node.js 22 or 24'),
+    t('Node.js 24 or 26'),
     'TypeScript',
     t('Browser or curl'),
   ]

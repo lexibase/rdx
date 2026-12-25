@@ -28,7 +28,7 @@ test('public packages, development and generated projects share the tested Node 
     'packages/create-rdx/templates/default/package.json',
   ]) {
     const pkg = await manifest(filename)
-    assert.equal(pkg.engines.node, '^22.18.0 || ^24.11.0', filename)
+    assert.equal(pkg.engines.node, '^24.11.0 || ^26.13.0', filename)
   }
 })
 

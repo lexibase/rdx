@@ -3,7 +3,7 @@
   "version": "4.4.0",
   "type": "module",
   "engines": {
-    "node": "^22.18.0 || ^24.11.0"
+    "node": "^24.11.0 || ^26.13.0"
   },
   "description": "The shared RDX documentation theme and UI components.",
   "license": "MIT",
@@ -58,7 +58,7 @@
     "@rdx/eslint-config": "workspace:*",
     "@rdx/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^22.15.3",
+    "@types/node": "^24.11.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "^9.39.5",

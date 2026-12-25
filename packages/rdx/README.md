@@ -42,5 +42,5 @@ it captures all configured language trees in one snapshot operation.
 
 ## Requirements
 
-Requires Node.js 22.18+ (22.x) or 24.11+ (24.x). Advanced applications can continue
+Requires Node.js 24.11+ (24.x) or 26.13+ (26.x). Advanced applications can continue
 using the lower-level runtime and UI packages directly.
