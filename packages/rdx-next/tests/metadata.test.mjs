@@ -14,7 +14,7 @@ const { createRdxProject } = await jiti.import('@lexibase/rdx-core')
 test('historical editions defer redirects to the page without looking up metadata', () => {
   const project = {
     rootDir: '/missing',
-    config: {},
+    config: { site: {} },
     sources: [
       {
         id: 'old',
@@ -31,11 +31,10 @@ test('historical editions defer redirects to the page without looking up metadat
   )
 })
 
-test('applicationName supplies browser titles without inventing canonical or localhost URLs', () => {
+test('site.name supplies browser titles without inventing canonical or localhost URLs', () => {
   assert.deepEqual(
     getRdxMetadata({
-      metadata: { applicationName: 'Docs' },
-      description: 'Learn',
+      site: { name: 'Docs', description: 'Learn' },
     }),
     {
       title: { default: 'Docs', template: '%s | Docs' },
@@ -45,18 +44,20 @@ test('applicationName supplies browser titles without inventing canonical or loc
     }
   )
   assert.equal(
-    getRdxMetadata({ metadata: { applicationName: 'Docs' } }).metadataBase,
+    getRdxMetadata({ site: { name: 'Docs' } }).metadataBase,
     undefined
   )
 })
 
 test('configured metadata reaches Next with social defaults, explicit overrides, and no config mutation', () => {
   const config = {
-    description: 'Learn',
-    metadata: {
-      applicationName: 'Docs',
+    site: {
+      name: 'Docs',
+      description: 'Learn',
       since: 2004,
-      metadataBase: 'https://docs.example.com',
+      url: 'https://docs.example.com',
+    },
+    seo: {
       authors: [{ name: 'Team' }],
       keywords: ['docs'],
       icons: { icon: '/favicon.ico' },
@@ -73,17 +74,18 @@ test('configured metadata reaches Next with social defaults, explicit overrides,
   assert.equal(metadata.openGraph.description, 'Learn')
   assert.equal(metadata.twitter.title, 'Docs')
   assert.deepEqual(metadata.robots, { index: true, follow: true })
-  assert.deepEqual(metadata.icons, config.metadata.icons)
-  assert.deepEqual(metadata.authors, config.metadata.authors)
+  assert.deepEqual(metadata.icons, config.seo.icons)
+  assert.deepEqual(metadata.authors, config.seo.authors)
   assert.equal(metadata.alternates, undefined)
   assert.equal(metadata.openGraph.url, undefined)
   assert.deepEqual(config, before)
 })
 
-test('renaming applicationName updates browser and social defaults together', () => {
+test('renaming the site updates browser and social defaults together', () => {
   for (const name of ['Docs', 'Renamed project']) {
     const metadata = getRdxMetadata({
-      metadata: { applicationName: name, openGraph: {}, twitter: {} },
+      site: { name },
+      seo: { openGraph: {}, twitter: {} },
     })
     assert.deepEqual(metadata.title, {
       default: name,
@@ -97,9 +99,8 @@ test('renaming applicationName updates browser and social defaults together', ()
 
 test('page previews replace site text while preserving social images, locale and card options', () => {
   const config = {
-    description: 'Site description',
-    metadata: {
-      applicationName: 'Docs',
+    site: { name: 'Docs', description: 'Site description' },
+    seo: {
       openGraph: {
         title: 'Site preview',
         description: 'Site preview description',
@@ -128,8 +129,8 @@ test('page previews replace site text while preserving social images, locale and
   const metadata = getPageMetadata(config, page)
   assert.deepEqual(metadata, {
     ...page,
-    openGraph: { ...before.metadata.openGraph, ...page },
-    twitter: { ...before.metadata.twitter, ...page },
+    openGraph: { ...before.seo.openGraph, ...page },
+    twitter: { ...before.seo.twitter, ...page },
   })
   assert.deepEqual(config, before)
   assert.equal(
@@ -139,7 +140,7 @@ test('page previews replace site text while preserving social images, locale and
   )
   assert.deepEqual(
     getPageMetadata(
-      { metadata: { applicationName: 'Docs' } },
+      { site: { name: 'Docs' } },
       { title: 'Minimal page', description: '' }
     ),
     {
@@ -187,8 +188,7 @@ test('document metadata follows live and plugin sources, frontmatter and filenam
   )
   const project = await createRdxProject(
     {
-      metadata: { applicationName: 'My docs' },
-      description: 'Site description',
+      site: { name: 'My docs', description: 'Site description' },
       plugins: [
         {
           name: 'snapshot-fixture',
@@ -276,7 +276,7 @@ test('empty documentation inherits site metadata and generated routes export gen
   const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rdx-empty-metadata-'))
   t.after(() => fs.rmSync(rootDir, { recursive: true, force: true }))
   const project = await createRdxProject(
-    { metadata: { applicationName: 'Empty' } },
+    { site: { name: 'Empty' } },
     { rootDir }
   )
   assert.deepEqual(getDocumentMetadata({ project }), {

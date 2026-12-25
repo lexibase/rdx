@@ -44,7 +44,7 @@ export function createDocumentation(
     )
   }
 
-  const messages = getMessages(project.config.lang)
+  const messages = getMessages(project.config.site.lang)
   const editions = project.sources
     .filter((source) => source.redirectTo === undefined)
     .map((source) => ({
@@ -161,7 +161,7 @@ export function createDocumentation(
 
   return {
     syntaxGrammars: project.syntaxGrammars,
-    syntaxThemes: project.config.syntaxHighlighting?.themes,
+    syntaxThemes: project.config.docs.code?.themes,
     checkOptions(): DocumentationCheckOptions {
       const published =
         editions.find((edition) => edition.kind === 'version') ?? editions[0]!

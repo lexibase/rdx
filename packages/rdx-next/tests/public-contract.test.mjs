@@ -43,27 +43,27 @@ test('published server entry points preserve the documented public API without l
   assert.equal(typeof search.buildSearchIndex, 'function')
 })
 
-test('configuration identity, aliases and opt-in defaults remain compatible', () => {
+test('configuration identity, defaults and validation match the public contract', () => {
   const input = {
-    metadata: { applicationName: 'Public contract' },
+    site: { name: 'Public contract' },
     plugins: [],
   }
   assert.equal(runtimeConfig.defineConfig(input), input)
   const resolved = config.resolveConfig(input)
   assert.equal('docsDir' in resolved, false)
-  assert.equal(resolved.lang, 'en')
-  assert.equal(resolved.TOC, false)
-  assert.equal(resolved.search, false)
-  assert.equal(resolved.homepage?.enabled ?? false, false)
-  assert.equal(resolved.theme.defaultTheme, 'system')
+  assert.equal(resolved.site.lang, 'en')
+  assert.equal(resolved.docs.toc, true)
+  assert.equal(resolved.docs.search, true)
+  assert.equal(resolved.homepage, false)
+  assert.equal(resolved.theme, 'system')
   assert.deepEqual(resolved.plugins, [])
   assert.throws(
     () =>
       runtimeConfig.defineConfig({
-        metadata: { applicationName: 'Docs' },
-        search: 'true',
+        site: { name: 'Docs' },
+        docs: { search: 'true' },
       }),
-    /search must be a boolean/
+    /docs.search must be a boolean/
   )
 })
 

@@ -52,9 +52,9 @@ Set a [bundled Shiki theme](https://shiki.style/themes) for either appearance in
 `rdx.config.ts`. For example, use Catppuccin Mocha in dark mode:
 
 ```ts title="rdx.config.ts"
-syntaxHighlighting: {
-  themes: {
-    dark: 'catppuccin-mocha',
+docs: {
+  code: {
+    themes: { dark: 'catppuccin-mocha' },
   },
 },
 ```
@@ -85,9 +85,11 @@ Save a TextMate JSON grammar in your project, for example at
 Add the grammar to your existing `defineConfig` options:
 
 ```ts title="rdx.config.ts"
-syntaxHighlighting: {
-  languages: {
-    'task-example': './grammars/task-example.tmLanguage.json',
+docs: {
+  code: {
+    languages: {
+      'task-example': './grammars/task-example.tmLanguage.json',
+    },
   },
 },
 ```
@@ -121,8 +123,8 @@ the header:
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  search: true,
+  site: { name: 'My documentation' },
+  theme: 'dark',
 })
 ```
 ````
@@ -131,8 +133,8 @@ export default defineConfig({
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  search: true,
+  site: { name: 'My documentation' },
+  theme: 'dark',
 })
 ```
 

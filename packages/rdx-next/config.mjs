@@ -205,7 +205,9 @@ export async function getRdxTracingConfig({
     })
   }
   return {
-    ...(project.config.basePath ? { basePath: project.config.basePath } : {}),
+    ...(project.config.site.basePath
+      ? { basePath: project.config.site.basePath }
+      : {}),
     ...(aliases.length || redirects.length
       ? { redirects: async () => [...aliases, ...redirects] }
       : {}),

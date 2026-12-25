@@ -31,7 +31,7 @@ export function activateI18n(source, locales) {
   return editPluginConfig(
     source,
     localization,
-    JSON.stringify({ locales }, null, 2)
+    `{ locales: [${locales.map((code) => `'${code}'`).join(', ')}] }`
   )
 }
 
@@ -48,7 +48,7 @@ function unwrap(node) {
 // Edit only known literal shapes; never print/reconstruct the user's entire file.
 function editPluginConfig(source, plugin, argument = '', inspect = false) {
   const { packageName, name: pluginName, label } = plugin
-  const manual = `Cannot safely edit rdx.config.ts. Add "import { ${pluginName} } from '${packageName}'" and ${pluginName}(${pluginName === 'i18n' ? '{ locales: [...] }' : ''}) to plugins manually, then run rdx prepare.`
+  const manual = `Cannot safely edit rdx.config.ts. Add "import { ${pluginName} } from '${packageName}'" and ${pluginName}(${pluginName === 'i18n' ? "{ locales: ['es-ES'] }" : ''}) to plugins manually, then run rdx prepare.`
   const file = ts.createSourceFile(
     'rdx.config.ts',
     source,
@@ -139,7 +139,21 @@ function editPluginConfig(source, plugin, argument = '', inspect = false) {
     if (matches.length === 1) return inspect ? { configured: true } : source
   }
   if (inspect) {
-    const languages = properties.filter((entry) => entry.name.text === 'lang')
+    const sites = properties.filter((entry) => entry.name.text === 'site')
+    const site = sites.length === 1 ? unwrap(sites[0].initializer) : undefined
+    if (
+      !site ||
+      !ts.isObjectLiteralExpression(site) ||
+      site.properties.some(
+        (entry) =>
+          !ts.isPropertyAssignment(entry) ||
+          ts.isComputedPropertyName(entry.name)
+      )
+    )
+      throw new Error(manual)
+    const languages = site.properties.filter(
+      (entry) => entry.name.text === 'lang'
+    )
     if (languages.length > 1) throw new Error(manual)
     const language = languages.length
       ? unwrap(languages[0].initializer)

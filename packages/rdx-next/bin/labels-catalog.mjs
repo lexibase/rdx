@@ -30,7 +30,7 @@ export async function syncLabelCatalogs(
   )
   const updates = []
   for (const folder of catalogFolders(project)) {
-    const lang = folder ? languages.get(folder) : project.config.lang
+    const lang = folder ? languages.get(folder) : project.config.site.lang
     const file = labelsFile(folder)
     const target = path.join(project.rootDir, file)
     const info = await lstat(target).catch((error) => {

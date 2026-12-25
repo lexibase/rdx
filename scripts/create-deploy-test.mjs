@@ -113,17 +113,14 @@ export async function createDeployTest({ from, out }) {
     'versioned_docs',
     'versions.json',
     'rdx.config.ts',
-    'home.tsx',
+    'components',
   ]
   for (const name of content) {
     const info = await exists(path.join(source, name))
     if (info?.isSymbolicLink())
       throw new Error(`Source links cannot be exported: ${name}`)
   }
-  let config = await readFile(path.join(source, 'rdx.config.ts'), 'utf8')
-  config = config
-    .replace(/\bsearch:\s*false\b/, 'search: true')
-    .replace(/\bTOC:\s*false\b/, 'TOC: true')
+  const config = await readFile(path.join(source, 'rdx.config.ts'), 'utf8')
   const references = Object.fromEntries(
     archives.map(({ name, file }) => [name, `file:vendor/${file}`])
   )

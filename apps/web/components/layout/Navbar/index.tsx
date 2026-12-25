@@ -9,17 +9,17 @@ import { NavbarLinks, NavbarTemplatesLink } from './links'
 import { NavbarSearch } from './search'
 
 export function Navbar() {
-  const logo = config.navbar.logo
+  const logo = config.navbar?.logo
   return (
     <SharedNavbar
-      lang={config.lang}
-      title={config.navbar.title ?? ''}
+      lang={config.site.lang}
+      title={config.navbar?.title ?? ''}
       search={
-        config.search ? (
+        config.docs?.search !== false ? (
           <NavbarSearch indexBase={withBasePath('/rdx-search', basePath)} />
         ) : undefined
       }
-      siteTitle={config.metadata.applicationName}
+      siteTitle={config.site.name}
       logo={
         <BrandLogo
           source={
@@ -32,8 +32,8 @@ export function Navbar() {
       versionMenu={<DropdownVersion />}
       docsLink={<NavbarLinks />}
       changelogHref="/changelog"
-      github={config.navbar.actions?.github}
-      showToggleMode={config.navbar.actions?.showToggleMode}
+      github={config.navbar?.github}
+      themeToggle={config.navbar?.themeToggle}
     />
   )
 }

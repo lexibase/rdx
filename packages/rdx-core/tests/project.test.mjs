@@ -28,56 +28,56 @@ async function fixture(t) {
 }
 
 test('edit links use the live file path within the project', () => {
-  const metadata = { applicationName: 'Docs' }
+  const site = { name: 'Docs' }
   const baseUrl = 'https://github.com/example/docs/edit/main/apps/web/'
   const rootDir = path.resolve('example-project')
-  const file = path.join(rootDir, 'locale', 'ptbr', 'docs', 'Quick start #1.md')
+  const file = path.join(
+    rootDir,
+    'locale',
+    'pt-br',
+    'docs',
+    'Quick start #1.md'
+  )
   const source = { id: 'current' }
   const project = {
     rootDir,
-    config: resolveConfig({ metadata, editPage: { baseUrl } }),
+    config: resolveConfig({ site, docs: { editLink: baseUrl } }),
   }
   assert.equal(
     getEditPageHref(project, source, file),
-    `${baseUrl}locale/ptbr/docs/Quick%20start%20%231.md`
+    `${baseUrl}locale/pt-br/docs/Quick%20start%20%231.md`
   )
   assert.equal(getEditPageHref(project, { id: '1.0.0' }, file), undefined)
   assert.equal(
     getEditPageHref(project, source, path.resolve('outside.md')),
     undefined
   )
-  for (const editPage of [undefined, false]) {
-    assert.equal(
-      getEditPageHref(
-        { rootDir, config: resolveConfig({ metadata, editPage }) },
-        source,
-        file
-      ),
-      undefined
-    )
-  }
+  assert.equal(
+    getEditPageHref({ rootDir, config: resolveConfig({ site }) }, source, file),
+    undefined
+  )
   for (const baseUrl of [
     'javascript:alert(1)',
     'https://user@example.com/edit/main',
     'https://example.com/edit/main?ref=main',
   ]) {
     assert.throws(
-      () => resolveConfig({ metadata, editPage: { baseUrl } }),
-      /editPage\.baseUrl/
+      () => resolveConfig({ site, docs: { editLink: baseUrl } }),
+      /docs\.editLink/
     )
   }
 })
 
-test('configuration defaults and legacy runtime config objects remain usable', () => {
-  const input = { metadata: { applicationName: 'RDX' } }
+test('configuration defaults enable search and the table of contents', () => {
+  const input = { site: { name: 'RDX' } }
   assert.equal(defineConfig(input), input)
   assert.deepEqual(resolveConfig(input), {
-    metadata: { applicationName: 'RDX' },
-    TOC: false,
-    search: false,
-    description: '',
-    lang: 'en',
-    theme: { defaultTheme: 'system' },
+    site: { name: 'RDX', description: '', lang: 'en' },
+    navbar: {},
+    homepage: false,
+    docs: { search: true, toc: true },
+    theme: 'system',
+    seo: {},
     plugins: [],
   })
 })
@@ -115,7 +115,7 @@ test('numbered source names order the sidebar without becoming route segments', 
     detail
   )
 
-  const translated = path.join(root, 'locale/ptbr/docs')
+  const translated = path.join(root, 'locale/pt-br/docs')
   const translatedCategory = path.join(translated, '04-getting-started')
   await mkdir(translatedCategory, { recursive: true })
   const translatedIntro = path.join(translatedCategory, '03-intro.md')
@@ -173,7 +173,7 @@ test('historical prefixes resolve content but do not multiply static pages, and 
     redirectTo: '1.1.0',
   }
   const input = (entries) => ({
-    metadata: { applicationName: 'Test' },
+    site: { name: 'Test' },
     plugins: [
       { name: 'releases', apiVersion: 1, setup: () => ({ sources: entries }) },
     ],
@@ -221,7 +221,7 @@ test('a plugin can replace the live docs with one of its published editions', as
     setup: () => ({ sources: [release, alias], liveRedirect }),
   })
   const input = (...plugins) => ({
-    metadata: { applicationName: 'Test' },
+    site: { name: 'Test' },
     plugins,
   })
   const project = await createRdxProject(input(plugin('1.1.0')), { rootDir })
@@ -253,81 +253,44 @@ test('a plugin can replace the live docs with one of its published editions', as
 test('docsDir is rejected even when it repeats the fixed docs/ convention', () => {
   for (const docsDir of ['docs', 'content', '..', undefined])
     assert.throws(
-      () => resolveConfig({ metadata: { applicationName: 'Docs' }, docsDir }),
+      () => resolveConfig({ site: { name: 'Docs' }, docsDir }),
       /docsDir is not configurable.*docs\//
     )
 })
 
-test('TOC is opt-in and accepts only booleans', () => {
-  assert.equal(
-    resolveConfig({ metadata: { applicationName: 'Docs' } }).TOC,
-    false
-  )
-  for (const TOC of [true, false])
-    assert.equal(
-      resolveConfig({ metadata: { applicationName: 'Docs' }, TOC }).TOC,
-      TOC
-    )
-  for (const TOC of ['false', 0, 1, null, {}])
-    assert.throws(
-      () => resolveConfig({ metadata: { applicationName: 'Docs' }, TOC }),
-      /TOC must be a boolean/
-    )
-})
-
-test('search is opt-in and accepts only booleans', () => {
-  assert.equal(
-    resolveConfig({ metadata: { applicationName: 'Docs' } }).search,
-    false
-  )
-  for (const search of [true, false])
-    assert.equal(
-      resolveConfig({ metadata: { applicationName: 'Docs' }, search }).search,
-      search
-    )
-  for (const search of ['true', 1, null, {}, []])
-    assert.throws(
-      () => resolveConfig({ metadata: { applicationName: 'Docs' }, search }),
-      /search must be a boolean/
-    )
+test('boolean options accept only booleans', () => {
+  const site = { name: 'Docs' }
+  for (const value of [true, false]) {
+    const docs = { search: value, toc: value }
+    const config = resolveConfig({ site, docs, homepage: value })
+    assert.deepEqual(config.docs, docs)
+    assert.equal(config.homepage, value)
+  }
+  for (const value of ['true', 0, 1, null, []]) {
+    for (const [input, field] of [
+      [{ docs: { search: value } }, 'docs.search'],
+      [{ docs: { toc: value } }, 'docs.toc'],
+      [{ homepage: value }, 'homepage'],
+      [{ navbar: { themeToggle: value } }, 'navbar.themeToggle'],
+    ])
+      assert.throws(
+        () => resolveConfig({ site, ...input }),
+        (error) => error.message.includes(`${field} must be a boolean`)
+      )
+  }
 })
 
 test('invalid options fail with the exact configuration field', () => {
+  const site = { name: 'Docs' }
   for (const [input, field] of [
-    [{}, 'metadata'],
-    [
-      { metadata: { applicationName: 'Docs' }, docsDirectory: 'content' },
-      'docsDirectory',
-    ],
-    [
-      {
-        metadata: { applicationName: 'Docs' },
-        theme: { defaultTheme: ['dark'] },
-      },
-      'theme.defaultTheme',
-    ],
-    [
-      {
-        metadata: { applicationName: 'Docs' },
-        navbar: {
-          actions: { github: { visible: 'yes', url: 'https://github.com' } },
-        },
-      },
-      'github.visible',
-    ],
-    [
-      {
-        metadata: { applicationName: 'Docs' },
-        navbar: {
-          actions: { github: { visible: true, url: 'javascript:alert(1)' } },
-        },
-      },
-      'github.url',
-    ],
-    [
-      { metadata: { applicationName: 'Docs' }, plugins: ['not-a-plugin'] },
-      'plugins[0]',
-    ],
+    [{}, 'site.name is required'],
+    [{ site, docsDirectory: 'content' }, 'docsDirectory'],
+    [{ site, theme: 'purple' }, 'theme must be'],
+    [{ site, theme: ['dark'] }, 'theme must be'],
+    [{ site, docs: { TOC: true } }, 'docs.TOC'],
+    [{ site, docs: { code: { wrap: true } } }, 'docs.code.wrap'],
+    [{ site, navbar: { links: [] } }, 'navbar.links'],
+    [{ site, plugins: ['not-a-plugin'] }, 'plugins[0]'],
   ])
     assert.throws(
       () => resolveConfig(input),
@@ -336,112 +299,112 @@ test('invalid options fail with the exact configuration field', () => {
     )
 })
 
-test('GitHub accepts only HTTP(S) URLs or the explicit placeholder', () => {
-  for (const url of [
-    '#',
+test('GitHub accepts only HTTP(S) URLs and is omitted to hide the button', () => {
+  for (const github of [
     'https://github.com/lexibase/rdx',
     'http://localhost:3000',
-  ]) {
-    const config = resolveConfig({
-      metadata: { applicationName: 'Docs' },
-      navbar: {
-        actions: { github: { visible: true, url }, showToggleMode: true },
-      },
-    })
-    assert.equal(config.navbar.actions.github.url, url)
-    assert.equal(config.navbar.actions.showToggleMode, true)
-  }
-  for (const url of [
-    '#repository',
+  ])
+    assert.equal(
+      resolveConfig({ site: { name: 'Docs' }, navbar: { github } }).navbar
+        .github,
+      github
+    )
+  for (const github of [
+    '#',
     '/repo',
     '//example.com',
     'javascript:alert(1)',
     'https://',
+    'https://user:secret@example.com',
     '',
   ])
     assert.throws(
-      () =>
-        resolveConfig({
-          metadata: { applicationName: 'Docs' },
-          navbar: { actions: { github: { visible: true, url } } },
-        }),
-      /github.url/
+      () => resolveConfig({ site: { name: 'Docs' }, navbar: { github } }),
+      /navbar\.github/
     )
 })
 
-test('homepage is opt-in and validates labels, nested options and safe button URLs', () => {
-  assert.equal(
-    resolveConfig({ metadata: { applicationName: 'Docs' } }).homepage,
-    undefined
+test('every RDX 7 option is reported once, with its new place', () => {
+  assert.throws(
+    () =>
+      resolveConfig({
+        description: 'Docs',
+        lang: 'pt-BR',
+        basePath: '/tool',
+        TOC: true,
+        search: true,
+        editPage: { baseUrl: 'https://example.com/edit' },
+        syntaxHighlighting: { themes: { dark: 'nord' } },
+        theme: { defaultTheme: 'dark' },
+        homepage: { enabled: true, component: () => null },
+        metadata: {
+          applicationName: 'Docs',
+          metadataBase: 'https://example.com',
+          icons: {},
+        },
+        navbar: {
+          title: 'Docs',
+          actions: {
+            showToggleMode: true,
+            github: { visible: true, url: '#' },
+          },
+        },
+      }),
+    ({ name, message }) => {
+      assert.equal(name, 'RdxConfigError')
+      for (const line of [
+        'description -> site.description',
+        'lang -> site.lang',
+        'basePath -> site.basePath',
+        'TOC -> docs.toc',
+        'search -> docs.search',
+        'editPage.baseUrl -> docs.editLink',
+        'syntaxHighlighting.themes -> docs.code.themes',
+        'theme.defaultTheme -> theme',
+        'homepage.enabled -> homepage: true',
+        'homepage.component -> removed',
+        'metadata.applicationName -> site.name',
+        'metadata.metadataBase -> site.url',
+        'metadata.icons -> seo.icons',
+        'navbar.actions.github -> navbar.github',
+        'navbar.actions.showToggleMode -> navbar.themeToggle',
+      ])
+        assert.ok(message.includes(`\n  ${line}`), line)
+      return true
+    }
   )
-  const homepage = {
-    enabled: true,
-    title: 'Welcome',
-    description: '',
-    buttons: [
-      { label: 'Docs', href: '/docs' },
-      { label: 'Source', href: 'https://github.com/lexibase/rdx' },
-    ],
-  }
-  assert.deepEqual(
-    resolveConfig({ metadata: { applicationName: 'Docs' }, homepage }).homepage,
-    homepage
-  )
-  assert.equal(
-    resolveConfig({
-      metadata: { applicationName: 'Docs' },
-      homepage: { enabled: false },
-    }).homepage.enabled,
-    false
-  )
-  for (const homepage of [
-    null,
-    { enabled: 'yes' },
-    { title: '' },
-    { extra: true },
-    { buttons: {} },
-    { buttons: [{ label: '', href: '/docs' }] },
-    ...[
-      'javascript:alert(1)',
-      '//evil.test',
-      '/\\evil.test',
-      'https://',
-      '/docs\n',
-      'relative',
-    ].map((href) => ({ buttons: [{ label: 'Go', href }] })),
+  for (const [input, line] of [
+    [{ editPage: false }, 'editPage -> docs.editLink'],
+    [{ theme: {} }, 'theme -> remove'],
+    [{ metadata: null }, 'metadata -> site and seo'],
+    [{ navbar: { actions: {} } }, 'navbar.actions -> navbar.github'],
+    [{ title: 'Docs' }, 'title -> site.name'],
   ])
     assert.throws(
-      () => resolveConfig({ metadata: { applicationName: 'Docs' }, homepage }),
-      /homepage/
+      () => resolveConfig({ site: { name: 'Docs' }, ...input }),
+      (error) => error.message.includes(line)
     )
 })
 
-test('project-owned homepage and navbar components are preserved without executing them', () => {
-  const Home = () => {
+test('navbar logo components are preserved without executing them', () => {
+  const Logo = () => {
     throw new Error('must not execute during validation')
   }
-  const Logo = () => null
-  const config = resolveConfig({
-    metadata: { applicationName: 'Docs' },
-    homepage: { enabled: true, component: Home },
-    navbar: { logo: Logo, actions: { showToggleMode: true } },
-  })
-  assert.equal(config.homepage.component, Home)
-  assert.equal(config.navbar.logo, Logo)
-  for (const input of [
-    { homepage: { component: './home.tsx' } },
-    {
-      homepage: {
-        component: { $$typeof: Symbol.for('react.transitional.element') },
-      },
-    },
-    { navbar: { logo: 'logo.svg' } },
-    { navbar: { actions: { showToggleMode: 'yes' } } },
-  ])
-    assert.throws(
-      () => resolveConfig({ metadata: { applicationName: 'Docs' }, ...input }),
-      /homepage.component|navbar.logo|showToggleMode/
-    )
+  const site = { name: 'Docs' }
+  assert.equal(
+    resolveConfig({ site, navbar: { logo: Logo } }).navbar.logo,
+    Logo
+  )
+  assert.throws(
+    () =>
+      resolveConfig({
+        site,
+        navbar: {
+          logo: { $$typeof: Symbol.for('react.transitional.element') },
+        },
+      }),
+    /navbar.logo/
+  )
 })
 
 test('plain projects ignore versions.json and always read live content from docs/', async (t) => {
@@ -453,7 +416,7 @@ test('plain projects ignore versions.json and always read live content from docs
   )
   await writeFile(path.join(rootDir, 'versions.json'), 'not even json')
   const project = await createRdxProject(
-    { metadata: { applicationName: 'Docs' } },
+    { site: { name: 'Docs' } },
     { rootDir, command: 'prepare' }
   )
   assert.deepEqual(getProjectDocsPaths(project), ['guides/intro'])
@@ -480,7 +443,7 @@ test('plugins declare project-relative runtime files without needing to add a co
   })
   const project = await createRdxProject(
     {
-      metadata: { applicationName: 'Files' },
+      site: { name: 'Files' },
       plugins: [plugin(['meta/manifest.json', 'meta/manifest.json'])],
     },
     { rootDir }
@@ -496,7 +459,7 @@ test('plugins declare project-relative runtime files without needing to add a co
     await assert.rejects(
       createRdxProject(
         {
-          metadata: { applicationName: 'Files' },
+          site: { name: 'Files' },
           plugins: [plugin(runtimeFiles)],
         },
         { rootDir }
@@ -516,7 +479,7 @@ test('plugin hooks run in order and contribute generic content sources', async (
   )
   const project = await createRdxProject(
     {
-      metadata: { applicationName: 'Docs' },
+      site: { name: 'Docs' },
       plugins: [
         {
           name: 'first',
@@ -563,7 +526,7 @@ test('plugin routes cannot hide live documentation categories', async (t) => {
   await assert.rejects(
     createRdxProject(
       {
-        metadata: { applicationName: 'Docs' },
+        site: { name: 'Docs' },
         plugins: [
           {
             name: 'conflicting',
@@ -637,17 +600,11 @@ test('duplicate plugins, unsupported APIs, reserved commands, unsafe paths and s
     ],
   ])
     await assert.rejects(
-      createRdxProject(
-        { metadata: { applicationName: 'Docs' }, plugins },
-        { rootDir }
-      ),
+      createRdxProject({ site: { name: 'Docs' }, plugins }, { rootDir }),
       /Invalid rdx.config.ts/
     )
   await assert.rejects(
-    createRdxProject(
-      { metadata: { applicationName: 'Docs' }, docsDir: '..' },
-      { rootDir }
-    ),
+    createRdxProject({ site: { name: 'Docs' }, docsDir: '..' }, { rootDir }),
     /docsDir/
   )
 })
@@ -658,7 +615,7 @@ test('plugin route prefixes cannot hide a live Markdown page', async (t) => {
   await assert.rejects(
     createRdxProject(
       {
-        metadata: { applicationName: 'Docs' },
+        site: { name: 'Docs' },
         plugins: [
           {
             name: 'fixture',
@@ -690,8 +647,7 @@ test('navbar logos accept public image URLs or React components and reject inval
     '/logo.avif',
   ])
     assert.equal(
-      resolveConfig({ metadata: { applicationName: 'Docs' }, navbar: { logo } })
-        .navbar.logo,
+      resolveConfig({ site: { name: 'Docs' }, navbar: { logo } }).navbar.logo,
       logo
     )
   for (const logo of [
@@ -709,7 +665,7 @@ test('navbar logos accept public image URLs or React components and reject inval
     assert.throws(
       () =>
         resolveConfig({
-          metadata: { applicationName: 'Docs' },
+          site: { name: 'Docs' },
           navbar: { logo },
         }),
       /navbar.logo/

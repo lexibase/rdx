@@ -2,11 +2,12 @@ export { defineConfig } from '@lexibase/rdx-core/config'
 export { withBasePath } from '@lexibase/rdx-core'
 export type {
   RDXConfig,
-  RdxHomepage,
+  RdxDocs,
   RdxHomepageProps,
   RdxTranslatedHomepageProps,
-  RdxMetadata,
-  RdxRuntimeConfig,
+  RdxNavbar,
+  RdxSeo,
+  RdxSite,
   RdxPlugin,
   RdxPluginContext,
 } from '@lexibase/rdx-types'

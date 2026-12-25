@@ -55,8 +55,8 @@ Keep these files together and import each component where you use it. For a
 custom logo, import `Logo` from `./components/logo` in `rdx.config.ts` and assign
 it to `navbar.logo`.
 
-For a custom homepage, create `components/home.tsx`. Import it from
-`./components/home` in `rdx.config.ts` and assign it to `homepage.component`.
+For a homepage, create `components/home.tsx` and set `homepage: true` in
+`rdx.config.ts`. RDX loads that file by itself.
 Keep the other React components used by your homepage in `components/` as well.
 
 ## The internal application

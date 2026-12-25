@@ -5,7 +5,7 @@ import config from '@/rdx.config'
 import { getDocumentation } from './docs'
 
 export async function searchVersions() {
-  return config.search
+  return config.docs?.search !== false
     ? (await getDocumentation()).editions.map((edition) => ({
         source: edition.id,
       }))
@@ -14,7 +14,7 @@ export async function searchVersions() {
 
 export async function showcaseSearchResponse(source: string) {
   if (
-    !config.search ||
+    config.docs?.search === false ||
     !(await searchVersions()).some((entry) => entry.source === source)
   )
     return new Response(null, { status: 404 })

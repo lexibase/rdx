@@ -36,7 +36,7 @@ primary `lang`, asks for additional language tags and creates translation
 directories with `.gitkeep` files for empty trees. `--locales en,es-ES` supplies
 additional languages noninteractively. Existing configurations and authored
 translations are preserved; add later languages directly to `locales` and
-`locale/<folder>/docs/`. The main project creator asks only for a project name.
+`locale/<language>/docs/`. The main project creator asks only for a project name.
 
 First plugin installation follows the installed runtime: stable releases use
 `latest`, betas use `beta`, and release candidates use `rc`. Unknown prerelease
@@ -50,12 +50,12 @@ through `@lexibase/rdx-ui`: logo, navbar, Base UI version dropdown, mobile/deskt
 sidebar, landing page, MDX styles and theme provider. The adapter owns content
 and route data; it does not implement a parallel UI theme.
 
-Use `homepage: { enabled: true }` in `rdx.config.ts` for the built-in landing
-page, or import a project-owned React component with `homepage.component`.
+Set `homepage: true` in `rdx.config.ts` to show the default export of the
+project's `components/home.tsx` at `/`.
 Without the option, `/` redirects to `/docs`. Additional content sources from
 explicitly configured plugins enable the shared navbar dropdown.
 
-`.rdx/` is generated. Configure the site or edit a project-owned `home.tsx`
+`.rdx/` is generated. Configure the site or edit the project's `components/home.tsx`
 instead of modifying files inside `.rdx/`.
 
 The generated project loader supports both the documentation project root and
@@ -73,7 +73,7 @@ share this directory; snapshots do not copy its contents.
 
 Production builds trace only configured documentation (`.md` and `.mdx`),
 language catalogs (`_labels.json`) and runtime files declared by configured plugins. The versioning
-plugin declares its manifest, including a custom `versionsFile`; current, active
+plugin declares its manifest; current, active
 and archived content sources are included. Live documentation always uses `docs/`;
 custom plugin snapshot paths remain supported without copying the whole project
 into the server deployment.
@@ -89,16 +89,17 @@ project-relative filesystem paths.
 
 ## Site metadata
 
-Configure SEO in `rdx.config.ts`; the generated layout uses Next.js's native
-Metadata API. `metadata.applicationName` is the single site name, while
-`description` sets the default site description at the top level.
+Configure the site in `rdx.config.ts`; the generated layout uses Next.js's
+native Metadata API.
 
 ```ts
 export default defineConfig({
-  description: 'Learn how to use our project.',
-  metadata: {
-    applicationName: 'My documentation',
-    metadataBase: 'https://docs.example.com',
+  site: {
+    name: 'My documentation',
+    description: 'Learn how to use our project.',
+    url: 'https://docs.example.com',
+  },
+  seo: {
     authors: [{ name: 'My team', url: 'https://example.com' }],
     keywords: ['documentation', 'my-project'],
     icons: { icon: '/favicon.ico' },
@@ -111,23 +112,15 @@ export default defineConfig({
 })
 ```
 
-New projects start with `metadata.applicationName` set to the project name.
-This name
-is required and supplies browser titles (including the `%s | Name` page title
-template), social preview defaults, accessible logo labels, the footer and the
-built-in homepage fallback. `navbar.title` is independent and optional. Custom
-homepage components own their contents; RDX does not inject this name into them.
-When upgrading, move the former root `title` into `metadata.applicationName`;
-there is no separate `metadata.title` to repeat. Set
-`metadataBase` to your real public URL when deploying; RDX does not invent a
-production domain or force localhost. Image, favicon and manifest paths refer
-to files you create in `public/`. Nothing creates those assets automatically.
+`site.name` is required and supplies browser titles (including the `%s | Name`
+page title template), social preview defaults, accessible logo labels and the
+footer. `navbar.title` is independent and optional. Set `site.url` to your real
+public address when deploying; RDX does not invent a production domain or force
+localhost. Image, favicon and manifest paths refer to files you create in
+`public/`. Nothing creates those assets automatically.
 
-Supported fields are `metadataBase` (an absolute http(s) string),
-`applicationName`, `authors`, `keywords`, `icons`, `manifest`,
-`openGraph` and `twitter`. TypeScript describes the supported nested options,
-and invalid fields fail during configuration validation. This is a portable
-subset, not an unrestricted pass-through of all Next.js metadata options.
-Open Graph and Twitter inherit `metadata.applicationName` and the site description
-unless explicitly overridden within their own options.
+TypeScript describes the supported `seo` options, and invalid fields fail during
+configuration validation. This is a portable subset, not an unrestricted
+pass-through of all Next.js metadata options. Open Graph and Twitter inherit
+`site.name` and `site.description` unless overridden within their own options.
 No site-wide canonical or fixed Open Graph URL is emitted for every document.

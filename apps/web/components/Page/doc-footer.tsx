@@ -21,7 +21,7 @@ export async function DocFooter({
   lastUpdated?: string
   relatedLinks: { href: string; label: string }[]
 }) {
-  const messages = getMessages(config.lang)
+  const messages = getMessages(config.site.lang)
   const sidebarLinks = await docsIndexer(version)
   const slug = `/docs/${version}/${filename}`
 
@@ -37,17 +37,17 @@ export async function DocFooter({
 
   return (
     <footer className="flex flex-col gap-6 pt-3">
-      <RelatedDocuments links={relatedLinks} lang={config.lang} />
+      <RelatedDocuments links={relatedLinks} lang={config.site.lang} />
       {(editHref || lastUpdated) && (
         <div className="flex flex-col gap-2 not-first:mt-4">
           {editHref && (
             <EditPageLink
               href={editHref}
-              lang={config.lang}
+              lang={config.site.lang}
               className="xl:[body:has([data-rdx-toc])_&]:hidden"
             />
           )}
-          <DocumentLastUpdated date={lastUpdated} lang={config.lang} />
+          <DocumentLastUpdated date={lastUpdated} lang={config.site.lang} />
         </div>
       )}
       <section className="mt-4 mb-10 flex w-full items-center justify-between md:mx-auto md:max-w-page">
@@ -95,9 +95,9 @@ export async function DocFooter({
       </section>
 
       <FooterCredit
-        lang={config.lang}
-        name={config.metadata.applicationName}
-        since={config.metadata.since}
+        lang={config.site.lang}
+        name={config.site.name}
+        since={config.site.since}
       >
         {` · ${messages.developedBy} `}
         <Button
@@ -107,7 +107,7 @@ export async function DocFooter({
           target="_blank"
           rel="noopener noreferrer"
         >
-          {config.metadata.authors[0]?.name}
+          {config.seo?.authors?.[0]?.name}
         </Button>
       </FooterCredit>
     </footer>

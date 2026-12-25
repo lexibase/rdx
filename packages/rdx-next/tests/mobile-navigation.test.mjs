@@ -23,8 +23,8 @@ function render(props = {}) {
       createElement(Navbar, {
         siteTitle: 'Atlas',
         changelogHref: '/changelog',
-        github: { visible: true, url: 'https://github.com/example/atlas' },
-        showToggleMode: true,
+        github: 'https://github.com/example/atlas',
+        themeToggle: true,
         versionMenu: createElement('span', { 'data-version-menu': '' }),
         languageMenu: createElement('span', { 'data-language-menu': '' }),
         ...props,

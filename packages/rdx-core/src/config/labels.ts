@@ -6,7 +6,7 @@ import type { RdxLabels } from '@lexibase/rdx-types'
 export const labelsFileName = '_labels.json'
 export const labelSections = ['interface', 'categories'] as const
 
-/** Root for the primary language; locale/<folder>/ for each translation. */
+/** Root for the primary language; locale/<language>/ for each translation. */
 export function labelsFile(folder?: string) {
   return folder ? `locale/${folder}/${labelsFileName}` : labelsFileName
 }

@@ -105,13 +105,13 @@ test('search accepts results within the configured locale and keeps app-relative
 
 test('disabled search and unknown sources return 404 without indexing or touching nonexistent docs', () => {
   const project = {
-    config: { search: false },
+    config: { site: {}, docs: { search: false } },
     rootDir: '/does-not-exist',
     sources: [{ id: 'current', routePrefix: '', docsDir: 'docs' }],
   }
   assert.deepEqual(getSearchSources(project), [])
   assert.equal(getSearchResponse(project, '_').status, 404)
-  project.config.search = true
+  project.config.docs.search = true
   assert.deepEqual(getSearchSources(project), [{ source: '_' }])
   for (const source of ['../docs', 'missing', 'current'])
     assert.equal(getSearchResponse(project, source).status, 404)

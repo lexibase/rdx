@@ -2,11 +2,12 @@ export { VersionsRaw, MDXLoader, DocLink, DocCategory } from './loaders'
 export { RdxSearchEntry, RdxSearchIndex } from './search'
 export {
   RDXConfig,
-  RdxHomepage,
+  RdxDocs,
   RdxHomepageProps,
   RdxTranslatedHomepageProps,
-  RdxMetadata,
-  RdxRuntimeConfig,
+  RdxNavbar,
+  RdxSeo,
+  RdxSite,
   ResolvedRdxConfig,
 } from './config'
 export {

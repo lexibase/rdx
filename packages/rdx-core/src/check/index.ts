@@ -216,15 +216,15 @@ export function checkDocumentation(
   ])
   for (const locale of project.localization?.locales ?? []) {
     roots.add(`/${locale.path}/docs/llms.txt`)
-    if (project.config.homepage?.enabled) roots.add(`/${locale.path}`)
+    if (project.config.homepage) roots.add(`/${locale.path}`)
   }
   const prefixes: [string, string][] = []
   const redirects = new Map(Object.entries(options.redirects ?? {}))
   const pageRedirects = new Set<string>()
   const failed = new Set<string>()
   const redirectSources: PageRedirectSource[] = []
-  const origin = project.config.metadata.metadataBase
-    ? new URL(project.config.metadata.metadataBase).origin
+  const origin = project.config.site.url
+    ? new URL(project.config.site.url).origin
     : 'https://rdx.invalid'
   const key = (href: string) =>
     decodeURIComponent(new URL(href, origin).pathname).replace(/\/$/, '') || '/'
@@ -304,7 +304,7 @@ export function checkDocumentation(
   }
   const caseMismatch =
     'The path must match the capitalization on disk in public/.'
-  const logo = project.config.navbar?.logo
+  const logo = project.config.navbar.logo
   if (typeof logo === 'string') {
     let suggestion: string | undefined
     try {
@@ -410,7 +410,7 @@ export function checkDocumentation(
       pages: [],
     }
     redirectSources.push(redirectSource)
-    if (project.config.search) {
+    if (project.config.docs.search) {
       roots.add(`/rdx-search/${source.routePrefix || '_'}`)
       for (const locale of project.localization?.locales ?? [])
         if (source.basePath === `/${locale.path}/docs`)
@@ -445,7 +445,7 @@ export function checkDocumentation(
     pageRedirects.add(former)
     redirects.set(former, redirect.destination)
   }
-  if (project.config.homepage?.enabled) roots.add('/')
+  if (project.config.homepage) roots.add('/')
   else redirects.set('/', '/docs')
   const changelog = project.config.plugins.some(
     ({ name }) => name === changelogPluginName
@@ -598,7 +598,7 @@ export function checkDocumentation(
         if (url.origin !== origin) continue
         // Absolute links are local only when a real public domain was configured.
         if (
-          !project.config.metadata.metadataBase &&
+          !project.config.site.url &&
           /^(?:[a-z][\w+.-]*:|\/\/)/i.test(reference.href)
         )
           continue
@@ -632,7 +632,7 @@ export function checkDocumentation(
           target = coreRoutes.get(pathname)
         } else {
           pathname = key(url.href)
-          const basePath = project.config.basePath
+          const basePath = project.config.site.basePath
           if (
             basePath &&
             /^(?:https?:|\/\/)/i.test(reference.href) &&
@@ -669,7 +669,7 @@ export function checkDocumentation(
             if (target.sourcePath !== sourcePath) referencedPages.add(target)
             if (throughPageRedirect) {
               const absolute = /^(?:https?:|\/\/)/i.test(reference.href)
-              const destination = `${absolute ? origin + (project.config.basePath ?? '') : ''}${target.href}${url.search}${url.hash}`
+              const destination = `${absolute ? origin + (project.config.site.basePath ?? '') : ''}${target.href}${url.search}${url.hash}`
               warnings.push({
                 ...location,
                 code: 'redirected-link',
@@ -689,7 +689,7 @@ export function checkDocumentation(
         if (asset?.correctedPath) {
           code = 'asset'
           const absolute = /^(?:https?:|\/\/)/i.test(reference.href)
-          const basePath = project.config.basePath
+          const basePath = project.config.site.basePath
           const prefix =
             absolute && basePath && url.pathname.startsWith(`${basePath}/`)
               ? basePath
@@ -724,7 +724,7 @@ export function checkDocumentation(
                 ))
             ) {
               const absolute = /^(?:https?:|\/\/)/i.test(reference.href)
-              suggestion = `${absolute ? origin + (project.config.basePath ?? '') : ''}${match.href}${url.search}${url.hash}`
+              suggestion = `${absolute ? origin + (project.config.site.basePath ?? '') : ''}${match.href}${url.search}${url.hash}`
             }
           }
           throw new Error(

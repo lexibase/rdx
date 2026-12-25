@@ -56,9 +56,10 @@
 - Do not include promises, roadmap, private development history or explanations about removed options in usage guides. Record planning in `ROADMAP.md` and history in `CHANGELOG.md`.
 - Explain operational and security limitations when they are needed to use RDX correctly.
 - Official documentation text follows `LICENSE-docs`; code, examples and CLI templates follow MIT. This does not define the license of documentation created by users.
+- `rdx.config.ts` is grouped by subject: `site`, `navbar`, `homepage`, `docs`, `theme`, `seo` and `plugins`. Put a new option in the group of its subject, not at the root. An option that moves needs an entry in `packages/rdx-core/src/config/legacy.ts`.
 - The official documentation is written in English. The configuration reference is `apps/web/docs/02-getting-started/config.mdx`, and frontmatter is explained in `apps/web/docs/03-writing-documentation/create-docs.mdx`.
 - `highlighting: important` uses the amber indicator; `highlighting: new`, the blue one. Do not mark pages as important without a reason, and do not invent a migration for every minor or patch.
-- Every breaking major gets a migration page in `05-guides`, with `highlighting: important`. Migrations go at the end of Guides, newest first: use `order` equal to 100 minus the major (93 for 7, 95 for 5). List the new migration first under "Previous migrations" in `updating.mdx`.
+- Every breaking major gets a migration page in `05-guides`. Only the newest one is highlighted, with `highlighting: new`; remove the highlight from the previous one. Migrations go at the end of Guides, newest first: use `order` equal to 100 minus the major (92 for 8, 93 for 7). List the new migration first under "Migrations between majors" in `updating.mdx`.
 - `ROADMAP.md` holds historical planning. An open item does not prove a feature is missing: check the code and the documentation, and do not treat the roadmap as an automatic task list.
 
 ## Authoring and content
@@ -71,11 +72,11 @@
 
 ## Languages
 
-- The languages plugin is optional (`pnpm rdx add i18n`). Translated documents live in `locale/<folder>/docs/`. A `ptbr` folder can represent `pt-BR`, with URLs under `/pt-br/docs/...`. Untranslated pages use the primary documentation with a notice; search indexes only the content written in each language.
-- RDX ships interface text in English only. Do not embed translations again. Other languages use one `_labels.json` per language: the primary language's at the root and translations' in `locale/<folder>/`, with `interface` and `categories` sections. Keys are the English text and the primary category names; an empty value keeps the original; a translation that loses a placeholder such as `{version}` is ignored.
+- The languages plugin is optional (`pnpm rdx add i18n`). Translated documents live in `locale/<language>/docs/`. The folder is the language tag in lower case (`locale/pt-br/`), and `i18n({ locales: ['pt-BR'] })` lists only the languages besides `site.lang`. There is no `folder` option since 8.0; editions published with an older folder name still open through their frozen metadata. Untranslated pages use the primary documentation with a notice; search indexes only the content written in each language.
+- RDX ships interface text in English only. Do not embed translations again. Other languages use one `_labels.json` per language: the primary language's at the root and translations' in `locale/<language>/`, with `interface` and `categories` sections. Keys are the English text and the primary category names; an empty value keeps the original; a translation that loses a placeholder such as `{version}` is ignored.
 - `rdx i18n sync` creates and completes the catalogs (`_labels.json` and `home.json`) with empty values, across every edition. It preserves translations, `$metadata` and orphan keys, and removes entries only with `--prune`. It does not translate automatically. `rdx check` warns about orphan entries and lost placeholders.
 - The English interface texts live in `packages/rdx-ui/src/lib/i18n.ts` and must be unique, because they are the catalogs' keys.
-- A translated homepage has **one** component, `components/home.tsx`, with `homepage: { enabled: true, translations: true }` and literal `t('...')` phrases. The texts live in `locale/<folder>/home.json`; missing phrases use the primary text. Do not require a copy of `home.tsx` per language again. `homepage.component` is not combined with `translations: true`.
+- RDX has no built-in homepage. `homepage: true` loads the default export of `components/home.tsx`, **one** component for every language, which receives `t` and uses literal `t('...')` phrases. The texts live in `locale/<language>/home.json`; missing phrases use the primary text. Without the file, `rdx check` and `rdx build` stop and `rdx dev` only warns. Do not require a copy of `home.tsx` per language again.
 - Phrase extraction is static and limited to literal uses. Do not assume interpolation, plurals or rich text just because they appeared in proposals.
 
 ## Versions, routes and metadata
@@ -83,7 +84,7 @@
 - Canary is the documentation in development, in `apps/web/docs/`. It is not a numeric version to promote or delete: releases create snapshots from it.
 - There is one displayed edition per major. A patch or minor advances its series' edition, with redirects; a new major gets a separate entry. Do not create an edition per patch or rebuild `versions.json` by scanning historical directories.
 - Versioning is optional in installed projects. `rdx version`, `rdx archive`, `rdx unarchive` and `rdx delete` belong to the plugin; archiving keeps content and deleting removes it. Check the help and the tests before suggesting a destructive operation.
-- `basePath` is set in `rdx.config.ts`, and content keeps writing paths without the prefix. Use the shared integration and the `withBasePath` helper; do not add prefixes indiscriminately, especially to paths that go through Next's `Link`. Keep search, languages, exports, images and metadata working in this scenario.
+- `site.basePath` is set in `rdx.config.ts`, and content keeps writing paths without the prefix. Use the shared integration and the `withBasePath` helper; do not add prefixes indiscriminately, especially to paths that go through Next's `Link`. Keep search, languages, exports, images and metadata working in this scenario.
 - Sitemap, robots, canonical URLs, alternates and Markdown exports are automatic. On a domain with multiple zones, the router project serves the host root's `robots.txt`.
 
 ## How to work

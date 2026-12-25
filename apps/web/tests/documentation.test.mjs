@@ -80,7 +80,7 @@ test('documentation checks honor official short and full aliases and aggregate m
     path.join(temporary, 'docs/bad.mdx'),
     '---\ntitle: [invalid\n---\nHello'
   )
-  const input = { metadata: { applicationName: 'Test' } }
+  const input = { site: { name: 'Test' } }
   const project = await createRdxProject(input, {
     rootDir: temporary,
     command: 'check',
@@ -110,11 +110,8 @@ test('official sitemap uses the same edition policy and short URLs as its docume
       'Introduction'
     )
     const input = {
-      metadata: {
-        applicationName: 'Test',
-        metadataBase: 'https://rdx.example.com',
-      },
-      homepage: { enabled: true },
+      site: { name: 'Test', url: 'https://rdx.example.com' },
+      homepage: true,
       plugins: [versioning()],
     }
     await runProjectCommand(temporary, input, 'prepare')
@@ -154,7 +151,7 @@ test('showcase commands use configured versioning, preserve snapshots and refuse
   )
   try {
     const input = {
-      metadata: { applicationName: 'Test' },
+      site: { name: 'Test' },
       plugins: [versioning()],
     }
     fs.mkdirSync(path.join(temporary, 'docs/guides'), { recursive: true })
@@ -191,7 +188,7 @@ test('showcase commands use configured versioning, preserve snapshots and refuse
       () =>
         runProjectCommand(
           temporary,
-          { metadata: { applicationName: 'No plugin' } },
+          { site: { name: 'No plugin' } },
           'version',
           ['2.0.0']
         ),
@@ -228,7 +225,7 @@ test('showcase compilation preserves relative links, missing-document handling a
     )
     const docs = createDocumentation(
       await createRdxProject(
-        { metadata: { applicationName: 'Test' }, plugins: [versioning()] },
+        { site: { name: 'Test' }, plugins: [versioning()] },
         { rootDir: temporary }
       )
     )
@@ -322,10 +319,7 @@ test('duplicate filenames use full paths and ambiguous short links never pick a 
       )
     }
     const docs = createDocumentation(
-      await createRdxProject(
-        { metadata: { applicationName: 'Test' } },
-        { rootDir: temporary }
-      )
+      await createRdxProject({ site: { name: 'Test' } }, { rootDir: temporary })
     )
     assert.deepEqual(
       docs

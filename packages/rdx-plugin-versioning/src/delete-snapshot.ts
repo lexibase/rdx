@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import {
-  normalizeLocalization,
+  editionLocaleFolder,
+  readFrozenLocales,
   resolveProjectPath,
 } from '@lexibase/rdx-core/config'
 
@@ -35,7 +36,11 @@ function inspect(root: string, directory: string) {
   }
 }
 
-function translations(snapshot: string, version: string): string[] {
+function translations(
+  root: string,
+  snapshot: string,
+  version: string
+): string[] {
   const filename = path.join(snapshot, '.rdx-locales.json')
   try {
     if (!fs.lstatSync(/* turbopackIgnore: true */ filename).isFile())
@@ -50,16 +55,15 @@ function translations(snapshot: string, version: string): string[] {
   )
   if (stored?.schemaVersion !== 1 || typeof stored.defaultLocale !== 'string')
     throw new Error(`Invalid snapshot locale metadata: ${filename}`)
-  const { locales } = normalizeLocalization(
-    { locales: stored.locales },
-    stored.defaultLocale
-  )
-  return locales.flatMap(({ code, folder }) => {
+  const { locales } = readFrozenLocales(stored.locales, stored.defaultLocale)
+  return locales.flatMap((locale) => {
+    const { code, folder } = locale
     if (!folder) return []
-    const directory = `locale/${folder}/versioned_docs/version-${version}`
-    if (stored.translations?.[code]?.docsDir !== directory)
+    const editionDir = (name: string) =>
+      `locale/${name}/versioned_docs/version-${version}`
+    if (stored.translations?.[code]?.docsDir !== editionDir(folder))
       throw new Error(`Invalid snapshot directory for ${code} in ${filename}.`)
-    return [directory]
+    return [editionDir(editionLocaleFolder(root, locale, version))]
   })
 }
 
@@ -99,7 +103,11 @@ export function deleteSnapshots(
       path.join(versionsDir, `version-${version}`)
     )
     add(snapshot)
-    for (const translation of translations(path.join(root, snapshot), version))
+    for (const translation of translations(
+      root,
+      path.join(root, snapshot),
+      version
+    ))
       add(translation)
   }
 

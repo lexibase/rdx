@@ -46,26 +46,26 @@ rewritten. For images, use paths from [public/](../05-guides/assets.mdx).
 
 ## Edit this page
 
-Add `editPage` to your [configuration](../02-getting-started/config.mdx) to show an edit
+Add `docs.editLink` to your [configuration](../02-getting-started/config.mdx) to show an edit
 link on live documentation pages. It appears above the previous and next
 buttons, or under the [table of contents](../04-features/toc.mdx) when it is
 shown.
 
 ```ts
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  editPage: {
-    baseUrl: 'https://github.com/your-org/your-repo/edit/main/apps/web',
+  site: { name: 'My documentation' },
+  docs: {
+    editLink: 'https://github.com/your-org/your-repo/edit/main/apps/web',
   },
 })
 ```
 
-Point `baseUrl` to the editor URL for your branch, ending at the directory
+Point `editLink` to the editor URL for your branch, ending at the directory
 that contains `rdx.config.ts`. For a project at the repository root, end the
 example URL at `/edit/main`. RDX appends the path of the page's Markdown file,
 including `docs/` or its translation directory. Published snapshots and pages
-showing a translation fallback omit the link. Set `editPage: false` to turn
-it off.
+showing a translation fallback omit the link. Without
+`editLink`, no page shows the link.
 
 ## Link errors
 

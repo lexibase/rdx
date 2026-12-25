@@ -12,12 +12,11 @@ test('published configuration exports share RDXConfig and retain nested editor d
   // Compile an in-memory consumer against the built declarations, not TS sources.
   const filename = path.join(root, 'tests/config-contract-consumer.ts')
   const source = `
-    import type { RDXConfig as Shared, RdxRuntimeConfig } from '@lexibase/rdx-types'
+    import type { RDXConfig as Shared } from '@lexibase/rdx-types'
     import { defineConfig, type RDXConfig as Public } from '@lexibase/rdx-next'
-    const shared: Shared = { metadata: { applicationName: 'Docs' } }
+    const shared: Shared = { site: { name: 'Docs' } }
     const publicConfig: Public = shared
-    const compatibility: RdxRuntimeConfig = publicConfig
-    defineConfig(compatibility)
+    defineConfig(publicConfig)
   `
   const options = {
     noEmit: true,
@@ -71,28 +70,33 @@ test('published configuration exports share RDXConfig and retain nested editor d
     )
     const config = checker.getDeclaredTypeOfSymbol(canonical)
     for (const field of [
-      'description',
-      'lang',
-      'search',
-      'TOC',
+      'site',
+      'site.name',
+      'site.url',
+      'site.basePath',
+      'site.description',
+      'site.lang',
+      'site.since',
+      'docs.search',
+      'docs.toc',
+      'docs.editLink',
+      'docs.code.languages',
+      'docs.code.themes.dark',
       'plugins',
-      'metadata',
-      'metadata.applicationName',
-      'metadata.metadataBase',
-      'metadata.authors',
-      'metadata.icons',
-      'metadata.icons.icon',
-      'metadata.icons.shortcut',
-      'metadata.icons.apple',
-      'metadata.manifest',
-      'metadata.openGraph.images',
-      'metadata.twitter.card',
+      'seo.authors',
+      'seo.icons',
+      'seo.icons.icon',
+      'seo.icons.shortcut',
+      'seo.icons.apple',
+      'seo.manifest',
+      'seo.openGraph.images',
+      'seo.twitter.card',
       'navbar.title',
       'navbar.logo',
-      'navbar.actions.github.url',
-      'navbar.actions.showToggleMode',
-      'homepage.component',
-      'theme.defaultTheme',
+      'navbar.github',
+      'navbar.themeToggle',
+      'homepage',
+      'theme',
     ]) {
       let type = config
       let property

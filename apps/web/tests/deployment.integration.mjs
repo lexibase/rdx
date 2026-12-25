@@ -24,7 +24,7 @@ test(
     assert.equal(root.status, 200)
     assert.equal(new URL(root.url).pathname, '/docs/4.1.0/intro')
     const html = await root.text()
-    assert.equal(html.match(/<html[^>]*lang="([^"]+)"/)?.[1], config.lang)
+    assert.equal(html.match(/<html[^>]*lang="([^"]+)"/)?.[1], config.site.lang)
     assert.match(html, /data-rdx-sidebar/)
     assert.match(html, /Introduction \| RDX/)
     assert.doesNotMatch(html, /Version 2\.1\.[01]|mdxRenderDocs/)

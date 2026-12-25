@@ -4,18 +4,19 @@ description: Heading navigation beside the page, with a line that tracks reading
 order: 4
 ---
 
-## Enable the TOC
+## The table of contents is on by default
 
-Use the uppercase configuration key `TOC`:
+Pages with enough headings show it without any configuration. To turn it off,
+set `docs.toc` to `false` in `rdx.config.ts`:
 
 ```ts
+import { defineConfig } from '@lexibase/rdx'
+
 export default defineConfig({
-  metadata: { applicationName: 'My documentation' },
-  TOC: true,
+  site: { name: 'My documentation' },
+  docs: { toc: false },
 })
 ```
-
-Import `defineConfig` from `@lexibase/rdx`. The default is `false`.
 
 ## Reader experience
 
@@ -27,7 +28,7 @@ A line runs along the list, stepping in beside nested headings, and fills with
 the highlight color as the reader moves down the page. Long lists scroll on their own and keep the current
 section in view.
 
-With [`editPage`](../03-writing-documentation/document-links.mdx#edit-this-page)
+With [`docs.editLink`](../03-writing-documentation/document-links.mdx#edit-this-page)
 configured, the **Edit this page** link moves under the list.
 
 ## Headings and anchors

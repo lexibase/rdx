@@ -25,9 +25,7 @@ Set `navbar.logo` to its site-root URL in `rdx.config.ts`:
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  metadata: {
-    applicationName: 'My project',
-  },
+  site: { name: 'My project' },
   navbar: {
     title: '',
     logo: '/images/logo.png',
@@ -40,11 +38,11 @@ is needed. PNG, SVG, JPEG, WebP, GIF, and AVIF files can be used. For an SVG
 file, use `logo: '/images/logo.svg'` in the same configuration.
 
 The image keeps its proportions inside RDX's logo area. Its colors remain the
-same in light and dark themes. The shared navbar, built-in homepage, and 404
-pages use this logo. A custom homepage controls its own body.
+same in light and dark themes. The shared navbar and the 404
+page use this logo.
 
 Run `rdx check` to check the image path; production builds also report missing
-logo files. Use `metadata.applicationName` for the accessible name of the
+logo files. Use `site.name` for the accessible name of the
 navbar's home link, and `navbar.title` for optional visible text beside it.
 
 ## Create an SVG component
@@ -105,9 +103,7 @@ import { defineConfig } from '@lexibase/rdx'
 import { Logo } from './components/logo'
 
 export default defineConfig({
-  metadata: {
-    applicationName: 'My project',
-  },
+  site: { name: 'My project' },
   navbar: {
     title: '',
     logo: Logo,
@@ -123,28 +119,25 @@ to show text beside it.
 The example uses a named export. If your component uses `export default`, use
 `import Logo from './components/logo'` instead.
 
-The same component appears in the [built-in homepage](./homepage.mdx) when it is
-enabled. A custom `components/home.tsx` controls its own content and can import
-`Logo` from `./logo`. Restart `pnpm dev` after changing configuration, or rebuild
+Your [homepage](./homepage.mdx) can import `Logo` from `./logo` too. Restart `pnpm dev` after changing configuration, or rebuild
 and redeploy for production.
 
 ## Configure the browser icon
 
 `navbar.logo` controls the visible site branding. Configure the browser-tab icon
-with `metadata.icons`. For an SVG favicon, place the file at
-`public/favicon.svg` and add this field to your existing `metadata` object:
+with `seo.icons`. For an SVG favicon, place the file at
+`public/favicon.svg` and add this group to your configuration:
 
 ```ts
-icons: {
-  icon: {
-    url: '/favicon.svg',
-    type: 'image/svg+xml',
+seo: {
+  icons: {
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
   },
 },
 ```
 
 See [Public files](../05-guides/assets.mdx) for asset paths and
-[Configuration](../02-getting-started/config.mdx) for other metadata options.
+[Configuration](../02-getting-started/config.mdx) for the other options.
 
 ## TypeScript setup
 

@@ -29,21 +29,17 @@ function fixture(t) {
     '---\ntitle: Install\n---\n\n## Requirements'
   )
   write(
-    'locale/ptbr/docs/09-guides/08-intro.md',
+    'locale/pt-br/docs/09-guides/08-intro.md',
     '---\ntitle: Introdução\nnavTitle: Começar\norder: 100\n---\n\n## Olá\n\n[Instalar](./02-install.mdx#requirements)\n\n[English](/en/docs/guides/intro#hello)'
   )
   const options = {
     locales: [
       { code: 'en', label: 'English' },
-      { code: 'pt-BR', label: 'Português (Brasil)', folder: 'ptbr' },
+      { code: 'pt-BR', label: 'Português (Brasil)' },
     ],
   }
   const config = {
-    metadata: {
-      applicationName: 'Docs',
-      metadataBase: 'https://docs.example.test',
-    },
-    lang: 'en',
+    site: { name: 'Docs', url: 'https://docs.example.test', lang: 'en' },
     plugins: [i18n(options)],
   }
   return { rootDir, config, options, write }
@@ -133,9 +129,9 @@ test('locale views match normalized routes, preserve primary order and use trans
     'Install'
   )
   assert.equal(resolveDocsRoute(pt, ['missing']).document, null)
-  assert.equal(project.config.lang, 'en')
+  assert.equal(project.config.site.lang, 'en')
   assert.equal(project.sources[0].docsDir, 'docs')
-  assert.equal(pt.config.lang, 'pt-BR')
+  assert.equal(pt.config.site.lang, 'pt-BR')
   const en = getLocalizedProject(pt, 'en')
   assert.equal(en.sources[0].docsDir, 'docs')
   assert.equal(en.sources[0].fallbackDocsDir, undefined)
@@ -150,11 +146,11 @@ test('a category translated in _labels.json applies to that language only', asyn
   const { rootDir, config, write } = fixture(t)
   // _category.json is no longer read, even inside a translation.
   write(
-    'locale/ptbr/docs/09-guides/_category.json',
+    'locale/pt-br/docs/09-guides/_category.json',
     JSON.stringify({ title: 'Ignored' })
   )
   write(
-    'locale/ptbr/_labels.json',
+    'locale/pt-br/_labels.json',
     JSON.stringify({ categories: { Guides: 'Guias' } })
   )
   const project = await createRdxProject(config, { rootDir })
@@ -182,13 +178,13 @@ test('checking follows translated links and fallback anchors, includes cross-loc
   report = checkDocumentation(project)
   assert.equal(report.diagnostics.length, 1)
   assert.equal(report.diagnostics[0].file, 'docs/01-guides/02-install.mdx')
-  write('locale/ptbr/docs/orphan.mdx', '## Orphan')
+  write('locale/pt-br/docs/orphan.mdx', '## Orphan')
   project = await createRdxProject(config, { rootDir })
   report = checkDocumentation(project)
   assert.ok(
     report.diagnostics.some(
       (entry) =>
-        entry.file === 'locale/ptbr/docs/orphan.mdx' &&
+        entry.file === 'locale/pt-br/docs/orphan.mdx' &&
         /counterpart/.test(entry.message)
     )
   )
@@ -196,42 +192,64 @@ test('checking follows translated links and fallback anchors, includes cross-loc
 
 test('unsafe, missing, duplicate and incomplete locale declarations fail without creating content', async (t) => {
   const { rootDir, config } = fixture(t)
-  for (const locales of [
-    [{ code: 'en', label: 'English' }],
+  for (const [locales, message] of [
+    [[], /besides the primary one, en/],
+    [['en'], /besides the primary one, en/],
+    [['pt-BR', { code: 'pt-br', label: 'Again' }], /duplicate or reserved/],
+    [['docs'], /invalid language tag/],
+    [['pt_BR'], /invalid language tag/],
+    [['../outside'], /invalid language tag/],
+    [[null], /each locale must be a language tag/],
+    [[{ code: 'pt-BR', label: ' ' }], /label of pt-BR/],
+    [[{ code: 'pt-BR', name: 'PT' }], /unknown locale option/],
+    [['fr'], /missing locale\/fr\/docs/],
     [
-      { code: 'en', label: 'English' },
-      { code: 'en', label: 'Again' },
+      [{ code: 'pt-BR', label: 'PT', folder: 'ptbr' }],
+      /Rename locale\/ptbr\/ to locale\/pt-br\/ and remove folder from pt-BR\. URLs do not change/,
     ],
-    [
-      { code: 'en', label: 'English', folder: 'en' },
-      { code: 'pt-BR', label: 'PT', folder: 'ptbr' },
-    ],
-    [
-      { code: 'en', label: 'English' },
-      { code: 'pt-BR', label: 'PT', folder: '../outside' },
-    ],
-    [
-      { code: 'en', label: 'English' },
-      { code: 'pt-BR', label: 'PT', folder: 'missing' },
-    ],
-    [
-      { code: 'en', label: 'English' },
-      { code: 'pt_BR', label: 'PT', folder: 'ptbr' },
-    ],
-    [
-      { code: 'pt-BR', label: 'PT', folder: 'ptbr' },
-      { code: 'es', label: 'ES' },
-    ],
+    [[{ code: 'pt-BR', folder: 'pt-br' }], /remove folder from pt-BR/],
   ])
     await assert.rejects(
       createRdxProject(
         { ...config, plugins: [i18n({ locales })] },
         { rootDir, command: 'check' }
       ),
-      /localization/
+      message
     )
   assert.throws(() => i18n(), /locales/)
   assert.equal(fs.existsSync(path.join(rootDir, '.rdx')), false)
+})
+
+test('languages are listed by tag, and a label is optional even for the primary one', async (t) => {
+  const { rootDir, config, write } = fixture(t)
+  write('locale/es-es/docs/01-guides/intro.md', '# Introducción')
+  const labels = async (locales) =>
+    (
+      await createRdxProject(
+        { ...config, plugins: [i18n({ locales })] },
+        { rootDir }
+      )
+    ).localization.locales.map(({ path, label, folder }) => [
+      path,
+      label,
+      folder,
+    ])
+  assert.deepEqual(await labels(['pt-BR']), [
+    ['en', 'English', undefined],
+    ['pt-br', 'Português (Brasil)', 'pt-br'],
+  ])
+  assert.deepEqual(
+    await labels([
+      { code: 'es-ES', label: 'Español' },
+      { code: 'en', label: 'English (US)' },
+      'pt-BR',
+    ]),
+    [
+      ['es-es', 'Español', 'es-es'],
+      ['en', 'English (US)', undefined],
+      ['pt-br', 'Português (Brasil)', 'pt-br'],
+    ]
+  )
 })
 
 test('localization no longer reserves or blocks another plugin version command', async (t) => {

@@ -5,7 +5,7 @@ import type {
   RdxLocalization,
   RdxSourceLocalization,
 } from '@lexibase/rdx-types'
-import { normalizeLocalization } from './localization'
+import { editionLocaleFolder, readFrozenLocales } from './localization'
 import { boundedProjectPath } from './paths'
 import { RdxConfigError } from './error'
 
@@ -49,13 +49,10 @@ function readSnapshot(
       typeof stored.defaultLocale !== 'string'
     )
       throw new Error('Unsupported snapshot locale metadata.')
-    const frozen = normalizeLocalization(
-      { locales: stored.locales },
-      stored.defaultLocale
-    )
+    const frozen = readFrozenLocales(stored.locales, stored.defaultLocale)
     if (frozen.defaultLocale !== current.defaultLocale)
       throw new Error(
-        'The primary language differs from this snapshot. Restore the original lang setting before using its versions.'
+        'The primary language differs from this snapshot. Restore the original site.lang before using its versions.'
       )
     if (
       !stored.translations ||
@@ -79,15 +76,17 @@ function readSnapshot(
       if (!entry || typeof entry !== 'object' || Array.isArray(entry))
         throw new Error(`Missing snapshot translation metadata: ${locale.code}`)
       const data = entry as Record<string, unknown>
-      const directory = `locale/${locale.folder}/versioned_docs/version-${source.version}`
+      const recorded = `locale/${locale.folder}/versioned_docs/version-${source.version}`
       if (
-        data.docsDir !== directory ||
+        data.docsDir !== recorded ||
         typeof data.hasDocuments !== 'boolean' ||
         Object.keys(data).some(
           (key) => !['docsDir', 'hasDocuments'].includes(key)
         )
       )
         throw new Error(`Invalid snapshot directory for ${locale.code}.`)
+      locale.folder = editionLocaleFolder(rootDir, locale, source.version!)
+      const directory = `locale/${locale.folder}/versioned_docs/version-${source.version}`
       const absolute = boundedProjectPath(
         rootDir,
         directory,

@@ -27,7 +27,7 @@ import {
 } from '../bin/plugin-config.mjs'
 import { initialLocales } from '../bin/i18n-setup.mjs'
 
-const source = `// Keep my settings\nexport default { metadata: { applicationName: 'Docs' }, lang: 'pt-BR', navbar: { title: 'My project' } }\n`
+const source = `// Keep my settings\nexport default { site: { name: 'Docs', lang: 'pt-BR' }, navbar: { title: 'My project' } }\n`
 const pluginRoot = fileURLToPath(
   new URL('../../rdx-plugin-i18n', import.meta.url)
 )
@@ -70,15 +70,11 @@ async function assertNoTemporaryFiles(root) {
 
 test('language setup uses primary lang, canonical tags and native labels; duplicates and invalid inputs fail', () => {
   const locales = initialLocales('pt-br', 'en, es-es, pt-BR')
-  assert.deepEqual(
-    locales.map(({ code }) => code),
-    ['pt-BR', 'en', 'es-ES']
-  )
-  assert.equal(locales[1].label, 'English')
-  assert.equal(locales[0].folder, undefined)
+  // The primary language comes from site.lang, so it is not listed again.
+  assert.deepEqual(locales, ['en', 'es-ES'])
   for (const tag of ['en-US-u-ca-gregory', 'en-x-acme'])
-    assert.equal(initialLocales('pt-BR', tag).at(-1).code, tag)
-  for (const value of ['', 'pt-BR', 'en,en', '../en', 'en,', 'ptbr'])
+    assert.equal(initialLocales('pt-BR', tag).at(-1), tag)
+  for (const value of ['', 'pt-BR', 'en,en', '../en', 'en,', 'pt-br'])
     assert.throws(() => initialLocales('pt-BR', value))
   assert.deepEqual(
     parseAddArguments([
@@ -112,7 +108,7 @@ test('configuration edits retain comments, aliases, unrelated plugins and existi
   assert.match(configured, /navbar: \{ title: 'My project' \}/)
   assert.equal(activateI18n(configured, []), configured)
   assert.deepEqual(inspectI18n(configured), { configured: true })
-  const custom = `import { i18n as languages } from '${i18nPackage}'\r\nexport default { lang: 'en', plugins: [other(), languages({ locales: customLocales })] }`
+  const custom = `import { i18n as languages } from '${i18nPackage}'\r\nexport default { site: { name: 'Docs', lang: 'en' }, plugins: [other(), languages({ locales: customLocales })] }`
   assert.equal(activateI18n(custom, []), custom)
   const namespace = `import * as languages from '${i18nPackage}'; export default { plugins: [languages.i18n({ locales: [] })] }`
   assert.equal(activateI18n(namespace, []), namespace)
@@ -128,7 +124,8 @@ test('configuration edits retain comments, aliases, unrelated plugins and existi
   assert.doesNotMatch(crlf, /(?<!\r)\n/)
   for (const config of [
     `const config = {}; export default config`,
-    `export default { lang: getLang() }`,
+    `export default { site: { name: 'Docs', lang: getLang() } }`,
+    `export default { site: shared }`,
     `export default { ...config }`,
   ])
     assert.throws(() => inspectI18n(config), /Cannot safely edit/)
@@ -216,10 +213,7 @@ test('install failures, validation failures and concurrent edits preserve config
   for (const mode of ['install', 'config', 'concurrent', 'folder']) {
     const config =
       mode === 'config'
-        ? source.replace(
-            "lang: 'pt-BR'",
-            "lang: 'pt-BR', theme: { defaultTheme: 'purple' }"
-          )
+        ? source.replace('navbar:', "theme: 'purple', navbar:")
         : source
     const root = await fixture(t, config)
     if (mode === 'folder')
@@ -285,10 +279,7 @@ test('translation parent links cannot create folders outside the project', async
 })
 
 test('declared but missing plugin restores its range, aliases and configured languages without prompting', async (t) => {
-  const config = activateI18n(source, [
-    { code: 'pt-BR', label: 'Português' },
-    { code: 'en', label: 'My English', folder: 'english' },
-  ])
+  const config = activateI18n(source, ['en'])
   const root = await fixture(t, config)
   const manifest = JSON.stringify({
     type: 'module',
@@ -311,7 +302,7 @@ test('declared but missing plugin restores its range, aliases and configured lan
     manifest
   )
   assert.equal(
-    await readFile(path.join(root, 'locale/english/docs/.gitkeep'), 'utf8'),
+    await readFile(path.join(root, 'locale/en/docs/.gitkeep'), 'utf8'),
     ''
   )
 })

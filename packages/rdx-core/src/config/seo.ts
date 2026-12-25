@@ -1,7 +1,7 @@
 import { RdxConfigError } from './error.js'
 
-/** Validate the portable SEO contract before Next starts or generates files. */
-export function validateMetadata(input: unknown) {
+/** Validate the portable SEO options before Next starts or generates files. */
+export function validateSeo(input: unknown) {
   function string(value: unknown, field: string) {
     if (typeof value !== 'string' || !value.trim())
       throw new RdxConfigError(`${field} must be a non-empty string.`)
@@ -43,10 +43,8 @@ export function validateMetadata(input: unknown) {
       throw new RdxConfigError(`${field} must be an array.`)
     value.forEach((item, index) => validate(item, `${field}[${index}]`))
   }
-  const metadata = object(input, 'metadata', [
-    'metadataBase',
-    'applicationName',
-    'since',
+  if (input === undefined) return
+  const seo = object(input, 'seo', [
     'authors',
     'keywords',
     'icons',
@@ -54,38 +52,19 @@ export function validateMetadata(input: unknown) {
     'openGraph',
     'twitter',
   ])
-  if (metadata.metadataBase !== undefined)
-    url(metadata.metadataBase, 'metadata.metadataBase')
-  string(metadata.applicationName, 'metadata.applicationName')
-  if (
-    metadata.since !== undefined &&
-    (typeof metadata.since !== 'number' ||
-      !Number.isInteger(metadata.since) ||
-      metadata.since < 1 ||
-      metadata.since > new Date().getFullYear())
-  )
-    throw new RdxConfigError(
-      'metadata.since must be a positive integer no later than the current year.'
-    )
-  if (metadata.manifest !== undefined)
-    url(metadata.manifest, 'metadata.manifest', true)
-  if (metadata.keywords !== undefined)
-    array(metadata.keywords, 'metadata.keywords', string)
-  if (metadata.authors !== undefined)
-    array(metadata.authors, 'metadata.authors', (value, field) => {
+  if (seo.manifest !== undefined) url(seo.manifest, 'seo.manifest', true)
+  if (seo.keywords !== undefined) array(seo.keywords, 'seo.keywords', string)
+  if (seo.authors !== undefined)
+    array(seo.authors, 'seo.authors', (value, field) => {
       const author = object(value, field, ['name', 'url'])
       string(author.name, `${field}.name`)
       if (author.url !== undefined) url(author.url, `${field}.url`)
     })
-  if (metadata.icons !== undefined) {
-    const icons = object(metadata.icons, 'metadata.icons', [
-      'icon',
-      'shortcut',
-      'apple',
-    ])
+  if (seo.icons !== undefined) {
+    const icons = object(seo.icons, 'seo.icons', ['icon', 'shortcut', 'apple'])
     for (const [key, value] of Object.entries(icons)) {
       if (value === undefined) continue
-      const field = `metadata.icons.${key}`
+      const field = `seo.icons.${key}`
       if (key === 'icon' && Array.isArray(value))
         array(value, field, (item, field) => {
           const icon = object(item, field, ['url', 'sizes', 'type'])
@@ -97,10 +76,10 @@ export function validateMetadata(input: unknown) {
     }
   }
   for (const key of ['openGraph', 'twitter']) {
-    if (metadata[key] === undefined) continue
-    const field = `metadata.${key}`
+    if (seo[key] === undefined) continue
+    const field = `seo.${key}`
     const social = object(
-      metadata[key],
+      seo[key],
       field,
       key === 'openGraph'
         ? ['title', 'description', 'siteName', 'locale', 'type', 'images']

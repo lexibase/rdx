@@ -1,44 +1,36 @@
 ---
 title: Homepage
-description: Enable the built-in landing page, start from a template, or compose your own.
+description: Show a landing page at the root of your site, from a template or your own component.
 order: 1
 prerequisites:
   - ../02-getting-started/config.mdx
 ---
 
-## Enable the homepage
+## How the homepage works
 
-By default, `/` redirects to `/docs`. Enable the built-in landing page:
+By default, `/` redirects to `/docs`. To show a landing page there instead:
 
-```ts
-homepage: {
-  enabled: true,
-}
+1. Create `components/home.tsx` at the root of your project, with a component as
+   its default export. [Start from a template](#start-from-a-template) or
+   [write your own](#build-your-own-homepage).
+2. Set `homepage: true` in `rdx.config.ts`:
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  site: { name: 'My project' },
+  homepage: true,
+})
 ```
 
-The landing page uses the same hero layout as the RDX site. Its preview shows
-the first documentation page, and the section below links to your documentation
-categories. The hero uses `metadata.applicationName`, the site description, and
-`navbar.logo`. See [Custom logo](./custom-logo.mdx) to supply your own branding.
+RDX finds the file by its name, so there is nothing to import. The navbar stays
+shared with the documentation, and `components/home.tsx` defines everything
+below it.
 
-## Add a description and links
-
-```ts
-homepage: {
-  enabled: true,
-  title: 'Build with our tools',
-  description: 'Guides, examples, and reference in one place.',
-  buttons: [
-    { label: 'Get started', href: '/docs' },
-    { label: 'GitHub', href: 'https://github.com/example/project' },
-  ],
-}
-```
-
-The first button is primary. By default, the hero links to your documentation.
-Use `buttons: []` to omit the hero buttons.
-URLs must be root-relative or HTTP(S). Adjust the documentation link to match
-your own page paths.
+If `homepage` is `true` and the file does not exist, `rdx check` and `rdx build`
+stop with an error. `rdx dev` shows a warning and keeps redirecting `/` to the
+documentation until you create it.
 
 ## Start from a template
 
@@ -49,8 +41,7 @@ closing call to action.
 1. Select **Preview** and scroll through the landing page.
 2. Select **Copy code** and paste the full component into `components/home.tsx`
    at the root of your project.
-3. Edit the content and links, then set
-   `homepage: { enabled: true, translations: true }` in `rdx.config.ts`.
+3. Edit the content and links, then set `homepage: true` in `rdx.config.ts`.
 
 For **Video first**, put your video in `public/videos/` and update the video path
 in the component. If you use a poster image, add it to `public/` and update the
@@ -68,17 +59,17 @@ Create `components/home.tsx` inside your project-root `components/` folder. Use
 Each section fills at least the visible area below the navbar and grows to fit
 longer content.
 
-```tsx
-// components/home.tsx
+```tsx title="components/home.tsx"
+import type { RdxHomepageProps } from '@lexibase/rdx'
 import { Button } from '@lexibase/rdx/ui/components/button'
 import { Home, HomeSection } from '@lexibase/rdx/ui/components/home'
 
-export default function MyHome() {
+export default function MyHome({ docsHref }: RdxHomepageProps) {
   return (
     <Home
       title="My project"
       description="Everything you need to get started."
-      buttons={[{ label: 'Read the docs', href: '/docs' }]}
+      buttons={[{ label: 'Read the docs', href: docsHref }]}
       previewTitle="Get started"
       previewDescription="Set up your project and build your first example."
     >
@@ -91,7 +82,7 @@ export default function MyHome() {
             Try it yourself
           </h2>
           <p>Follow the setup guide and build your first example.</p>
-          <Button href="/docs" variant="outline">
+          <Button href={docsHref} variant="outline">
             Open the guide
           </Button>
         </div>
@@ -133,29 +124,17 @@ styles that need plain CSS, such as an animation, define a class in
 </h2>
 ```
 
-## Activate your homepage
+## Use the page details in your component
 
-Import the default export of `components/home.tsx` in `rdx.config.ts`. Set
-`homepage.enabled` to `true` and assign the imported component to
-`homepage.component`:
+RDX passes these props to the default export of `components/home.tsx`:
 
-```ts
-import { defineConfig } from '@lexibase/rdx'
-import MyHome from './components/home'
+| Prop       | Value                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `docsHref` | Documentation address in the active language. Prefer it to a fixed `/docs`.                       |
+| `lang`     | Active language tag, such as `en` or `pt-BR`                                                      |
+| `basePath` | [Folder that serves the site](../05-guides/deployment.mdx#deploy-under-a-subpath), when it is set |
+| `t`        | Function that [translates a phrase](./languages.mdx#localize-your-homepage)                       |
 
-export default defineConfig({
-  metadata: { applicationName: 'My project' },
-  homepage: {
-    enabled: true,
-    component: MyHome,
-  },
-})
-```
-
-Keep the rest of your existing configuration. The site navbar stays shared and
-`components/home.tsx` defines the content shown at `/`.
-
-To translate a custom homepage, keep the existing layout
-in `components/home.tsx`. Update that component to receive `t` and wrap the text
-you want to translate, then configure translations and add a catalog for each
-language. Follow [Localize your homepage](./languages.mdx#localize-your-homepage).
+A component that starts with `'use client'` receives every prop except `t`,
+which only works on the server. Keep `components/home.tsx` as a server component
+and move the interactive parts to their own files.

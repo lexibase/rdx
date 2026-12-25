@@ -23,7 +23,8 @@ export default function MyHome() {
 }
 ```
 
-Configure project-owned components via `homepage.component` and `navbar.logo`.
+Save your homepage in `components/home.tsx` and set `homepage: true`. Pass a
+custom logo component to `navbar.logo`.
 Do not edit generated `.rdx/` files. Installing the versioning plugin does not
 change this theme: it contributes data to the shared version dropdown.
 

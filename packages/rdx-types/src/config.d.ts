@@ -4,120 +4,144 @@ import type { RdxPlugin } from './plugins'
 /**
  * Public configuration shared by defineConfig, the CLI, runtime and plugins.
  *
- * Set the site name once in metadata.applicationName. Live documentation always
- * lives in docs/; the generated .rdx/ directory is not a customization API.
+ * Only site.name is required. Live documentation always lives in docs/; the
+ * generated .rdx/ directory is not a customization API.
  *
  * @example
  * export default defineConfig({
- *   metadata: { applicationName: 'My documentation' },
- *   navbar: { title: '' },
- *   homepage: { enabled: false },
+ *   site: { name: 'My documentation', url: 'https://docs.example.com' },
+ *   navbar: { github: 'https://github.com/example/project' },
  * })
  */
 export type RDXConfig = {
-  /** Deployment subpath, such as '/my-tool'. Omit when serving from the domain root. */
-  basePath?: string
+  /** Identity and address of the site. */
+  site: RdxSite
+  /** Logo, optional label and actions in the shared navbar. */
+  navbar?: RdxNavbar
   /**
-   * Enable local documentation search in the navbar.
-   * Search uses the project's content sources; no external service is required.
+   * Show components/home.tsx at '/'. When false or omitted, '/' redirects to '/docs'.
    * @defaultValue false
    */
-  search?: boolean
-  /** Syntax highlighting for Markdown code blocks. */
-  syntaxHighlighting?: {
-    /** Project-relative TextMate JSON files keyed by the fence language. */
-    languages?: Record<string, string>
-    /** Bundled Shiki theme names for each site appearance. */
-    themes?: {
-      /** @defaultValue 'github-light' */
-      light?: string
-      /** @defaultValue 'github-dark' */
-      dark?: string
-    }
-  }
+  homepage?: boolean
+  /** Reading features of the documentation pages. */
+  docs?: RdxDocs
   /**
-   * Enable floating heading navigation on documentation pages.
-   * Hidden when a page has too few sections to navigate.
-   * @defaultValue false
+   * Theme used on first visit, before the reader chooses a preference.
+   * 'system' follows the operating system's color preference.
+   * @defaultValue 'system'
    */
-  TOC?: boolean
-  /** Link live documentation pages to their source editor. Omit or set false to hide the link. */
-  editPage?:
-    | false
-    | {
-        /** Absolute HTTP(S) edit URL up to the RDX project root, including the branch and any monorepo subdirectory. */
-        baseUrl: string
-      }
-  /**
-   * Default HTML and social-preview description of the project.
-   * This does not replace descriptions authored in documents or the homepage.
-   * @defaultValue ''
-   */
-  description?: string
-  /**
-   * HTML document language and built-in interface translations, such as 'en' or 'pt-BR'.
-   * Portuguese locales use Brazilian Portuguese labels; unsupported languages use English.
-   * Document content and author-provided labels remain as written.
-   * @defaultValue 'en'
-   */
-  lang?: string
-  /** Site identity and SEO options. applicationName is required. */
-  metadata: RdxMetadata
-  /** Optional landing page. Disabled by default; '/' then redirects to '/docs'. */
-  homepage?: RdxHomepage
+  theme?: 'system' | 'dark' | 'light'
+  /** Icons, link previews and other search and sharing metadata. */
+  seo?: RdxSeo
   /**
    * Activated plugin objects, returned by their factories, e.g. versioning().
    * Installing a package alone does not activate it. Hooks run in this order.
    * @defaultValue []
    */
   plugins?: RdxPlugin[]
-  /** Theme preferences for the shared RDX interface. */
-  theme?: {
-    /**
-     * Theme used on first visit, before the user chooses a preference.
-     * 'system' follows the operating system's color preference.
-     * @defaultValue 'system'
-     */
-    defaultTheme?: 'system' | 'dark' | 'light'
-  }
-  /** Logo, optional label and action buttons in the shared navbar. */
-  navbar?: {
-    /**
-     * Text beside the logo. Empty or omitted shows only the logo.
-     * This does not change metadata.applicationName or browser titles.
-     * @defaultValue ''
-     */
-    title?: string
-    /**
-     * Image URL from public/, e.g. '/images/logo.png' or '/images/logo.svg',
-     * or an imported React component accepting className. Pass the component
-     * itself rather than JSX. Defaults to the RDX logo.
-     * Images retain their proportions and original colors in both themes.
-     * @example
-     * logo: '/images/logo.png'
-     * @example
-     * logo: MyLogo
-     */
-    logo?: string | ComponentType<{ className?: string }>
-    /** Optional GitHub link and theme toggle. Omitted actions remain hidden. */
-    actions?: {
-      /** Show the system/light/dark theme switcher in the navbar. */
-      showToggleMode?: boolean
-      /** Optional repository link. Both visibility and URL must be specified. */
-      github?: {
-        /** Whether the repository action is displayed. */
-        visible: boolean
-        /**
-         * Absolute HTTP(S) repository URL, or '#' as a temporary placeholder.
-         * Real links open in a new tab; the placeholder stays in the current tab.
-         */
-        url: string
-      }
+}
+
+/** Identity and address of the site. */
+export type RdxSite = {
+  /**
+   * Required, non-empty site name: the single source of shared branding.
+   * Supplies the browser title and page-title suffix, social-preview defaults,
+   * footer and accessible logo name.
+   */
+  name: string
+  /**
+   * Public address of the site, without a path: sitemap entries, canonical
+   * links and share images need it. No domain is assumed when omitted.
+   * @example 'https://docs.example.com'
+   */
+  url?: string
+  /**
+   * Folder of the domain that serves the site, such as '/my-tool'.
+   * Omit when serving from the domain root.
+   */
+  basePath?: string
+  /**
+   * Default HTML and social-preview description of the site.
+   * Pages with their own description keep it.
+   * @defaultValue ''
+   */
+  description?: string
+  /**
+   * Primary language of the documentation, such as 'en' or 'pt-BR'.
+   * Interface text is built in for English; translate it in _labels.json.
+   * @defaultValue 'en'
+   */
+  lang?: string
+  /**
+   * Starting year shown in the footer. Must be a positive integer no later than
+   * the current year. Omit to show only the current year. Earlier years form a
+   * range, e.g. 2020–2026.
+   */
+  since?: number
+}
+
+/** Logo, optional label and actions in the shared navbar. */
+export type RdxNavbar = {
+  /**
+   * Text beside the logo. Empty or omitted shows only the logo.
+   * This does not change site.name or browser titles.
+   * @defaultValue ''
+   */
+  title?: string
+  /**
+   * Image URL from public/, e.g. '/images/logo.png' or '/images/logo.svg',
+   * or an imported React component accepting className. Pass the component
+   * itself rather than JSX. Defaults to the RDX logo.
+   * Images retain their proportions and original colors in both themes.
+   * @example
+   * logo: '/images/logo.png'
+   * @example
+   * logo: MyLogo
+   */
+  logo?: string | ComponentType<{ className?: string }>
+  /** Absolute HTTP(S) repository URL. Omit to hide the GitHub button. */
+  github?: string
+  /**
+   * Show the system/light/dark theme switcher.
+   * @defaultValue false
+   */
+  themeToggle?: boolean
+}
+
+/** Reading features of the documentation pages. */
+export type RdxDocs = {
+  /**
+   * Local documentation search in the navbar; no external service is required.
+   * @defaultValue true
+   */
+  search?: boolean
+  /**
+   * Table of contents on documentation pages.
+   * Hidden when a page has too few sections to navigate.
+   * @defaultValue true
+   */
+  toc?: boolean
+  /**
+   * Absolute HTTP(S) edit URL up to the RDX project root, including the branch
+   * and any monorepo subdirectory. Omit to hide "Edit this page".
+   * @example 'https://github.com/example/project/edit/main'
+   */
+  editLink?: string
+  /** Syntax highlighting for Markdown code blocks. */
+  code?: {
+    /** Project-relative TextMate JSON files keyed by the fence language. */
+    languages?: Record<string, string>
+    /** Bundled Shiki theme names for each site appearance. */
+    themes?: {
+      /** Theme of the light appearance. @defaultValue 'github-light' */
+      light?: string
+      /** Theme of the dark appearance. @defaultValue 'github-dark' */
+      dark?: string
     }
   }
 }
 
-/** Values available to a project-owned homepage. */
+/** Props of components/home.tsx, the page shown at '/' when homepage is true. */
 export type RdxHomepageProps = {
   /** Deployment prefix for native asset URLs. Use docsHref directly with Next links. */
   basePath?: string
@@ -127,70 +151,20 @@ export type RdxHomepageProps = {
   docsHref: string
 }
 
-/** Props for the server homepage enabled by homepage.translations. */
+/** Props of a server components/home.tsx; client components receive no `t`. */
 export type RdxTranslatedHomepageProps = RdxHomepageProps & {
   /** Translate a source phrase, falling back to the phrase itself. */
   t: (text: string) => string
 }
 
-/** Options for the built-in landing page or a project-owned home.tsx component. */
-export type RdxHomepage = {
-  /**
-   * Show a homepage at '/'. When false or omitted, '/' redirects to '/docs'.
-   * @defaultValue false
-   */
-  enabled?: boolean
-  /**
-   * Imported React component that owns the homepage body.
-   * The shared navbar remains. Use the lang and docsHref props to localize the
-   * homepage content and navigation. Used only when enabled is true.
-   * @example
-   * component: Home // import Home from './home'
-   */
-  component?: ComponentType<RdxHomepageProps>
-  /** Load components/home.tsx on the server and translate its text from locale folders. */
-  translations?: boolean
-  /** Built-in homepage heading. Defaults to metadata.applicationName. */
-  title?: string
-  /** Text below the built-in heading. Defaults to the site description. */
-  description?: string
-  /** Hero buttons. The first is primary. Defaults to a Docs link; use [] to hide it. */
-  buttons?: {
-    /** Visible button text and accessible name; must not be empty. */
-    label: string
-    /** Root-relative path or absolute HTTP(S) URL, e.g. '/docs/init/intro'. */
-    href: string
-  }[]
-}
-
 /**
- * Site identity and portable Next.js metadata, translated by the RDX runtime.
+ * Portable search and sharing metadata, translated to Next.js by the runtime.
  * Root-relative asset URLs refer to files the project owns in public/.
- * No asset files, deployment domain or global canonical URL are created here.
  */
-export type RdxMetadata = {
-  /**
-   * Absolute HTTP(S) deployment URL used for sitemap entries and relative metadata URLs.
-   * Set this to the real public site URL when deploying; no domain is assumed.
-   * @example 'https://docs.example.com'
-   */
-  metadataBase?: string
-  /**
-   * Required, non-empty site name: the single source of shared branding.
-   * Supplies the browser title and page-title suffix, social-preview defaults,
-   * footer, accessible logo name and built-in homepage fallback.
-   */
-  applicationName: string
-  /**
-   * Starting year shown in the footer. The CLI fills the project creation year;
-   * replace it with an earlier founding year when appropriate. Must be a positive
-   * integer no later than the current year. Omit to show only the current year.
-   * Equal years are displayed once, e.g. 2026; earlier years form a range.
-   */
-  since?: number
+export type RdxSeo = {
   /** Optional people or organizations credited in the document's metadata. */
   authors?: {
-    /** Author or organization name; independent of the site's applicationName. */
+    /** Author or organization name; independent of site.name. */
     name: string
     /** Optional absolute HTTP(S) profile or organization URL. */
     url?: string
@@ -232,9 +206,9 @@ export type RdxMetadata = {
   manifest?: string
   /** Optional Open Graph link previews. No fixed URL is applied to every page. */
   openGraph?: {
-    /** Site preview title; defaults to applicationName. Docs pages use their page title. */
+    /** Site preview title; defaults to site.name. Docs pages use their page title. */
     title?: string
-    /** Site preview description; docs use their page description or the root description. */
+    /** Site preview description; docs use their page description or site.description. */
     description?: string
     /** Optional site name shown by platforms that support it. */
     siteName?: string
@@ -242,7 +216,7 @@ export type RdxMetadata = {
     locale?: string
     /** Supported Open Graph content type for the documentation site. */
     type?: 'website'
-    /** Preview images. Relative URLs are resolved against metadataBase. */
+    /** Preview images. Relative URLs are resolved against site.url. */
     images?: {
       /** Root-relative asset path or absolute HTTP(S) image URL. */
       url: string
@@ -258,37 +232,27 @@ export type RdxMetadata = {
   twitter?: {
     /** Text-oriented summary or a large-image preview card. */
     card?: 'summary' | 'summary_large_image'
-    /** Site card title; defaults to applicationName. Docs pages use their page title. */
+    /** Site card title; defaults to site.name. Docs pages use their page title. */
     title?: string
-    /** Site card description; docs use their page description or the root description. */
+    /** Site card description; docs use their page description or site.description. */
     description?: string
     /** Account associated with the site, usually '@account'. */
     site?: string
     /** Account credited as the creator, usually '@account'. */
     creator?: string
-    /** Image URLs; root-relative paths are resolved against metadataBase. */
+    /** Image URLs; root-relative paths are resolved against site.url. */
     images?: string[]
   }
 }
 
-/** Compatibility alias for the first beta; points to the same RDXConfig contract. */
-export type RdxRuntimeConfig = RDXConfig
-
 /** Internal configuration after validation and application of RDX defaults. */
-export type ResolvedRdxConfig = Omit<
-  RDXConfig,
-  'description' | 'lang' | 'theme' | 'plugins' | 'TOC' | 'search'
-> & {
-  /** Resolved local search activation. */
-  search: boolean
-  /** Resolved floating heading navigation activation. */
-  TOC: boolean
-  /** Resolved site description; empty when not provided. */
-  description: string
-  /** Resolved HTML language; 'en' when not provided. */
-  lang: string
-  /** Resolved initial theme preference. */
-  theme: { defaultTheme: 'system' | 'dark' | 'light' }
+export type ResolvedRdxConfig = {
+  site: RdxSite & { description: string; lang: string }
+  navbar: RdxNavbar
+  homepage: boolean
+  docs: RdxDocs & { search: boolean; toc: boolean }
+  theme: 'system' | 'dark' | 'light'
+  seo: RdxSeo
   /** Activated plugins, in declaration order. */
   plugins: RdxPlugin[]
 }

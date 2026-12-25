@@ -274,7 +274,7 @@ the translation was marked with `rdx i18n mark`. Update the translation, then
 run the command shown in the message.
 
 ```text
-locale/ptbr/docs/guides/installation.mdx:1:1 [warning: outdated-translation] docs/guides/installation.mdx changed after this translation. Update the translation, then run "rdx i18n mark locale/ptbr/docs/guides/installation.mdx".
+locale/pt-br/docs/guides/installation.mdx:1:1 [warning: outdated-translation] docs/guides/installation.mdx changed after this translation. Update the translation, then run "rdx i18n mark locale/pt-br/docs/guides/installation.mdx".
 ```
 
 The check compares the live documentation only. Published editions keep the
@@ -298,7 +298,7 @@ local images and downloads. Use paths from the site root, such as
 the field, such as `links[0].href`.
 
 Frontmatter is read as YAML or JSON data. RDX does not request external URLs or execute document imports, expressions or
-React components. Absolute links to the configured `metadata.metadataBase`
+React components. Absolute links to the configured `site.url`
 origin are checked as local URLs.
 
 Homepage components and dynamically generated IDs require checking in the running

@@ -35,11 +35,11 @@ export function getRdxRobots(config: RDXConfig): MetadataRoute.Robots {
   return {
     // Do not disallow noindex pages: crawlers must read their HTML directive.
     rules: { userAgent: '*', allow: '/' },
-    ...(config.metadata.metadataBase
+    ...(config.site.url
       ? {
           sitemap: new URL(
-            withBasePath('/sitemap.xml', config.basePath),
-            config.metadata.metadataBase
+            withBasePath('/sitemap.xml', config.site.basePath),
+            config.site.url
           ).href,
         }
       : {}),
@@ -62,12 +62,12 @@ export function getRdxSitemap(
     documentPath?: (source: RdxContentSource, page: RdxDocPage) => string
   } = {}
 ): MetadataRoute.Sitemap {
-  const base = project.config.metadata.metadataBase
+  const base = project.config.site.url
   if (!base) return []
   const urls = new Set<string>()
   const url = (path: string) =>
-    new URL(withBasePath(path, project.config.basePath), base).href
-  if (project.config.homepage?.enabled) urls.add(url('/'))
+    new URL(withBasePath(path, project.config.site.basePath), base).href
+  if (project.config.homepage) urls.add(url('/'))
   for (const source of getContentSources(project)) {
     if (!getSourceRobots(project, source).index) continue
     for (const category of getDocsIndex(getSourceOptions(project, source))) {

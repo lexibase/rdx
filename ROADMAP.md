@@ -141,7 +141,7 @@ sendo `apps/web`, com componentes compartilhados em `packages/rdx-ui`.
       junto com o item anterior: o que o projeto pode trocar (destaque,
       homepage, logo, componentes do MDX) e o que é da framework.
 
-- [ ] Revisar o `rdx.config.ts`. O arquivo deve configurar a framework; opções
+- [x] Revisar o `rdx.config.ts` (feito para a RDX 8, em grupos por assunto). O arquivo deve configurar a framework; opções
       de apresentação do conteúdo, como a quebra de linha inicial dos blocos de
       código, precisam de um lugar próprio, talvez um grupo dedicado ou outro
       arquivo. Reorganizar opções existentes quebra projetos e exige major com

@@ -13,7 +13,7 @@ prerequisites:
 before compiling. Broken document links, missing sections, missing local files
 and parsing errors stop the build with their source locations.
 
-Set `metadata.metadataBase` in `rdx.config.ts` to your public site URL so RDX can
+Set `site.url` in `rdx.config.ts` to your public site URL so RDX can
 generate absolute sitemap URLs. After deployment, visit `/sitemap.xml` and
 `/robots.txt` to inspect the generated files. See
 [Search engine indexing](../02-getting-started/config.mdx#search-engine-indexing) for the
@@ -54,29 +54,29 @@ The generated scripts call
 
 ## Deploy under a subpath
 
-Set `basePath` in `rdx.config.ts` to serve the whole site from a path such as
-`/scs-intellisense`. Use a leading slash and URL-safe segments. Leave
-`metadataBase` set to the public origin.
+Set `site.basePath` in `rdx.config.ts` to serve the whole site from a path such as
+`/scs-intellisense`. Use a leading slash and URL-safe segments. Keep
+`site.url` as the address without the folder.
 
 ```ts title="rdx.config.ts"
 import { defineConfig } from '@lexibase/rdx'
 
 export default defineConfig({
-  basePath: '/scs-intellisense',
-  metadata: {
-    applicationName: 'SCS IntelliSense',
-    metadataBase: 'https://docs.example.com',
+  site: {
+    name: 'SCS IntelliSense',
+    url: 'https://docs.example.com',
+    basePath: '/scs-intellisense',
   },
 })
 ```
 
 Write Markdown and configuration paths as usual, such as `/images/logo.png`
 and `/docs/guides/installation`. RDX adds the prefix when it renders them.
-Rebuild the project after changing `basePath`. To preview the build locally,
+Rebuild the project after changing `site.basePath`. To preview the build locally,
 open `/scs-intellisense` on the development host or `/scs-intellisense/docs`
 when the homepage is disabled.
 
-In a custom homepage, use `docsHref` with RDX's `Button` or Next's `Link`.
+In your homepage, use `docsHref` with RDX's `Button` or Next's `Link`.
 For native elements such as `<video>` and `<img>`, import `withBasePath` from
 `@lexibase/rdx` and pass the `basePath` prop to it, for example
 `withBasePath('/videos/walkthrough.webm', basePath)`.
@@ -296,4 +296,4 @@ generated application.
 
 Content, configuration, component, and version changes require a new build and
 deployment. Search indexes are built from the documentation at build time.
-Set `metadata.metadataBase` to your final public URL for social previews.
+Set `site.url` to your final public URL for social previews.

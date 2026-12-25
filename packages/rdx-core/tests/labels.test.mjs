@@ -31,7 +31,7 @@ async function fixture(t, { localized = false } = {}) {
             localization: {
               locales: [
                 { code: 'en', label: 'English' },
-                { code: 'pt-BR', label: 'Português', folder: 'ptbr' },
+                { code: 'pt-BR', label: 'Português' },
               ],
             },
           }),
@@ -40,7 +40,7 @@ async function fixture(t, { localized = false } = {}) {
     : []
   const create = () =>
     createRdxProject(
-      { metadata: { applicationName: 'Labels' }, lang: 'en', plugins },
+      { site: { name: 'Labels', lang: 'en' }, plugins },
       { rootDir }
     )
   return { rootDir, write, create }
@@ -90,9 +90,9 @@ test('the primary catalog renames categories without changing their order', asyn
 
 test('each language reads its own catalog, including untranslated fallback pages', async (t) => {
   const { write, create } = await fixture(t, { localized: true })
-  await write('locale/ptbr/docs/01-getting-started/intro.mdx', '# Intro\n')
+  await write('locale/pt-br/docs/01-getting-started/intro.mdx', '# Intro\n')
   await write(
-    'locale/ptbr/_labels.json',
+    'locale/pt-br/_labels.json',
     JSON.stringify({
       categories: { 'Getting Started': 'Primeiros passos', Guides: 'Guias' },
     })
@@ -102,7 +102,7 @@ test('each language reads its own catalog, including untranslated fallback pages
     JSON.stringify({ categories: { Guides: 'Docs' } })
   )
   const project = await create()
-  assert.ok(project.runtimeFiles.includes('locale/ptbr/_labels.json'))
+  assert.ok(project.runtimeFiles.includes('locale/pt-br/_labels.json'))
   assert.deepEqual(titles(getLocalizedProject(project, 'pt-br')), [
     'Primeiros passos',
     'Guias',
@@ -141,7 +141,7 @@ test('rdx check reports stale keys, lost placeholders and invalid catalogs', asy
       },
     })
   )
-  await write('locale/ptbr/_labels.json', '{ broken')
+  await write('locale/pt-br/_labels.json', '{ broken')
   const { checkDocumentation } = await import('../dist/check/index.js')
   const messages = (
     checkDocumentation(await create(), {
@@ -165,6 +165,6 @@ test('rdx check reports stale keys, lost placeholders and invalid catalogs', asy
   )
   assert.match(
     messages.join('\n'),
-    /locale\/ptbr\/_labels\.json is not valid JSON/
+    /locale\/pt-br\/_labels\.json is not valid JSON/
   )
 })

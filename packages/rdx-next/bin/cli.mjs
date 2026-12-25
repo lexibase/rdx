@@ -164,7 +164,7 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
     ) {
       const { translationMarkUsage } = await import('./translation-mark.mjs')
       console.log(
-        `${translationMarkUsage}\nRecord that translated pages match the primary-language pages as they are now. \`rdx check\` and the page warn when a primary page changes after that.\n  --all  Mark every translated page in locale/<folder>/docs/.`
+        `${translationMarkUsage}\nRecord that translated pages match the primary-language pages as they are now. \`rdx check\` and the page warn when a primary page changes after that.\n  --all  Mark every translated page in locale/<language>/docs/.`
       )
       return
     }
@@ -181,10 +181,10 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
           'Usage: rdx add versioning|i18n|changelog [--package-manager npm|pnpm|yarn]'
         )
         console.log(
-          '  i18n: reuse lang and ask for additional languages, or pass --locales en,es-ES.'
+          '  i18n: reuse site.lang and ask for additional languages, or pass --locales en,es-ES.'
         )
         console.log(
-          '  Existing i18n languages are edited in rdx.config.ts and locale/<folder>/docs/.'
+          '  Existing i18n languages are edited in rdx.config.ts and locale/<language>/docs/.'
         )
         return
       }
@@ -245,11 +245,7 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
       await syncLabelCatalogs(project, interfaceTexts, {
         prune: options.includes('--prune'),
       })
-      if (
-        project.localization &&
-        project.config.homepage?.enabled &&
-        project.config.homepage.translations
-      ) {
+      if (project.localization && project.config.homepage) {
         const { syncHomepageTranslations } =
           await import('./homepage-translations.mjs')
         await syncHomepageTranslations(project)
@@ -266,17 +262,23 @@ export async function runRdxCli({ templateDir, agentRules } = {}) {
     }
     let homepageTranslations
     if (
-      project.config.homepage?.enabled &&
-      project.config.homepage.translations &&
+      project.config.homepage &&
       (supportedCommands.has(command) ||
         command === 'check' ||
         command === 'prepare')
     ) {
-      const { readHomepageTranslations } =
+      const { hasHomepage, missingHomepage, readHomepageTranslations } =
         await import('./homepage-translations.mjs')
-      homepageTranslations = await readHomepageTranslations(project, {
-        report: command === 'check' || command === 'build',
-      })
+      const validating = command === 'check' || command === 'build'
+      if (validating || (await hasHomepage(projectRoot)))
+        homepageTranslations = await readHomepageTranslations(project, {
+          report: validating,
+        })
+      // Writing can go on without the page; publishing without it cannot.
+      else
+        console.error(
+          `[RDX] ${missingHomepage}\n[RDX] Until then, / redirects to /docs. Run this command again after creating the file.`
+        )
     }
     if (command === 'check' || command === 'build') {
       const { checkDocumentation, formatDocumentationCheck } =

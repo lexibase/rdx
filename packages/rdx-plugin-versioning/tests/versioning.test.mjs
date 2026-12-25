@@ -36,7 +36,7 @@ async function fixture(t) {
 }
 
 const config = () => ({
-  metadata: { applicationName: 'Docs' },
+  site: { name: 'Docs' },
   plugins: [versioning()],
 })
 
@@ -44,21 +44,16 @@ test('delete removes an exact alias or a full edition while preserving live docs
   const rootDir = await fixture(t)
   const input = {
     ...config(),
-    plugins: [
-      versioning({
-        versionsFile: 'releases/versions.json',
-        versionsDir: 'snapshots',
-      }),
-    ],
+    plugins: [versioning()],
   }
   const project = await createRdxProject(input, { rootDir, command: 'prepare' })
   const run = (name, version) =>
     project.commands
       .find((entry) => entry.name === name)
       .run({ rootDir, config: project.config, command: name, args: [version] })
-  const manifest = path.join(rootDir, 'releases/versions.json')
+  const manifest = path.join(rootDir, 'versions.json')
   const exists = (label) =>
-    fs.existsSync(path.join(rootDir, `snapshots/version-${label}`))
+    fs.existsSync(path.join(rootDir, `versioned_docs/version-${label}`))
   for (const version of ['1.0.0', '1.1.0', '1.2.0', '2.0.0'])
     run('version', version)
   run('archive', '1.2.0')
@@ -91,7 +86,12 @@ test('delete removes an exact alias or a full edition while preserving live docs
     await readFile(path.join(rootDir, 'docs/guides/intro.mdx'), 'utf8'),
     'Original documentation'
   )
-  assert.deepEqual(fs.readdirSync(path.dirname(manifest)), ['versions.json'])
+  // No staged or temporary file is left behind.
+  assert.deepEqual(fs.readdirSync(rootDir).sort(), [
+    'docs',
+    'versioned_docs',
+    'versions.json',
+  ])
 })
 
 test('delete refuses a linked snapshot and restores a staged snapshot if manifest replacement fails', async (t) => {
@@ -409,13 +409,8 @@ test('pre-release identifiers compare numerically and stable releases advance th
 test('archive and unarchive preserve snapshots, routes and the current published edition', async (t) => {
   const rootDir = await fixture(t)
   const input = {
-    metadata: { applicationName: 'Docs' },
-    plugins: [
-      versioning({
-        versionsFile: 'releases/versions.json',
-        versionsDir: 'snapshots',
-      }),
-    ],
+    site: { name: 'Docs' },
+    plugins: [versioning()],
   }
   const project = await createRdxProject(input, { rootDir, command: 'prepare' })
   const run = (name, version) =>
@@ -426,10 +421,10 @@ test('archive and unarchive preserve snapshots, routes and the current published
     await run('version', version)
   const snapshot = path.join(
     rootDir,
-    'snapshots/version-1.0.0/guides/intro.mdx'
+    'versioned_docs/version-1.0.0/guides/intro.mdx'
   )
   const before = await readFile(snapshot, 'utf8')
-  const manifest = path.join(rootDir, 'releases/versions.json')
+  const manifest = path.join(rootDir, 'versions.json')
   await run('archive', '1.0.0')
   const archived = await createRdxProject(input, { rootDir })
   assert.equal(
@@ -460,7 +455,12 @@ test('archive and unarchive preserve snapshots, routes and the current published
     await readFile(path.join(rootDir, 'docs/guides/intro.mdx'), 'utf8'),
     before
   )
-  assert.deepEqual(fs.readdirSync(path.dirname(manifest)), ['versions.json'])
+  // No staged or temporary file is left behind.
+  assert.deepEqual(fs.readdirSync(rootDir).sort(), [
+    'docs',
+    'versioned_docs',
+    'versions.json',
+  ])
 })
 
 test('archive commands reject invalid arguments, unknown versions and missing snapshots without rewriting the manifest', async (t) => {
@@ -539,7 +539,7 @@ test('failed manifest replacement preserves the original and removes its tempora
 test('installing without configuring versioning creates no manifest or commands', async (t) => {
   const rootDir = await fixture(t)
   const project = await createRdxProject(
-    { metadata: { applicationName: 'Docs' } },
+    { site: { name: 'Docs' } },
     { rootDir, command: 'prepare' }
   )
   await assert.rejects(access(path.join(rootDir, 'versions.json')))
@@ -715,26 +715,10 @@ for (const extension of ['md', 'mdx'])
     )
   })
 
-test('snapshot paths cannot overlap live docs or escape the project', async (t) => {
-  const rootDir = await fixture(t)
-  for (const versionsDir of ['docs/history', '../outside']) {
-    await assert.rejects(
-      createRdxProject(
-        {
-          metadata: { applicationName: 'Docs' },
-          plugins: [versioning({ versionsDir })],
-        },
-        { rootDir, command: 'prepare' }
-      ),
-      /separate directories|inside the project/
-    )
-  }
-})
-
 test('live: false serves only published editions in production and keeps the live docs in development', async (t) => {
   const rootDir = await fixture(t)
   const hidden = () => ({
-    metadata: { applicationName: 'Docs' },
+    site: { name: 'Docs' },
     plugins: [versioning({ live: false })],
   })
   for (const command of ['build', 'start'])
@@ -800,6 +784,16 @@ test('live accepts only booleans', () => {
   assert.throws(() => versioning({ live: 'no' }), /true or false/)
   assert.throws(
     () => versioning({ hidden: true }),
-    /versionsFile, versionsDir and live/
+    /accepts only the live option/
   )
+})
+
+test('the options that renamed the edition files explain where they live now', () => {
+  for (const option of ['versionsFile', 'versionsDir'])
+    assert.throws(
+      () => versioning({ [option]: 'custom' }),
+      new RegExp(
+        `${option} was removed in RDX 8.*versioned_docs/.*versions.json`
+      )
+    )
 })

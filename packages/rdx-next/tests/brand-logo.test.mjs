@@ -44,11 +44,11 @@ test('SVG components receive the existing sizing classes and the default vector 
   )
 })
 
-test('runtime homepage and plain 404 share image branding while the navbar keeps its accessible name', async () => {
+test('project homepage and plain 404 share image branding while the navbar keeps its accessible name', async () => {
   const project = await createRdxProject(
     {
-      metadata: { applicationName: 'Example Docs' },
-      homepage: { enabled: true },
+      site: { name: 'Example Docs' },
+      homepage: true,
       navbar: { logo: '/images/logo.png' },
     },
     {
@@ -57,14 +57,17 @@ test('runtime homepage and plain 404 share image branding while the navbar keeps
       ),
     }
   )
-  const home = renderToStaticMarkup(createElement(HomePage, { project }))
-  assert.equal((home.match(/<img/g) ?? []).length, 2)
+  const home = renderToStaticMarkup(
+    createElement(HomePage, {
+      project,
+      component: ({ lang, docsHref, t }) =>
+        createElement('h1', { lang }, t('Welcome'), docsHref),
+    })
+  )
+  assert.equal((home.match(/<img/g) ?? []).length, 1)
   assert.match(home, /aria-label="Example Docs"/)
-  assert.match(home, /data-rdx-home/)
   assert.match(home, /object-contain[^"]*size-5/)
-  assert.match(home, /<h1[^>]*>Example Docs<\/h1>/)
-  assert.match(home, /rdx-home-preview-shell/)
-  assert.match(home, /href="\/docs\/getting-started\/intro"/)
+  assert.match(home, /<h1 lang="en">Welcome\/docs<\/h1>/)
   const missing = renderToStaticMarkup(createElement(NotFoundPage, { project }))
   assert.equal((missing.match(/<img/g) ?? []).length, 1)
   assert.match(missing, /src="\/images\/logo.png"/)

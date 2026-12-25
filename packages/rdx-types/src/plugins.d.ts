@@ -1,17 +1,28 @@
 import type { ResolvedRdxConfig } from './config'
 
-/** A content language; folder aliases are separate from language tags. */
+/** A content language of the i18n plugin; its folder is the tag in lower case. */
 export type RdxLocaleDefinition = {
   code: string
-  label: string
-  folder?: string
+  /** Name in the language menu. Defaults to the language's own name. */
+  label?: string
 }
 export type RdxLocalizationOptions = {
-  locales: RdxLocaleDefinition[]
+  /**
+   * Languages besides site.lang, e.g. ['pt-BR', 'es-ES']. Use an object to
+   * choose the name in the language menu, including the primary language's.
+   */
+  locales: (string | RdxLocaleDefinition)[]
   /** Absolute HTTP(S) URL for community translations, e.g. the repository's locale/ directory. */
   contributionUrl?: string
 }
-export type RdxLocale = RdxLocaleDefinition & { path: string }
+export type RdxLocale = {
+  code: string
+  label: string
+  /** Public URL segment: the tag in lower case. */
+  path: string
+  /** Directory in locale/; the primary language uses docs/ and has none. */
+  folder?: string
+}
 export type RdxLocalization = {
   defaultLocale: string
   locales: RdxLocale[]
