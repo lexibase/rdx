@@ -77,6 +77,7 @@ import { getDocumentLastUpdated } from './document-date'
 
 export { getDocumentLastUpdated } from './document-date'
 export { SiteAnalytics }
+export { compileMdx, type MdxComponents } from './compile-mdx'
 
 export { getProjectDocsPaths, getLocalizedProject } from '@lexibase/rdx-core'
 

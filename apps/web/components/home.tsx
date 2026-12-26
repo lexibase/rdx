@@ -1,4 +1,5 @@
 import { rehypeDocumentationCode } from '@lexibase/rdx-core/mdx'
+import { compileMdx } from '@lexibase/rdx-next/runtime'
 import { Button } from '@lexibase/rdx-ui/components/button'
 import {
   CodeBlock,
@@ -16,7 +17,6 @@ import {
   TabsTrigger,
 } from '@lexibase/rdx-ui/components/tabs'
 import { ArrowRight } from 'lucide-react'
-import { compileMDX } from 'next-mdx-remote/rsc'
 
 import versions from '../versions.json'
 
@@ -36,14 +36,11 @@ const installCommands = [
 ] as const
 
 export default async function Home() {
-  const { content } = await compileMDX({
+  const { content } = await compileMdx({
     source: example,
     components: getMdxComponents('en'),
-    options: {
-      blockJS: true,
-      blockDangerousJS: true,
-      mdxOptions: { format: 'md', rehypePlugins: [rehypeDocumentationCode] },
-    },
+    format: 'md',
+    rehypePlugins: [rehypeDocumentationCode],
   })
   const edition = versions.active[0] ?? 'canary'
 

@@ -34,6 +34,7 @@
   - document links: `packages/rdx-core/src/content/document-links.ts`;
   - heading IDs, shared by the checker and search: `packages/rdx-core/src/mdx/heading-text.ts`. Compare with the rendered HTML when changing this logic;
   - Markdown components and exports: `packages/rdx-core/src/mdx/`;
+  - page compilation, which removes the code written in pages: `packages/rdx-next/src/runtime/compile-mdx.ts` and `remarkBlockJavaScript` in `packages/rdx-core/src/mdx/static-values.ts`. That plugin stays last;
   - custom page components: `packages/rdx-next/bin/mdx-components.mjs` (registry, check names, edition copy) and `packages/rdx-core/src/mdx/static-values.ts` (literal props, ignored code). A component added to `mdxComponents` also goes into `packages/rdx-ui/src/lib/mdx-component-names.ts`, and its name can clash with a user's component;
   - UI modules projects can import from `@lexibase/rdx/ui/`: `packages/rdx/public-ui.mjs`. Everything else in `rdx-ui` is internal. Removing a listed module is a major; add new ones to the list and to `react-components.mdx` only when projects need them;
   - `_labels.json` catalogs: `packages/rdx-core/src/config/labels.ts` and `packages/rdx-next/bin/labels-catalog.mjs`;

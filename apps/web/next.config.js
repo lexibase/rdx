@@ -49,7 +49,7 @@ const nextConfig = async (phase) => ({
   agentRules: false,
   // Browser integration scripts are development tools, never server assets.
   outputFileTracingExcludes: { '/*': ['./tests/**/*'] },
-  transpilePackages: ['@lexibase/rdx-ui', 'next-mdx-remote'],
+  transpilePackages: ['@lexibase/rdx-ui'],
 })
 
 export default nextConfig

@@ -1040,6 +1040,59 @@ test('MDX expressions and JSX expression attributes cannot execute project-serve
   }
 })
 
+test('no form of page code runs, in .mdx or .md files', async () => {
+  const run = 'globalThis.__rdxMdxSecurityProbe = "executed"'
+  const links = { sourceRoot: '/d', documents: [] }
+  try {
+    for (const source of [
+      `{${run}}`,
+      `text {${run}} text`,
+      `{${run}}{${run}}\n{${run}}\n\n{${run}}`,
+      `## Title {${run}}`,
+      `[link {${run}}](https://example.com)`,
+      `<div>\n\n- item {${run}}\n  - {${run}}\n\n> {${run}}\n\n</div>`,
+      `<span {...(${run}, { title: 'x' })}>text</span>`,
+      `<span title={<b>{${run}}</b>}>text</span>`,
+      `<span style={{ color: (${run}) }}>text</span>`,
+      `<span title={{ get x() { ${run} } }}>text</span>`,
+      '<span title={`${' + run + '}`}>text</span>',
+      `export const value = (${run})`,
+      `export default function Layout() { ${run}; return null }\n\ntext`,
+      `import fs from 'node:fs'\n\n{fs.writeFileSync}\n\n{${run}}`,
+    ])
+      for (const extension of ['mdx', 'md']) {
+        globalThis.__rdxMdxSecurityProbe = 'untouched'
+        const { content } = await compileDocumentation(source, mdxComponents, {
+          ...links,
+          sourcePath: `/d/page.${extension}`,
+        })
+        const html = renderToStaticMarkup(content)
+        assert.equal(globalThis.__rdxMdxSecurityProbe, 'untouched', source)
+        if (extension === 'mdx') assert.doesNotMatch(html, /executed/, source)
+      }
+  } finally {
+    delete globalThis.__rdxMdxSecurityProbe
+  }
+})
+
+test('a page that does not compile names the file and shows the line', async () => {
+  const links = { sourceRoot: '/d', sourcePath: '/d/page.mdx', documents: [] }
+  for (const [source, reason, line] of [
+    ['one\n\n<div>\n\ntwo', 'Expected a closing tag', '> <div>'],
+    ['one\n\ntwo { three', 'Unexpected end of file', '> two { three'],
+  ])
+    await assert.rejects(
+      compileDocumentation(source, mdxComponents, links),
+      ({ message }) => {
+        assert.ok(
+          message.startsWith(`[RDX] Could not compile /d/page.mdx: ${reason}`)
+        )
+        assert.ok(message.includes(line), message)
+        return true
+      }
+    )
+})
+
 test('Button navigation keeps native anchor semantics and the link variant', async () => {
   const { Button } = await jiti.import('../../rdx-ui/src/components/button.tsx')
   const html = renderToStaticMarkup(
