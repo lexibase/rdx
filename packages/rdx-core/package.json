@@ -70,7 +70,7 @@
     "@rdx/typescript-config": "workspace:*",
     "@types/node": "^24.11.0",
     "@types/react": "19.3.4",
-    "eslint": "^9.39.5"
+    "eslint": "^10.17.0"
   },
   "engines": {
     "node": "^24.11.0 || ^26.13.0"
