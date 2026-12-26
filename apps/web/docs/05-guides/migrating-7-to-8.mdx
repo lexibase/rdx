@@ -230,6 +230,21 @@ work. Review pages that contain them.
 To use your own components in a page, see
 [Custom components](../04-features/custom-components.mdx).
 
+## Check your component imports
+
+Skip this step if you have no homepage or custom React components.
+
+Only the components in [React components](../04-features/react-components.mdx)
+can be imported from `@lexibase/rdx/ui/`. If `rdx build` reports that it cannot
+resolve another path, such as `@lexibase/rdx/ui/components/navbar`:
+
+- Replace `mdx-code-block` with `code-block`, and `copy-code-button` with the
+  `CodeBlockCopyButton` of `code-block`.
+- Copy any other component into your project, or write your own.
+
+Import from `@lexibase/rdx/ui/` instead of `@lexibase/rdx-ui`, which is internal
+and can change in any release.
+
 ## Review your diagrams
 
 Skip this step if your pages have no Mermaid diagrams.
@@ -250,9 +265,6 @@ Skip this step if you did not write an RDX plugin.
 `context.config` has the same groups as `rdx.config.ts`: read
 `context.config.site.lang` instead of `context.config.lang`. The type
 `RdxRuntimeConfig` was removed; use `RDXConfig`.
-
-In React components, the `Navbar` of `@lexibase/rdx-ui` takes the repository
-address in `github`, and `showToggleMode` is now `themeToggle`.
 
 ## Check and deploy
 

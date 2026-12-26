@@ -16,6 +16,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from '../dist/index.js'
+import { publicUi } from '../public-ui.mjs'
 import { defineConfig as adapterDefineConfig } from '@lexibase/rdx-next'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -38,29 +39,52 @@ test('the main package preserves configuration identity without loading server o
   assert.equal(child.stdout.trim(), 'Isolated')
 })
 
-test('public UI paths are typed per-module re-exports rather than bundled copies', async () => {
-  for (const group of ['components', 'lib', 'providers']) {
+test('only the listed UI modules are public, as typed re-exports', async () => {
+  for (const [group, modules] of Object.entries(publicUi)) {
     const entries = await readdir(path.join(root, 'dist/ui', group))
-    assert.ok(
-      entries.some((name) => name.endsWith('.js')),
-      group
+    assert.deepEqual(
+      entries.sort(),
+      Object.keys(modules)
+        .flatMap((name) => [`${name}.d.ts`, `${name}.js`])
+        .sort()
     )
-    for (const entry of entries.filter((name) => name.endsWith('.js'))) {
-      const source = await readFile(
-        path.join(root, 'dist/ui', group, entry),
-        'utf8'
-      )
-      const types = await readFile(
-        path.join(root, 'dist/ui', group, entry.replace(/\.js$/, '.d.ts')),
-        'utf8'
-      )
-      assert.equal(source, types)
+    for (const [name, names] of Object.entries(modules)) {
+      const file = path.join(root, 'dist/ui', group, name)
+      const source = await readFile(`${file}.js`, 'utf8')
+      assert.equal(source, await readFile(`${file}.d.ts`, 'utf8'))
       assert.equal(
         source,
-        `export * from '@lexibase/rdx-ui/${group}/${entry.slice(0, -3)}'\n`
+        `export ${names === true ? '*' : `{ ${names.join(', ')} }`} from '@lexibase/rdx-ui/${group}/${name}'\n`
       )
     }
   }
+  const { exports } = JSON.parse(
+    await readFile(path.join(root, 'package.json'), 'utf8')
+  )
+  assert.deepEqual(
+    Object.keys(exports).filter((name) => name.startsWith('./ui/')),
+    ['./ui/globals.css', ...Object.keys(publicUi).map((g) => `./ui/${g}/*`)]
+  )
+})
+
+test('the guide lists every public UI module', async () => {
+  const guide = await readFile(
+    path.join(root, '../../apps/web/docs/04-features/react-components.mdx'),
+    'utf8'
+  )
+  const listed = [...guide.matchAll(/^\| \[?`([a-z-]+)`/gm)].map(
+    ([, name]) => name
+  )
+  assert.deepEqual(listed, Object.keys(publicUi.components))
+  for (const [group, modules] of Object.entries(publicUi))
+    for (const [name, names] of Object.entries(modules))
+      if (names !== true)
+        assert.ok(
+          guide.includes(
+            `import { ${names.join(', ')} } from '@lexibase/rdx/ui/${group}/${name}'`
+          ),
+          name
+        )
 })
 
 test('the package ships its documentation as local Markdown for coding agents', async () => {

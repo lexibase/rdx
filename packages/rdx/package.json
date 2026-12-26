@@ -49,11 +49,7 @@
       "types": "./dist/ui/providers/*.d.ts",
       "import": "./dist/ui/providers/*.js"
     },
-    "./package.json": "./package.json",
-    "./ui/hooks/*": {
-      "types": "./dist/ui/hooks/*.d.ts",
-      "import": "./dist/ui/hooks/*.js"
-    }
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "node build.mjs",
