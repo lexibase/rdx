@@ -29,7 +29,7 @@
     "husky": "^9.1.7",
     "prettier": "^3.10.3",
     "tsup": "^9.0.0",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "6.0.3"
   },
   "packageManager": "pnpm@12.21.0",
