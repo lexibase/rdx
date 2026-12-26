@@ -1,18 +1,29 @@
-type Mermaid =
-  (typeof import('../../dist/mermaid/mermaid.esm.min.mjs'))['default']
+type Engine = typeof import('../../dist/mermaid/mermaid.mjs')
 
-let engine: Promise<Mermaid> | undefined
+let engine: Promise<Engine> | undefined
+let handDrawn: Promise<void> | undefined
 let queue: Promise<unknown> = Promise.resolve()
 let serial = 0
 
 function loadMermaid() {
-  engine ??= import('../../dist/mermaid/mermaid.esm.min.mjs')
-    .then((module) => module.default)
-    .catch((error: unknown) => {
+  engine ??= import('../../dist/mermaid/mermaid.mjs').catch(
+    (error: unknown) => {
       engine = undefined
       throw error
-    })
+    }
+  )
   return engine
+}
+
+/** The hand-drawn look is a separate plugin, loaded by the diagrams that use it. */
+function loadHandDrawn({ default: mermaid, loadHandDrawn }: Engine) {
+  handDrawn ??= loadHandDrawn()
+    .then((plugin) => mermaid.registerPlugins([plugin]))
+    .catch((error: unknown) => {
+      handDrawn = undefined
+      throw error
+    })
+  return handDrawn
 }
 
 /** Mermaid owns global configuration: serialize theme setup and rendering. */
@@ -25,14 +36,18 @@ export function renderMermaid(
     if (!active()) return
     if (source.length > 50_000)
       throw new Error('Mermaid definition exceeds 50,000 characters.')
-    const mermaid = await loadMermaid()
+    const engine = await loadMermaid()
+    if (/\bhandDrawn\b/.test(source)) await loadHandDrawn(engine)
     if (!active()) return
+    const mermaid = engine.default
     const fontFamily = 'ui-sans-serif, system-ui, sans-serif'
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
       suppressErrorRendering: true,
-      htmlLabels: false,
+      // Plain colors: the image cannot read the page's CSS variables, and the
+      // default output needs color functions that older browsers lack.
+      output: { cssVariables: false },
       maxTextSize: 50_000,
       maxEdges: 500,
       theme: 'base',
@@ -40,7 +55,10 @@ export function renderMermaid(
       themeVariables: {
         fontSize: '14px',
         darkMode: dark,
-        background: 'transparent',
+        // Mermaid picks readable text from these colors, so they must be opaque
+        // and match the code block behind the image.
+        background: dark ? '#151515' : '#ffffff',
+        edgeLabelBackground: dark ? '#151515' : '#ffffff',
         primaryColor: dark ? '#18181b' : '#f4f4f5',
         primaryTextColor: dark ? '#fafafa' : '#18181b',
         primaryBorderColor: dark ? '#52525b' : '#a1a1aa',
@@ -60,54 +78,35 @@ export function renderMermaid(
           'suppressErrorRendering',
           'theme',
           'flowchart',
-          'htmlLabels',
-          'dompurifyConfig',
           'themeCSS',
           'themeVariables',
           'fontFamily',
         ]),
       ],
     })
-    const container = document.createElement('div')
-    container.setAttribute('aria-hidden', 'true')
-    container.inert = true
-    Object.assign(container.style, {
-      position: 'fixed',
-      left: '-100000px',
-      visibility: 'hidden',
-    })
-    document.body.append(container)
-    try {
-      const { svg } = await mermaid.render(
-        `rdx-mermaid-${++serial}`,
-        source,
-        container
-      )
-      if (!active()) return
-      // Mermaid's responsive width is intended for inline SVG. Give the image
-      // intrinsic dimensions so preview scaling and the expanded view stay crisp.
-      const document = new DOMParser().parseFromString(svg, 'image/svg+xml')
-      const element = document.documentElement
-      if (element.localName !== 'svg')
-        throw new Error('Mermaid returned invalid SVG.')
-      const viewBox = element
-        .getAttribute('viewBox')
-        ?.split(/[\s,]+/)
-        .map(Number)
-      if (
-        viewBox?.length === 4 &&
-        viewBox.every(Number.isFinite) &&
-        viewBox[2]! > 0 &&
-        viewBox[3]! > 0
-      ) {
-        element.setAttribute('width', String(viewBox[2]))
-        element.setAttribute('height', String(viewBox[3]))
-        element.style.removeProperty('max-width')
-      }
-      return new XMLSerializer().serializeToString(element)
-    } finally {
-      container.remove()
+    const { svg } = await mermaid.render(`rdx-mermaid-${++serial}`, source)
+    if (!active()) return
+    // Mermaid's responsive width is intended for inline SVG. Give the image
+    // intrinsic dimensions so preview scaling and the expanded view stay crisp.
+    const document = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    const element = document.documentElement
+    if (element.localName !== 'svg')
+      throw new Error('Mermaid returned invalid SVG.')
+    const viewBox = element
+      .getAttribute('viewBox')
+      ?.split(/[\s,]+/)
+      .map(Number)
+    if (
+      viewBox?.length === 4 &&
+      viewBox.every(Number.isFinite) &&
+      viewBox[2]! > 0 &&
+      viewBox[3]! > 0
+    ) {
+      element.setAttribute('width', String(viewBox[2]))
+      element.setAttribute('height', String(viewBox[3]))
+      element.style.removeProperty('max-width')
     }
+    return new XMLSerializer().serializeToString(element)
   })
   // A failed diagram must not block other diagrams on this or the next page.
   queue = task.catch(() => undefined)

@@ -59,7 +59,34 @@ export async function verifyMermaid(page, base) {
   assert.ok(
     await expand.evaluate((element) => document.activeElement === element)
   )
+  // Labels on arrows need a color readable over their own background.
+  const arrow = await first.evaluate((image) => {
+    const svg = new DOMParser().parseFromString(
+      decodeURIComponent(image.src.split(',').slice(1).join(',')),
+      'image/svg+xml'
+    )
+    const label = svg.querySelector('.edgeLabel')
+    return {
+      text: label.textContent,
+      color: label.querySelector('text').getAttribute('fill'),
+      background: label.querySelector('rect').getAttribute('fill'),
+    }
+  })
+  assert.equal(arrow.text, 'Yes')
+  assert.match(arrow.color, /^#[0-9a-f]{6}$/)
+  assert.match(arrow.background, /^#[0-9a-f]{6}$/)
+  const brightness = (hex) =>
+    [1, 3, 5].reduce((sum, i) => sum + parseInt(hex.slice(i, i + 2), 16), 0)
+  assert.ok(
+    Math.abs(brightness(arrow.color) - brightness(arrow.background)) > 400,
+    `Arrow labels must stand out: ${JSON.stringify(arrow)}`
+  )
   await preview('Request sequence')
+  const sketch = await preview('Hand-drawn diagram')
+  const strokes = decodeURIComponent(await sketch.getAttribute('src'))
+    .split('<g class="nodes"')[1]
+    .match(/<path[^>]* d="[^"]*C[^"]*"/g)
+  assert.ok(strokes?.length >= 2, 'The hand-drawn look must sketch the shapes.')
   const invalid = block('Invalid definition')
   await invalid.scrollIntoViewIfNeeded()
   await invalid
@@ -123,7 +150,7 @@ export async function verifyMermaid(page, base) {
         .join(',')
     )
     assert.ok(
-      updated.includes(dark ? 'fill:#18181b' : 'fill:#fafafa'),
+      updated.includes(dark ? 'fill="#18181b"' : 'fill="#fafafa"'),
       'Changing the site theme must recolor existing diagrams.'
     )
   }

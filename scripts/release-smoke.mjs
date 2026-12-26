@@ -178,8 +178,8 @@ const required = {
     'src/components/docs-page-transition.tsx',
     'src/components/mdx-image.tsx',
     'src/lib/docs-search.ts',
-    'dist/mermaid/mermaid.esm.min.mjs',
-    'dist/mermaid/mermaid.esm.min.d.mts',
+    'dist/mermaid/mermaid.mjs',
+    'dist/mermaid/mermaid.d.mts',
     'dist/mermaid/LICENSE',
     'src/lib/i18n.ts',
     'src/providers/locale-provider.tsx',
@@ -1029,9 +1029,8 @@ for (const [name, release] of releases) {
     )
   }
   if (name === '@lexibase/rdx-ui') {
-    assert.equal(packed.dependencies?.mermaid, undefined)
-    assert.ok(packed.dependencies?.['cose-base'])
-    assert.ok(packed.dependencies?.['layout-base'])
+    for (const dependency of Object.keys(packed.dependencies ?? {}))
+      assert.doesNotMatch(dependency, /mermaid|cose-base|layout-base/)
   }
   const files = new Set(
     execFileSync('tar', ['-tf', archive], { encoding: 'utf8' })
