@@ -54,7 +54,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "mermaid": "^12.4.1",
+    "mermaid": "^13.0.0",
     "@rdx/eslint-config": "workspace:*",
     "@rdx/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
