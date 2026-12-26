@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react'
-import { compileMDX } from 'next-mdx-remote/rsc'
 import remarkGfm from 'remark-gfm'
 import {
   findMdxIssues,
@@ -11,6 +10,8 @@ import {
   rehypeDocumentationCode,
   type DocumentLinkOptions,
 } from '@lexibase/rdx-core/mdx'
+
+import { compileMdx, type MdxComponents } from './compile-mdx'
 
 /** Exports of components/mdx.tsx that a page can use as `<Name />`. */
 export function getProjectComponents(exports: Record<string, unknown> = {}) {
@@ -38,32 +39,27 @@ function remarkKnownComponents(names: ReadonlySet<string>) {
 
 export function compileDocumentation(
   source: string,
-  components: Parameters<typeof compileMDX>[0]['components'],
+  components: MdxComponents | undefined,
   links?: DocumentLinkOptions,
   grammars?: Parameters<typeof rehypeDocumentationCode>[0],
   themes?: Parameters<typeof rehypeDocumentationCode>[1]
 ) {
-  return compileMDX({
+  return compileMdx({
     source,
+    sourcePath: links?.sourcePath,
     components,
-    options: {
-      blockJS: true,
-      blockDangerousJS: true,
-      mdxOptions: {
-        format: links?.sourcePath.endsWith('.md') ? 'md' : 'mdx',
-        remarkPlugins: [
-          remarkGfm,
-          remarkDocumentationComponents,
-          remarkStaticValues,
-          [remarkKnownComponents, new Set(Object.keys(components ?? {}))],
-          [remarkDocumentLinks, links],
-        ],
-        rehypePlugins: [
-          rehypeStaticValues,
-          rehypeDocumentationHeadings,
-          [rehypeDocumentationCode, grammars, themes],
-        ],
-      },
-    },
+    format: links?.sourcePath.endsWith('.md') ? 'md' : 'mdx',
+    remarkPlugins: [
+      remarkGfm,
+      remarkDocumentationComponents,
+      remarkStaticValues,
+      [remarkKnownComponents, new Set(Object.keys(components ?? {}))],
+      [remarkDocumentLinks, links],
+    ],
+    rehypePlugins: [
+      rehypeStaticValues,
+      rehypeDocumentationHeadings,
+      [rehypeDocumentationCode, grammars, themes],
+    ],
   })
 }

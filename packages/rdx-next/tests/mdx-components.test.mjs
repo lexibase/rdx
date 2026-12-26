@@ -119,7 +119,7 @@ test('pages pass literal props to project components, never code', async () => {
   )
   await assert.rejects(
     render('text\n\n<Other />'),
-    /\[RDX\] <Other> is not an RDX component, and components\/mdx\.tsx does not export Other/
+    /^Error: \[RDX\] Could not compile \/d\/a\.mdx: <Other> is not an RDX component, and components\/mdx\.tsx does not export Other/
   )
 })
 

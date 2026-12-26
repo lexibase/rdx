@@ -104,7 +104,7 @@ export function isStaticAttribute(attribute: MdxAttribute) {
 
 /**
  * Keep the simple values written in MDX pages. RDX never runs JavaScript from a
- * page, so the MDX compiler removes every `{...}`: text becomes plain text here,
+ * page, so `remarkBlockJavaScript` removes every `{...}`: text becomes plain text here,
  * and other literals wait on the node for `rehypeStaticValues` to restore them.
  */
 export function remarkStaticValues() {
@@ -134,6 +134,28 @@ export function remarkStaticValues() {
           ? child
           : { type: 'text', value: text, position: child.position }
       })
+      node.children?.forEach(visit)
+    }
+    visit(tree as Node)
+  }
+}
+
+/**
+ * Remove all the code of a page: imports, exports, `{...}` and props that are
+ * not plain text. It must be the last remark plugin, so that no other one can
+ * add code after it. `rehypeStaticValues` restores the validated literals.
+ */
+export function remarkBlockJavaScript() {
+  return (tree: unknown) => {
+    function visit(node: Node) {
+      if (isJsx(node) && Array.isArray(node.attributes))
+        node.attributes = (node.attributes as MdxAttribute[]).filter(
+          ({ type, value }) =>
+            type === 'mdxJsxAttribute' && (!value || typeof value === 'string')
+        )
+      node.children = node.children?.filter(
+        (child) => child.type !== 'mdxjsEsm' && !isExpression(child)
+      )
       node.children?.forEach(visit)
     }
     visit(tree as Node)
