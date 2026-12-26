@@ -172,7 +172,7 @@ test('document metadata follows live and plugin sources, frontmatter and filenam
   fs.mkdirSync(path.join(rootDir, 'snapshot/guides'), { recursive: true })
   fs.writeFileSync(
     path.join(rootDir, 'docs/guides/intro.mdx'),
-    '---\ntitle: Live introduction\ndescription: Live description\nlink_position: 0\n---\n# Hello'
+    '---\ntitle: Live introduction\ndescription: Live description\norder: 0\n---\n# Hello'
   )
   fs.writeFileSync(
     path.join(rootDir, 'snapshot/guides/intro.mdx'),

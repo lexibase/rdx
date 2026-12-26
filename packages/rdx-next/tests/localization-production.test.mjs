@@ -83,11 +83,11 @@ test(
     )
     await write(
       'docs/guides/intro.mdx',
-      '---\ntitle: Introduction\nlink_position: 1\nredirectFrom: [/docs/old-intro]\n---\n\n## Hello\n\nOriginalIntroMarker\n\n[Install](./install.mdx#requirements)\n\n![Logo](/logo.svg)'
+      '---\ntitle: Introduction\norder: 1\nredirectFrom: [/docs/old-intro]\n---\n\n## Hello\n\nOriginalIntroMarker\n\n[Install](./install.mdx#requirements)\n\n![Logo](/logo.svg)'
     )
     await write(
       'docs/guides/install.mdx',
-      '---\ntitle: Installation\nlink_position: 2\n---\n\n## Requirements\n\nOriginalInstallMarker\n\n[Hello](./intro.mdx#hello)'
+      '---\ntitle: Installation\norder: 2\n---\n\n## Requirements\n\nOriginalInstallMarker\n\n[Hello](./intro.mdx#hello)'
     )
     await write(
       'locale/pt-br/docs/guides/intro.mdx',
@@ -95,7 +95,7 @@ test(
     )
     await write(
       'docs/guides/tour.mdx',
-      '---\ntitle: Tour\nlink_position: 3\n---\n\nOriginalTourMarker\n\n## A section added later'
+      '---\ntitle: Tour\norder: 3\n---\n\nOriginalTourMarker\n\n## A section added later'
     )
     // Recorded against an older primary page, so the translation is behind.
     await write(

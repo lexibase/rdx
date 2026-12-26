@@ -60,6 +60,17 @@ In `.mdx` pages, `[component]` marks a component that neither RDX nor your
 `{1 + 1}`. In a published edition, `[code]` is only a warning, because the page
 is frozen and already works without it.
 
+`[frontmatter]` marks a [page field](./create-docs.mdx#page-frontmatter) with a
+value RDX cannot use. An unknown field is only a warning, because it may belong
+to another tool. Published editions are not checked.
+
+```text
+docs/guides/setup.mdx:4:1 [frontmatter] highlighting must be important or new.
+  Did you mean "important"?
+docs/guides/setup.mdx:5:1 [warning: frontmatter] "highlight" is not a field of RDX pages and has no effect.
+  Did you mean "highlighting"?
+```
+
 ## Use the report in CI
 
 Add `--json` to write one JSON report to standard output. It contains

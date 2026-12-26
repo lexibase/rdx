@@ -1,7 +1,7 @@
 ---
 title: Migrating from RDX 7 to 8
 navTitle: Migrating to v8
-description: Update Node.js, move rdx.config.ts to its new groups, create the homepage file, rename translation folders, and remove unused code from pages when upgrading to RDX 8.
+description: Update Node.js, move rdx.config.ts to its new groups, create the homepage file, rename translation folders, and correct page fields and unused code when upgrading to RDX 8.
 order: 92 # 100 minus the major: newer migrations list first
 highlighting: new
 ---
@@ -215,6 +215,22 @@ Skip this step if you never set `versionsFile` or `versionsDir`.
 Both options were removed from the versioning plugin. Move the editions to
 `versioned_docs/` and the list of versions to `versions.json`, at the project
 root, then remove the options. `live: false` works as before.
+
+## Correct the page fields
+
+`rdx check` and `rdx build` now stop at a frontmatter value that RDX used to
+ignore, and show the line:
+
+- Write `order` as a number, without quotes: `order: 2`.
+- Use only `important` or `new` in `highlighting`.
+- Put quotes around a `title`, `navTitle`, or `description` that is only a number
+  or a date: `title: '2026'`.
+- Rename `link_position` to `order` and keep the number. If the page already has
+  `order`, delete `link_position`.
+
+A corrected value starts to work, so review the sidebar. Fields that RDX does not
+know show a warning, and you can keep them if another tool uses them. Published
+editions are not checked and keep their order.
 
 ## Remove unused code from pages
 

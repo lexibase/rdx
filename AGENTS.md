@@ -108,6 +108,7 @@
 - Packages whose tests import `dist` must be built after a change. Use each package's own ESLint: running it from `apps/web` can skip files outside that base.
 - Writing the Turbo cache to an HDD is slow. Release preparation uses `--ui=stream --cache=local:r`; do not remove this setting without measuring.
 - On Windows, Git Bash's `tar` does not understand `C:\` paths. Run `pnpm test:release` from PowerShell, which uses the system `tar`.
+- `pnpm test:release` installs its projects in `.rdx-package-smoke/`. Set `RDX_SMOKE_DIR` to a folder on a faster disk (`$env:RDX_SMOKE_DIR='D:\rdx-tests'`) to move them there. pnpm keeps one store per drive.
 
 ## Delivery
 

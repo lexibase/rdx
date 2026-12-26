@@ -21,7 +21,7 @@ import { withProductionServer } from './production-server.mjs'
 
 /**
  * create-rdx commits new projects, so everything install and build generate
- * must be ignored. The fixture sits inside this repository, where create-rdx
+ * must be ignored. The fixture sits inside a repository, where create-rdx
  * skips Git, so a separate repository reads the project's .gitignore.
  */
 async function verifyIgnoredBuildOutput(project, generatorPackage, temporary) {
@@ -74,13 +74,21 @@ async function verifyIgnoredBuildOutput(project, generatorPackage, temporary) {
 
 // Test the publishable archives, not workspace source links. Nothing publishes.
 const root = fileURLToPath(new URL('../', import.meta.url))
-const base = path.join(root, '.rdx-package-smoke')
+// RDX_SMOKE_DIR moves the fixtures to another folder, such as one on a faster disk.
+const customBase = process.env.RDX_SMOKE_DIR
+const base = customBase
+  ? path.resolve(customBase)
+  : path.join(root, '.rdx-package-smoke')
 await mkdir(base, { recursive: true })
-assert.equal(
-  path.relative(await realpath(root), await realpath(base)),
-  '.rdx-package-smoke',
-  'The smoke-test directory must stay inside this workspace.'
-)
+if (customBase)
+  // As inside this repository, create-rdx must find a Git repository above.
+  execFileSync('git', ['init', '--quiet', base])
+else
+  assert.equal(
+    path.relative(await realpath(root), await realpath(base)),
+    '.rdx-package-smoke',
+    'The smoke-test directory must stay inside this workspace.'
+  )
 const timestamp = new Date()
   .toISOString()
   .replaceAll(':', '-')

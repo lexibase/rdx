@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import remarkGfm from 'remark-gfm'
+import { checkFrontmatter } from './frontmatter'
 import { checkLabels } from './labels'
 import remarkMdx from 'remark-mdx'
 import remarkParse from 'remark-parse'
@@ -72,13 +73,25 @@ export type DocumentationDiagnostic = {
   file: string
   line: number
   column: number
-  code: 'page' | 'anchor' | 'asset' | 'syntax' | 'component' | 'code'
+  code:
+    | 'page'
+    | 'anchor'
+    | 'asset'
+    | 'syntax'
+    | 'component'
+    | 'code'
+    | 'frontmatter'
   message: string
   suggestion?: string
 }
 type DocumentationWarning = Omit<DocumentationDiagnostic, 'code'> & {
   code:
-    'unlinked' | 'redirected-link' | 'labels' | 'outdated-translation' | 'code'
+    | 'unlinked'
+    | 'redirected-link'
+    | 'labels'
+    | 'outdated-translation'
+    | 'code'
+    | 'frontmatter'
 }
 export type DocumentationCheck = {
   checkedPages: number
@@ -533,6 +546,18 @@ export function checkDocumentation(
     try {
       const raw = fs.readFileSync(document.page.sourcePath, 'utf8')
       const { content, data } = parseStaticDocument(raw)
+      // Published editions are frozen, and RDX reads their fields as before.
+      if (document.source.version === undefined)
+        for (const { level, ...issue } of checkFrontmatter(data, raw)) {
+          const entry = {
+            file: relativeFile(document.page.sourcePath),
+            column: 1,
+            code: 'frontmatter' as const,
+            ...issue,
+          }
+          if (level === 'error') diagnostics.push(entry)
+          else warnings.push(entry)
+        }
       document.lineOffset = (
         raw.slice(0, raw.length - content.length).match(/\n/g) ?? []
       ).length
@@ -904,15 +929,18 @@ export function formatDocumentationCheck(
   exceededWarningLimit?: number,
   knownWarningCount?: number
 ): string {
+  const suggestion = (entry: { suggestion?: string }) =>
+    entry.suggestion
+      ? [`  Did you mean ${JSON.stringify(entry.suggestion)}?`]
+      : []
   const lines = report.diagnostics.flatMap((entry) => [
     `${entry.file}:${entry.line}:${entry.column} [${entry.code}] ${entry.message}`,
-    ...(entry.suggestion
-      ? [`  Did you mean ${JSON.stringify(entry.suggestion)}?`]
-      : []),
+    ...suggestion(entry),
   ])
   for (const warning of report.warnings ?? [])
     lines.push(
-      `${warning.file}:${warning.line}:${warning.column} [warning: ${warning.code}] ${warning.message}`
+      `${warning.file}:${warning.line}:${warning.column} [warning: ${warning.code}] ${warning.message}`,
+      ...suggestion(warning)
     )
   const displayedWarningCount = report.warnings?.length ?? 0
   const warningCount = displayedWarningCount + (knownWarningCount ?? 0)
