@@ -34,6 +34,11 @@ export type RDXConfig = {
   /** Icons, link previews and other search and sharing metadata. */
   seo?: RdxSeo
   /**
+   * Visitor statistics: 'vercel' for Vercel Web Analytics, or the script tag of
+   * another service. Loads only on the published site, never in `rdx dev`.
+   */
+  analytics?: RdxAnalytics
+  /**
    * Activated plugin objects, returned by their factories, e.g. versioning().
    * Installing a package alone does not activate it. Hooks run in this order.
    * @defaultValue []
@@ -313,6 +318,30 @@ export type RdxSeo = {
   }
 }
 
+/** Vercel Web Analytics, or the script tag given by another service. */
+export type RdxAnalytics = 'vercel' | RdxAnalyticsScript
+
+/** Script tag of an analytics service, loaded once on every page. */
+export type RdxAnalyticsScript = {
+  /**
+   * Address in the tag's src: an absolute HTTP(S) URL or a path from public/.
+   * @example 'https://cloud.umami.is/script.js'
+   */
+  script: string
+  /**
+   * Other attributes of the tag, exactly as the service shows them.
+   * @example { 'data-website-id': 'your-website-id' }
+   */
+  attributes?: {
+    [name: `data-${string}`]: string
+    id?: string
+    type?: string
+    integrity?: string
+    crossorigin?: string
+    referrerpolicy?: string
+  }
+}
+
 /** Internal configuration after validation and application of RDX defaults. */
 export type ResolvedRdxConfig = {
   site: RdxSite & { description: string; lang: string }
@@ -321,6 +350,7 @@ export type ResolvedRdxConfig = {
   docs: RdxDocs & { search: boolean; toc: boolean }
   theme: 'system' | 'dark' | 'light'
   seo: RdxSeo
+  analytics?: RdxAnalytics
   /** Activated plugins, in declaration order. */
   plugins: RdxPlugin[]
 }

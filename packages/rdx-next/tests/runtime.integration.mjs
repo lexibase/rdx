@@ -27,6 +27,11 @@ import { verifySkipLink } from './helpers/skip-link-browser.mjs'
 import { verifySidebarReflow } from './helpers/sidebar-reflow-browser.mjs'
 import { verifyPersistentNavigation } from './helpers/persistent-navigation-browser.mjs'
 import { verifyPageWidth } from './helpers/page-width-browser.mjs'
+import {
+  analyticsScript,
+  verifyAnalyticsScript,
+  verifyVercelAnalytics,
+} from './helpers/analytics-browser.mjs'
 import { codeWrapPage, verifyCodeWrap } from './helpers/code-wrap-browser.mjs'
 import { verifyTableWrapping } from './helpers/table-wrap-browser.mjs'
 import {
@@ -477,8 +482,9 @@ export default function MyHome({ docsHref }: { docsHref: string }) {
     await writeFile(
       configPath,
       `import { versioning } from '@lexibase/rdx-versioning'
-export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', themeToggle: true, github: 'https://github.com/lexibase/rdx' }, plugins: [versioning()] }`
+export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', themeToggle: true, github: 'https://github.com/lexibase/rdx' }, analytics: { script: '/stats.js', attributes: { 'data-website-id': 'atlas' } }, plugins: [versioning()] }`
     )
+    await writeFile(path.join(rootDir, 'public/stats.js'), analyticsScript)
     await mkdir(path.join(rootDir, 'lib'), { recursive: true })
     for (const [name, content] of [
       ['components/mdx.tsx', "export { Counter } from './counter'\n"],
@@ -1977,6 +1983,7 @@ export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', the
         await verifyCodeWrap(browser, running.base)
         await verifySteps(page, running.base, '/docs/init/components')
         await verifyStepsList(page, running.base, '/docs/reference/steps-list')
+        await verifyAnalyticsScript(page, running.base)
         await verifyPageWidth(page, running.base, [
           '/',
           '/docs/init/intro',
@@ -1996,7 +2003,7 @@ export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', the
     await writeFile(
       configPath,
       `import { versioning } from '@lexibase/rdx-versioning'
-export default { site: { name: 'RDX' }, plugins: [versioning({ live: false })] }`
+export default { site: { name: 'RDX' }, analytics: 'vercel', plugins: [versioning({ live: false })] }`
     )
     await command(rootDir, cli, ['prepare'])
     await command(rootDir, nextCli, ['build', path.join(rootDir, '.rdx')])
@@ -2030,6 +2037,14 @@ export default { site: { name: 'RDX' }, plugins: [versioning({ live: false })] }
       await (await fetch(`${running.base}/docs/llms.txt`)).text(),
       /Only in current|\/docs\/init\//
     )
+    const analyticsBrowser = await launchBrowser()
+    if (analyticsBrowser) {
+      try {
+        await verifyVercelAnalytics(analyticsBrowser, running.base)
+      } finally {
+        await analyticsBrowser.close()
+      }
+    }
     running.close()
     running = undefined
 
@@ -2042,12 +2057,13 @@ export default { site: { name: 'RDX' }, plugins: [versioning({ live: false })] }
     )
     await writeFile(
       configPath,
-      `export default { site: { name: 'Custom site' }, docs: { toc: false }, homepage: true }`
+      `export default { site: { name: 'Custom site' }, docs: { toc: false }, homepage: true, analytics: { script: '/stats.js' } }`
     )
     await command(rootDir, cli, ['prepare'])
     running = await server(rootDir, 'dev')
     const custom = await (await fetch(running.base)).text()
     assert.match(custom, /Project owned homepage/)
+    assert.doesNotMatch(custom, /stats\.js/, 'rdx dev counts no visits')
     const homepageBrowser = await launchBrowser()
     if (homepageBrowser) {
       try {

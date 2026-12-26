@@ -280,6 +280,20 @@ test('boolean options accept only booleans', () => {
   }
 })
 
+test('analytics accepts Vercel or the script tag of another service', () => {
+  const site = { name: 'Docs' }
+  assert.equal(resolveConfig({ site }).analytics, undefined)
+  for (const analytics of [
+    'vercel',
+    { script: '/stats.js' },
+    {
+      script: 'https://static.cloudflareinsights.com/beacon.min.js',
+      attributes: { type: 'module', 'data-cf-beacon': '{"token": "abc"}' },
+    },
+  ])
+    assert.deepEqual(resolveConfig({ site, analytics }).analytics, analytics)
+})
+
 test('invalid options fail with the exact configuration field', () => {
   const site = { name: 'Docs' }
   for (const [input, field] of [
@@ -291,6 +305,27 @@ test('invalid options fail with the exact configuration field', () => {
     [{ site, docs: { code: { wrap: true } } }, 'docs.code.wrap'],
     [{ site, navbar: { links: [] } }, 'navbar.links'],
     [{ site, plugins: ['not-a-plugin'] }, 'plugins[0]'],
+    [{ site, analytics: true }, "analytics must be 'vercel'"],
+    [{ site, analytics: 'google' }, "analytics must be 'vercel'"],
+    [{ site, analytics: {} }, 'analytics.script must be'],
+    [{ site, analytics: { script: 'script.js' } }, 'analytics.script must be'],
+    [
+      { site, analytics: { script: '<script src="https://a.test/a.js">' } },
+      'analytics.script must be',
+    ],
+    [{ site, analytics: { script: '//a.test/a.js' } }, 'analytics.script'],
+    [{ site, analytics: { src: '/a.js' } }, 'analytics.src'],
+    ...['src', 'onload', 'async'].map((name) => [
+      { site, analytics: { script: '/a.js', attributes: { [name]: 'x' } } },
+      `analytics.attributes.${name} is not supported`,
+    ]),
+    [
+      {
+        site,
+        analytics: { script: '/a.js', attributes: { 'data-id': 1 } },
+      },
+      'analytics.attributes.data-id must be a string',
+    ],
   ])
     assert.throws(
       () => resolveConfig(input),

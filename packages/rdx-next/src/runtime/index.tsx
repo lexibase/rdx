@@ -70,11 +70,13 @@ import { VersionDropdown } from '@lexibase/rdx-ui/components/version-dropdown'
 import { ThemeProvider } from '@lexibase/rdx-ui/providers/theme-provider'
 import { notFound, redirect, permanentRedirect } from 'next/navigation'
 
+import { SiteAnalytics } from './analytics'
 import { compileDocumentation, getProjectComponents } from './mdx'
 import { getMarkdownHref } from './markdown'
 import { getDocumentLastUpdated } from './document-date'
 
 export { getDocumentLastUpdated } from './document-date'
+export { SiteAnalytics }
 
 export { getProjectDocsPaths, getLocalizedProject } from '@lexibase/rdx-core'
 
@@ -144,6 +146,7 @@ export function RdxLayout({
             <div className="flex flex-col h-dvh">{children}</div>
           </LocaleProvider>
         </ThemeProvider>
+        <SiteAnalytics config={config} />
       </body>
     </html>
   )

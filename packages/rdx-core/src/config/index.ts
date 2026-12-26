@@ -134,7 +134,7 @@ function siteUrl(value: unknown) {
     )
 }
 
-function repositoryUrl(value: unknown, field: string, message: string) {
+function httpUrl(value: unknown, field: string, message: string) {
   const source = text(value, field)
   const url = URL.parse(source)
   if (
@@ -206,7 +206,7 @@ function validateNavbar(value: unknown) {
   } else if (navbar.logo !== undefined) component(navbar.logo, 'navbar.logo')
   if (navbar.title !== undefined) text(navbar.title, 'navbar.title', true)
   if (navbar.github !== undefined)
-    repositoryUrl(
+    httpUrl(
       navbar.github,
       'navbar.github',
       'navbar.github must be an absolute HTTP(S) repository URL. Remove the option to hide the button.'
@@ -221,7 +221,7 @@ function validateDocs(value: unknown) {
   if (docs.editLink !== undefined) {
     const message =
       'docs.editLink must be an absolute HTTP(S) edit URL without credentials, a query, or a fragment.'
-    repositoryUrl(docs.editLink, 'docs.editLink', message)
+    httpUrl(docs.editLink, 'docs.editLink', message)
     if (/[?#]/.test(docs.editLink as string)) throw new RdxConfigError(message)
   }
   const code = group(docs.code, 'docs.code', ['languages', 'themes'])
@@ -261,12 +261,52 @@ function validateDocs(value: unknown) {
   }
 }
 
+const scriptAttributes = [
+  'id',
+  'type',
+  'integrity',
+  'crossorigin',
+  'referrerpolicy',
+]
+
+function validateAnalytics(value: unknown) {
+  if (value === undefined || value === 'vercel') return
+  if (!record(value))
+    throw new RdxConfigError(
+      "analytics must be 'vercel' or an object, e.g. { script: 'https://example.com/script.js' }."
+    )
+  keys(value, ['script', 'attributes'], 'analytics.')
+  const message =
+    'analytics.script must be an absolute HTTP(S) URL or a root-relative path from public/, not a complete <script> tag.'
+  const source = text(value.script, 'analytics.script')
+  if (!/^\/(?!\/)/.test(source)) httpUrl(source, 'analytics.script', message)
+  else if (/[\s\\]/.test(source)) throw new RdxConfigError(message)
+  const attributes = object(value.attributes ?? {}, 'analytics.attributes')
+  for (const [name, content] of Object.entries(attributes)) {
+    const field = `analytics.attributes.${name}`
+    if (!/^data-[a-z0-9_.-]+$/.test(name) && !scriptAttributes.includes(name))
+      throw new RdxConfigError(
+        `${field} is not supported. Use data-* attributes, ${scriptAttributes.join(', ')}.`
+      )
+    text(content, field, true)
+  }
+}
+
 export function resolveConfig(input: unknown): ResolvedRdxConfig {
   const config = object(input, 'default export')
   rejectLegacyOptions(config)
   keys(
     config,
-    ['site', 'navbar', 'homepage', 'docs', 'theme', 'seo', 'plugins'],
+    [
+      'site',
+      'navbar',
+      'homepage',
+      'docs',
+      'theme',
+      'seo',
+      'analytics',
+      'plugins',
+    ],
     ''
   )
   validateSite(config.site)
@@ -276,6 +316,7 @@ export function resolveConfig(input: unknown): ResolvedRdxConfig {
   if (config.theme !== undefined && !themes.includes(config.theme as string))
     throw new RdxConfigError('theme must be system, dark, or light.')
   validateSeo(config.seo)
+  validateAnalytics(config.analytics)
 
   if (config.plugins !== undefined && !Array.isArray(config.plugins)) {
     throw new RdxConfigError('plugins must be an array of plugin objects.')
@@ -318,6 +359,7 @@ export function resolveConfig(input: unknown): ResolvedRdxConfig {
     },
     theme: typed.theme ?? 'system',
     seo: typed.seo ?? {},
+    ...(typed.analytics && { analytics: typed.analytics }),
     plugins: typed.plugins ?? [],
   }
 }
