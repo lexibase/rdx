@@ -37,10 +37,10 @@ SOFTWARE.
 
 ## Mermaid browser distribution
 
-RDX distributes Mermaid's complete official minified ESM browser build in
-`dist/mermaid/`. Its source modules and embedded third-party license notices are
-preserved; source map references are omitted. Mermaid's MIT license is included
-at `dist/mermaid/LICENSE`. Mermaid remains a build dependency of this package.
+RDX distributes a bundle of Mermaid's official packages, its hand-drawn plugin
+and roughjs in `dist/mermaid/`. The licenses and third-party notices of every
+bundled package are included at `dist/mermaid/LICENSE`. They remain build
+dependencies of this package.
 
 ## Octicons
 

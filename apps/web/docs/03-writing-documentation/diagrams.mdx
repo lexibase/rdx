@@ -91,5 +91,34 @@ flowchart TD
     Features --> Versions[Versioning]
 ```
 
+## Hand-drawn style
+
+Set `look: handDrawn` at the start of a definition to sketch its shapes:
+
+```mermaid title="Draft flow"
+---
+config:
+  look: handDrawn
+---
+flowchart LR
+    Idea --> Draft --> Review
+```
+
+````md
+```mermaid title="Draft flow"
+---
+config:
+  look: handDrawn
+---
+flowchart LR
+    Idea --> Draft --> Review
+```
+````
+
+RDX sets the colors and fonts, so diagrams follow the light and dark themes.
+Mermaid's optional plugins for math formulas, icons, HTML labels, and the `elk`
+layout are not included: a diagram that uses them still renders, without that
+feature.
+
 For directory structures, use a [folder code block](./code-blocks.mdx#directory-trees).
 For more diagram types and syntax, see the [Mermaid documentation](https://mermaid.js.org/intro/).
