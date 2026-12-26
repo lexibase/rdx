@@ -11,7 +11,8 @@ export default defineConfig({
 })
 ```
 
-Import UI components in React files through `@lexibase/rdx/ui/components/*`:
+Import the shared UI components in React files, such as your homepage. See the
+[full list](https://rdx-tool.vercel.app/docs/canary/react-components):
 
 ```tsx
 import { Home } from '@lexibase/rdx/ui/components/home'
@@ -42,5 +43,5 @@ it captures all configured language trees in one snapshot operation.
 
 ## Requirements
 
-Requires Node.js 24.11+ (24.x) or 26.13+ (26.x). Advanced applications can continue
-using the lower-level runtime and UI packages directly.
+Requires Node.js 24.11+ (24.x) or 26.13+ (26.x). `@lexibase/rdx-ui` is
+internal and can change in any release: import components from `@lexibase/rdx/ui/`.

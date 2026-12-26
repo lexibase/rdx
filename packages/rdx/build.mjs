@@ -13,6 +13,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { bundleDocs, findDocsSource } from './bundle-docs.mjs'
+import { publicUi } from './public-ui.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const out = path.join(root, 'dist')
@@ -20,10 +21,6 @@ const require = createRequire(import.meta.url)
 const adapter = path.resolve(
   path.dirname(fileURLToPath(import.meta.resolve('@lexibase/rdx-next'))),
   '..'
-)
-const ui = path.resolve(
-  path.dirname(require.resolve('@lexibase/rdx-ui/components/button')),
-  '../..'
 )
 assert.equal(path.relative(root, out), 'dist')
 try {
@@ -60,17 +57,17 @@ await emit('styles.d.css.ts', 'export {}\n')
 await emit('ui/globals.css', "@import '@lexibase/rdx-ui/globals.css';\n")
 await emit('ui/globals.d.css.ts', 'export {}\n')
 
-// Proxy individual public UI modules without bundling or recreating components.
-for (const group of ['components', 'lib', 'providers', 'hooks']) {
-  for (const entry of await readdir(path.join(ui, 'src', group))) {
-    if (!/\.tsx?$/.test(entry) || entry.endsWith('.d.ts')) continue
-    const name = entry.replace(/\.tsx?$/, '')
+// Proxy the public UI modules without bundling or recreating components.
+for (const [group, modules] of Object.entries(publicUi)) {
+  for (const [name, names] of Object.entries(modules)) {
     const target = `@lexibase/rdx-ui/${group}/${name}`
+    require.resolve(target)
+    const source =
+      names === true
+        ? `export * from '${target}'\n`
+        : `export { ${names.join(', ')} } from '${target}'\n`
     for (const extension of ['js', 'd.ts'])
-      await emit(
-        `ui/${group}/${name}.${extension}`,
-        `export * from '${target}'\n`
-      )
+      await emit(`ui/${group}/${name}.${extension}`, source)
   }
 }
 

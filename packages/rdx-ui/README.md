@@ -4,6 +4,10 @@ The shared theme used by the RDX development website and generated documentation
 sites. The source of truth is `packages/rdx-ui/src`: Base UI dropdowns, buttons,
 logo, theme provider, navbar, sidebar, landing page and MDX components.
 
+This package is internal to RDX and can change in any release. Projects import
+the public components from `@lexibase/rdx/ui/`, listed in
+[React components](https://rdx-tool.vercel.app/docs/canary/react-components).
+
 Published as `@lexibase/rdx-ui`. React/Next.js source is intentionally shipped
 without bundling so Next.js preserves server/client component boundaries. Add
 the package to `transpilePackages` when using it outside the RDX runtime.

@@ -5,8 +5,7 @@ in [PUBLISHING.md](./PUBLISHING.md).
 
 RDX 3.0 installs the complete shadcn Code Block and Dialog compositions. Markdown
 fences and image syntax stay unchanged. Custom React callers of the former
-`CodeBlock` pre wrapper must choose either `MdxCodeBlock` (the Markdown adapter)
-or the official composition:
+`CodeBlock` pre wrapper use the official composition:
 
 ```tsx
 import {
@@ -23,8 +22,6 @@ export function Example() {
 }
 ```
 
-For existing pre-shaped React content, import `MdxCodeBlock` from
-`@lexibase/rdx/ui/components/mdx-code-block`; it accepts pre props and a code child.
 The official CodeBlock root uses div props; pass wrapping and line-number options
 to `CodeBlockContent` and explicit clipboard values to `CodeBlockCopyButton`.
 `DialogContent` defaults to the official centered layout; set `className` for
@@ -131,8 +128,9 @@ exato das mensagens, logs do Next.js ou localização dos caches como API estáv
 
 - `@lexibase/rdx`: main framework entry, reexporting configuration functions and
   types, and supplying the `rdx` command. `/runtime`, `/config`, `/styles.css` and
-  `/postcss.config` provide adapter integration. `/ui/components/*`, `/ui/lib/*`,
-  `/ui/providers/*`, `/ui/hooks/*` and `/ui/globals.css` expose the shared UI without bundling it.
+  `/postcss.config` provide adapter integration. `/ui/globals.css` and the modules of
+  [React components](./apps/web/docs/04-features/react-components.mdx) expose the
+  shared UI without bundling it. The list lives in `packages/rdx/public-ui.mjs`.
   `withBasePath(href, basePath)` prefixes root-relative URLs for native elements.
   The package selects compatible internal releases; optional plugins remain separate.
 
@@ -167,10 +165,8 @@ exato das mensagens, logs do Next.js ou localização dos caches como API estáv
   o índice JSON tem `schemaVersion: 1` e deve ser validado pelo consumidor.
 - `@lexibase/rdx-types`: **somente tipos**, incluindo configuração, plugins,
   fontes, documentos e busca. Usar `import type`, não esperar valores JavaScript.
-- `@lexibase/rdx-ui`: usar os subpaths existentes `components/*`, `lib/*`,
-  `providers/*`, `globals.css`, `postcss.config` e `postcss-plugin`. Não há um
-  export raiz que reúna os componentes. Padrões em `exports` não criam módulos
-  inexistentes; importações válidas precisam corresponder a arquivos publicados.
+- `@lexibase/rdx-ui`: pacote interno, usado pelo runtime. Pode mudar em qualquer
+  versão; projetos importam os componentes públicos de `@lexibase/rdx/ui/`.
 - `@lexibase/rdx-versioning`: factory nomeada `versioning`, export default
   equivalente e tipo `VersioningOptions`.
 
