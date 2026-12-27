@@ -198,6 +198,7 @@ export function getDocsIndex(
       description: stringValue(frontmatter.description, ''),
       position: numberValue(
         frontmatter.order,
+        // Editions published before RDX 5 use this field. Live pages cannot.
         numberValue(frontmatter.link_position, filePosition)
       ),
       sourcePath: filePath,

@@ -207,7 +207,7 @@ test(
     await writeFile(path.join(publicRoot, 'favicon.ico'), favicon)
     await writeFile(
       path.join(rootDir, 'docs/init/intro.mdx'),
-      '---\ntitle: Introduction\nlink_position: 1\n---\nOriginal snapshot body\n\n![Public asset](/images/public%20logo.svg)\n\n## Details\n\nSnapshot details.'
+      '---\ntitle: Introduction\norder: 1\n---\nOriginal snapshot body\n\n![Public asset](/images/public%20logo.svg)\n\n## Details\n\nSnapshot details.'
     )
     await writeFile(
       // The root catalog renames a folder-derived category in every edition.
@@ -252,7 +252,7 @@ test(
     )
     await writeFile(
       path.join(rootDir, 'docs/init/links.mdx'),
-      '---\ntitle: Links\nlink_position: 20\n---\n## Links\n\n[Original page](./intro.mdx?from=links#details)\n\n[Cross category](../reference/target.mdx#configuration)\n\n[External](https://example.com/guide.mdx)\n\n[Download](/downloads/manual.txt)\n'
+      '---\ntitle: Links\norder: 20\n---\n## Links\n\n[Original page](./intro.mdx?from=links#details)\n\n[Cross category](../reference/target.mdx#configuration)\n\n[External](https://example.com/guide.mdx)\n\n[Download](/downloads/manual.txt)\n'
     )
     await mkdir(path.join(rootDir, 'docs/reference'), { recursive: true })
     await writeFile(
@@ -508,7 +508,7 @@ export default { site: { name: 'RDX' }, homepage: true, navbar: { title: '', the
     await rm(path.join(rootDir, 'components/counter.tsx'))
     await writeFile(
       path.join(rootDir, 'docs/init/intro.mdx'),
-      '---\ntitle: Introduction\nlink_position: 1\n---\nChanged live body\n\n## Details\n\nLive details.'
+      '---\ntitle: Introduction\norder: 1\n---\nChanged live body\n\n## Details\n\nLive details.'
     )
     await writeFile(
       path.join(rootDir, 'docs/init/new.mdx'),

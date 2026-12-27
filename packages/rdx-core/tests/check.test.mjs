@@ -36,6 +36,94 @@ async function fixture(t, files, sources = [], plugins = []) {
   )
 }
 
+test('frontmatter mistakes stop live pages, and never published editions', async (t) => {
+  const page = (...lines) =>
+    `---\ntitle: Page\n${lines.join('\n')}\n---\n\nText`
+  const wrong = page(
+    'order: "2"',
+    'highlighting: importnt',
+    'navTitle: 12',
+    'description: 2026-01-01',
+    'link_position: 3',
+    'highlight: new',
+    'tags: [a]'
+  )
+  const project = await fixture(
+    t,
+    {
+      'docs/wrong.md': wrong,
+      'docs/old.md': '---\n"link_position": 3\n---\n\nText',
+      'docs/lost.md': '---\nLost text\n---\n\nText',
+      'docs/right.md': page('order: 1.5', 'navTitle:', "sourceHash: '123'"),
+      'docs/none.md': 'Text',
+      'v1/wrong.md': wrong,
+    },
+    [
+      {
+        id: 'v1',
+        label: '1.0.0',
+        version: '1.0.0',
+        docsDir: 'v1',
+        routePrefix: '1.0.0',
+      },
+    ]
+  )
+  const report = checkDocumentation(project)
+  assert.deepEqual(
+    report.diagnostics.map(({ file, line, code, message, suggestion }) => [
+      `${file}:${line} ${code}`,
+      message.split('. ')[0],
+      suggestion,
+    ]),
+    [
+      [
+        'docs/lost.md:1 frontmatter',
+        'The text between the first two --- lines is not shown',
+        undefined,
+      ],
+      [
+        'docs/old.md:2 frontmatter',
+        'link_position was removed in RDX 8',
+        undefined,
+      ],
+      [
+        'docs/wrong.md:3 frontmatter',
+        'order must be a number, without quotes.',
+        undefined,
+      ],
+      [
+        'docs/wrong.md:4 frontmatter',
+        'highlighting must be important or new.',
+        'important',
+      ],
+      ['docs/wrong.md:5 frontmatter', 'navTitle must be text', undefined],
+      ['docs/wrong.md:6 frontmatter', 'description must be text', undefined],
+      [
+        'docs/wrong.md:7 frontmatter',
+        'link_position was removed in RDX 8',
+        undefined,
+      ],
+    ]
+  )
+  const fields = report.warnings.filter(({ code }) => code === 'frontmatter')
+  assert.deepEqual(
+    fields.map(({ file, line, suggestion }) => [file, line, suggestion]),
+    [
+      ['docs/wrong.md', 8, 'highlighting'],
+      ['docs/wrong.md', 9, undefined],
+    ]
+  )
+  assert.match(
+    formatDocumentationCheck(report),
+    /\[warning: frontmatter\] "highlight" is not a field of RDX pages and has no effect\.\n {2}Did you mean "highlighting"\?/
+  )
+  // Editions keep the order they were published with.
+  const [{ pages }] = getDocsIndex({
+    docsDir: path.join(project.rootDir, 'v1'),
+  })
+  assert.equal(pages[0].position, 3)
+})
+
 test('links reach the steps of a list, but not the ones of a card', async (t) => {
   const steps = (option) =>
     `:::steps${option}\n\n### Verify\n\nOpen it.\n\n:::\n\n[Step](#verify)`
