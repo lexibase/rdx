@@ -2,6 +2,83 @@
 
 ## Unreleased
 
+## 8.0.0 — Prepared
+
+- Show blank lines in highlighted code blocks.
+
+  - Blank lines between code lines keep their full height instead of collapsing.
+  - The final newline of a block still adds no empty row.
+
+- Group the options of `rdx.config.ts` by subject.
+
+  - The groups are `site`, `navbar`, `homepage`, `docs`, `theme`, `seo`,
+    `analytics` and `plugins`. RDX 7 options stop with an error that names their new place.
+  - Search and the table of contents are on by default.
+  - `homepage: true` shows `components/home.tsx`. The built-in homepage was
+    removed.
+  - The languages plugin lists only the additional languages, by tag, and fills in
+    their names. Translation folders are always named after the tag.
+  - `versionsFile` and `versionsDir` were removed from the versioning plugin.
+  - `navbar.github` takes the repository address; without it there is no button.
+
+- Use your own React components in `.mdx` pages.
+
+  - Named exports of `components/mdx.tsx` are available in every page, without an
+    import or an option in `rdx.config.ts`.
+  - Props accept text, numbers, `true`, `false`, lists, and objects. Pages still do
+    not run JavaScript.
+  - `rdx check` and `rdx build` stop on unknown components and on code that RDX
+    used to remove from pages without a message.
+  - With the versioning plugin, each edition keeps its own copy of the components.
+
+- Report mistakes in the frontmatter of pages.
+
+  - `rdx check` and `rdx build` stop when a field has a value RDX cannot use, such as
+    `order: "2"` or `highlighting: importnt`. These values used to be ignored.
+  - Unknown fields show a warning, with a suggestion when the name is close.
+  - `link_position` was removed: rename it to `order`. Published editions keep
+    their order and are not checked.
+
+- Compile pages with `@mdx-js/mdx` instead of `next-mdx-remote`, which is no longer maintained. Pages render the same and still never run JavaScript. An error in a page now names the file and shows the line.
+
+- Draw diagrams with Mermaid 13.
+
+  - The first diagram of a page downloads over 90% less code and appears sooner.
+  - The hand-drawn style, `look: handDrawn`, keeps working.
+  - Sizes, spacing and line routes differ from Mermaid 12: review your diagrams.
+  - `rdx-ui` no longer installs `cose-base` and `layout-base`.
+
+- Require Node.js 24.11+ (24.x) or 26.13+ (26.x). Node.js 22 is no longer
+  supported.
+
+- Keep the navbar and the sidebar in place when readers change pages.
+
+  - In generated projects, following a link replaces only the document and its
+    table of contents. A long sidebar keeps its scroll position.
+  - A link cut by the edge of the sidebar moves just enough to be read in full.
+  - Each edition has its own route in `.rdx/`, prepared by the `rdx` command.
+
+- Limit `@lexibase/rdx/ui/` to a documented list of components.
+
+  - Buttons, cards, dialogs, tabs, the homepage and other general components keep
+    their paths until the next major.
+  - The navbar, sidebar, search and other parts of the site are internal and can no
+    longer be imported.
+
+- Show Steps as a numbered list with `:::steps{list}`.
+
+  - Every step stays visible, with its number in a circle and a line to the next.
+  - Step titles become page sections: they appear in the table of contents and in
+    search, and have their own links.
+  - `:::steps` keeps the interactive card.
+
+- Count visits to your documentation with the new `analytics` option.
+
+  - `analytics: 'vercel'` turns on Vercel Web Analytics, without installing a package.
+  - `analytics: { script, attributes }` adds the script tag of another service, such
+    as Umami or Cloudflare.
+  - Visits are counted only on the published site, never in `rdx dev`.
+
 ## 7.4.0 — Prepared
 
 - Update lucide-react, motion and postcss to their latest releases.

@@ -194,6 +194,7 @@ test('a real Changesets preview preserves files and preparation updates only the
     packages: { '@lexibase/rdx': '4.3.0', '@lexibase/create-rdx': '4.3.0' },
   })
   assert.match(await read('PUBLIC_API.md'), /# RDX public API — 4.3/)
+  assert.match(await read('PUBLIC_API.md'), /public API of RDX 4\.3\.\n/)
   assert.ok(calls.some((call) => call.includes('--offline')))
   const build = calls.find((call) => call.includes('turbo'))
   assert.ok(build?.includes('--ui=stream'))
@@ -388,6 +389,13 @@ test('changelog promotion preserves history and authored notes, and UI compatibi
   assert.match(result, /Authored summary/)
   assert.match(result, /## 4.2.0\n\nOld notes/)
   assert.doesNotMatch(result, /Fallback summary/)
+  assert.match(
+    promoteChangelog('## Unreleased\n\n## 4.2.0\n', '4.2.1', [
+      'Summary.\n\n- First\n- Second',
+      'Other.',
+    ]),
+    /\n- Summary\.\n\n  - First\n  - Second\n\n- Other\.\n/
+  )
   assert.throws(() => promoteChangelog(result, '4.2.1', ['Duplicate']))
   assertCompatibleUi('^3.4.0', '3.5.0')
   assert.throws(() => assertCompatibleUi('^3.4.0', '3.3.0'))

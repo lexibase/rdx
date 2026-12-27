@@ -1,0 +1,290 @@
+---
+title: Migrating from RDX 7 to 8
+navTitle: Migrating to v8
+description: Update Node.js, move rdx.config.ts to its new groups, create the homepage file, rename translation folders, and correct page fields and unused code when upgrading to RDX 8.
+order: 92 # 100 minus the major: newer migrations list first
+highlighting: new
+---
+
+RDX 8 groups the options of `rdx.config.ts` by subject and reports mistakes in
+pages that RDX 7 ignored. URLs do not change, and published editions keep
+working without edits.
+
+Follow the steps in order. A project without a homepage, other languages, or
+custom version folders only needs to update Node.js and RDX, move the options,
+and check its pages.
+
+## Update Node.js
+
+RDX 8 supports Node.js **24.11+ (24.x)** and **26.13+ (26.x)**. Node.js 22 is no
+longer supported. Check your version:
+
+```bash
+node --version
+```
+
+If it is older, install a supported version from
+[nodejs.org](https://nodejs.org/en/download). Then update `engines` in your
+`package.json`:
+
+```json title="package.json"
+{
+  "engines": {
+    "node": "^24.11.0 || ^26.13.0"
+  }
+}
+```
+
+Change the version in your CI and hosting settings too. Some hosts, such as
+Render, choose it from `engines`.
+
+## Update RDX
+
+Update the framework and every installed plugin, as described in
+[Updating RDX](./updating.mdx). RDX 8 needs the plugin versions released with it.
+
+## Move the options
+
+Run `rdx check`. It lists every option that has a new place in your file:
+
+```text title="Terminal"
+Invalid rdx.config.ts: RDX 8 reorganized these options:
+  lang -> site.lang
+  search -> docs.search
+  metadata.applicationName -> site.name
+```
+
+This is the same configuration in both versions:
+
+:::tabs
+
+### RDX 8
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  site: {
+    name: 'Atlas',
+    url: 'https://docs.example.com',
+    basePath: '/atlas',
+    description: 'Guides and reference for Atlas.',
+    lang: 'en',
+    since: 2024,
+  },
+  navbar: {
+    github: 'https://github.com/example/atlas',
+    themeToggle: true,
+  },
+  docs: {
+    editLink: 'https://github.com/example/atlas/edit/main',
+    code: { themes: { dark: 'catppuccin-mocha' } },
+  },
+  theme: 'dark',
+  seo: {
+    icons: { icon: '/icon.svg' },
+  },
+})
+```
+
+### RDX 7
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  description: 'Guides and reference for Atlas.',
+  lang: 'en',
+  basePath: '/atlas',
+  search: true,
+  TOC: true,
+  metadata: {
+    applicationName: 'Atlas',
+    metadataBase: 'https://docs.example.com',
+    since: 2024,
+    icons: { icon: '/icon.svg' },
+  },
+  navbar: {
+    actions: {
+      github: { visible: true, url: 'https://github.com/example/atlas' },
+      showToggleMode: true,
+    },
+  },
+  editPage: { baseUrl: 'https://github.com/example/atlas/edit/main' },
+  syntaxHighlighting: { themes: { dark: 'catppuccin-mocha' } },
+  theme: { defaultTheme: 'dark' },
+})
+```
+
+:::
+
+Every option and its new place:
+
+| RDX 7                                                                       | RDX 8                                            |
+| --------------------------------------------------------------------------- | ------------------------------------------------ |
+| `metadata.applicationName`                                                  | `site.name`                                      |
+| `metadata.metadataBase`                                                     | `site.url`                                       |
+| `metadata.since`                                                            | `site.since`                                     |
+| `description`, `lang`, `basePath`                                           | `site.description`, `site.lang`, `site.basePath` |
+| `metadata.authors`, `keywords`, `icons`, `manifest`, `openGraph`, `twitter` | The same names inside `seo`                      |
+| `navbar.actions.github`                                                     | `navbar.github`, with only the address           |
+| `navbar.actions.showToggleMode`                                             | `navbar.themeToggle`                             |
+| `search`                                                                    | `docs.search`                                    |
+| `TOC`                                                                       | `docs.toc`                                       |
+| `editPage.baseUrl`                                                          | `docs.editLink`                                  |
+| `syntaxHighlighting.themes`, `syntaxHighlighting.languages`                 | `docs.code.themes`, `docs.code.languages`        |
+| `theme.defaultTheme`                                                        | `theme`                                          |
+| `homepage.enabled`                                                          | `homepage: true` or `homepage: false`            |
+
+Check these details while you move them:
+
+- **Search and the table of contents are on by default.** If your site had them
+  off, set `docs: { search: false, toc: false }`.
+- **`site.url` holds only the address.** If `metadataBase` included a folder,
+  such as `https://example.com/atlas`, move the folder to `site.basePath`.
+- **The GitHub button appears when `navbar.github` is set.** Remove a `'#'`
+  placeholder, or an address that had `visible: false`.
+
+## Create the homepage file
+
+Skip this step if your site has no homepage.
+
+RDX 8 always reads the homepage from `components/home.tsx`, so
+`homepage.component` and `homepage.translations` are no longer needed. Export
+your component as default, remove its import from `rdx.config.ts`, and set
+`homepage: true`.
+
+RDX no longer includes a ready-made homepage. If you used the one configured
+with `homepage.title`, `description`, and `buttons`, create the file with your
+texts:
+
+```tsx title="components/home.tsx"
+import type { RdxHomepageProps } from '@lexibase/rdx'
+import { Home } from '@lexibase/rdx/ui/components/home'
+
+export default function MyHome({ docsHref }: RdxHomepageProps) {
+  return (
+    <Home
+      title="Atlas"
+      description="Guides, examples, and reference in one place."
+      buttons={[
+        { label: 'Get started', href: docsHref },
+        { label: 'GitHub', href: 'https://github.com/example/atlas' },
+      ]}
+    />
+  )
+}
+```
+
+The list of categories below the old homepage is not included. To add sections,
+or start from a template, see [Homepage](../04-features/homepage.mdx).
+
+## Rename the translation folders
+
+Skip this step if you do not use the languages plugin.
+
+List only the languages besides the primary one. Their names in the selector are
+filled in for you; use `{ code: 'pt-BR', label: 'Português' }` to keep a
+different one:
+
+```diff title="rdx.config.ts"
+ i18n({
+-  locales: [
+-    { code: 'en', label: 'English' },
+-    { code: 'pt-BR', label: 'Português (Brasil)', folder: 'ptbr' },
+-  ],
++  locales: ['pt-BR'],
+ })
+```
+
+The `folder` option was removed: each folder has the name of its language tag in
+lower case. If you used it, rename the whole folder, such as `locale/ptbr/` to
+`locale/pt-br/`:
+
+```powershell
+git mv locale/ptbr locale/pt-br
+```
+
+Published editions inside the folder move with it and keep opening. Do not edit
+the `.rdx-locales.json` files. URLs do not change, because they already used
+`/pt-br/`. Update `contributionUrl` if it points to the renamed folder.
+
+## Restore the version folders
+
+Skip this step if you never set `versionsFile` or `versionsDir`.
+
+Both options were removed from the versioning plugin. Move the editions to
+`versioned_docs/` and the list of versions to `versions.json`, at the project
+root, then remove the options. `live: false` works as before.
+
+## Correct the page fields
+
+`rdx check` and `rdx build` now stop at a frontmatter value that RDX used to
+ignore, and show the line:
+
+- Write `order` as a number, without quotes: `order: 2`.
+- Use only `important` or `new` in `highlighting`.
+- Put quotes around a `title`, `navTitle`, or `description` that is only a number
+  or a date: `title: '2026'`.
+- Rename `link_position` to `order` and keep the number. If the page already has
+  `order`, delete `link_position`.
+
+A corrected value starts to work, so review the sidebar. Fields that RDX does not
+know show a warning, and you can keep them if another tool uses them. Published
+editions are not checked and keep their order.
+
+## Remove unused code from pages
+
+RDX never ran JavaScript written in `.mdx` pages: it removed `import`, `export`,
+and expressions such as `{1 + 1}` without a message. `rdx check` and `rdx build`
+now stop and show the line. Delete the code or write its result as text.
+Comments such as `{/* note */}` can stay, and published editions only show a
+warning.
+
+Simple values in props, such as `<img width={400} />`, were removed too and now
+work. Review pages that contain them.
+
+To use your own components in a page, see
+[Custom components](../04-features/custom-components.mdx).
+
+## Check your component imports
+
+Skip this step if you have no homepage or custom React components.
+
+Only the components in [React components](../04-features/react-components.mdx)
+can be imported from `@lexibase/rdx/ui/`. If `rdx build` reports that it cannot
+resolve another path, such as `@lexibase/rdx/ui/components/navbar`:
+
+- Replace `mdx-code-block` with `code-block`, and `copy-code-button` with the
+  `CodeBlockCopyButton` of `code-block`.
+- Copy any other component into your project, or write your own.
+
+Import from `@lexibase/rdx/ui/` instead of `@lexibase/rdx-ui`, which is internal
+and can change in any release.
+
+## Review your diagrams
+
+Skip this step if your pages have no Mermaid diagrams.
+
+RDX 8 uses Mermaid 13. Definitions written for RDX 7 keep working, but the
+drawings change: sizes, spacing, and line routes are different, and mind maps
+grow to the sides instead of in every direction. Open the pages with diagrams
+and check that their labels still fit. Published editions change too, because
+diagrams are drawn in the reader's browser.
+
+See [Mermaid's migration guide](https://mermaid.js.org/config/migration.html) if
+a definition sets options in `%%{init}%%` or `config`.
+
+## Update your own plugins
+
+Skip this step if you did not write an RDX plugin.
+
+`context.config` has the same groups as `rdx.config.ts`: read
+`context.config.site.lang` instead of `context.config.lang`. The type
+`RdxRuntimeConfig` was removed; use `RDXConfig`.
+
+## Check and deploy
+
+Run `rdx check` again until it reports no errors. Then build, review the
+homepage, a translated page and an older edition, and redeploy as described in
+[Validate and deploy](./updating.mdx#validate-and-deploy).

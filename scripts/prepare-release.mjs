@@ -75,7 +75,10 @@ export function promoteChangelog(source, version, summaries) {
   assert.ok(match, 'CHANGELOG.md must contain an Unreleased section')
   const notes =
     match[1].trim() ||
-    [...new Set(summaries)].map((text) => `- ${text}`).join('\n\n')
+    [...new Set(summaries)]
+      // Indented lines keep a summary's own list inside its entry.
+      .map((text) => `- ${text.trim().replace(/\n(?=[^\n])/g, '\n  ')}`)
+      .join('\n\n')
   assert.ok(notes, 'Write a release summary before preparation')
   return source.replace(
     match[0],
@@ -275,7 +278,10 @@ export async function prepareRelease(
       apiPath,
       api
         .replace(/^# RDX public API — [\d.]+/m, `# RDX public API — ${edition}`)
-        .replace(/public API of RDX [\d.]+/, `public API of RDX ${edition}`)
+        .replace(
+          /public API of RDX \d+(?:\.\d+)*/,
+          `public API of RDX ${edition}`
+        )
         .replace(
           /<!-- rdx:packages:start -->[\s\S]*?<!-- rdx:packages:end -->/,
           `<!-- rdx:packages:start -->\n\n| Package | Version |\n| --- | --- |\n${allPackages}\n\n<!-- rdx:packages:end -->`

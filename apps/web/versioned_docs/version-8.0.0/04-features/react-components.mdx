@@ -1,0 +1,81 @@
+---
+title: React components
+description: Reuse the RDX buttons, cards, and dialogs in your homepage and custom components.
+order: 9
+related:
+  - ./homepage.mdx
+  - ./custom-components.mdx
+---
+
+RDX shares the [shadcn/ui](https://ui.shadcn.com) components it is built with.
+Import them in your [homepage](./homepage.mdx) or in your
+[custom components](./custom-components.mdx) to keep the look of the site:
+
+```tsx title="components/plan.tsx"
+import { Button } from '@lexibase/rdx/ui/components/button'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@lexibase/rdx/ui/components/card'
+
+export function Plan({ name, href }: { name: string; href: string }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{name}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Button href={href}>Choose this plan</Button>
+      </CardContent>
+    </Card>
+  )
+}
+```
+
+To write notes, tabs, or steps in a page, use the
+[Markdown components](../03-writing-documentation/mdx-components.mdx) instead.
+They need no import.
+
+## Available components
+
+Add the name to `@lexibase/rdx/ui/components/`. Each link opens the shadcn/ui
+page with the component's parts and options.
+
+| Name                                                                        | Use it for                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------ |
+| [`accordion`](https://ui.shadcn.com/docs/components/base/accordion)         | Content that opens and closes                    |
+| [`badge`](https://ui.shadcn.com/docs/components/base/badge)                 | Short labels, such as "New"                      |
+| [`button`](https://ui.shadcn.com/docs/components/base/button)               | Actions, and links when you pass `href`          |
+| [`button-group`](https://ui.shadcn.com/docs/components/base/button-group)   | Buttons joined side by side                      |
+| `callout`                                                                   | Notes and warnings                               |
+| [`card`](https://ui.shadcn.com/docs/components/base/card)                   | Content in a box                                 |
+| [`code-block`](https://ui.shadcn.com/docs/components/base/code-block)       | Highlighted code with a copy button              |
+| [`dialog`](https://ui.shadcn.com/docs/components/base/dialog)               | A window over the page                           |
+| [`dropdown-menu`](https://ui.shadcn.com/docs/components/base/dropdown-menu) | A menu that opens from a button                  |
+| `github-icon`                                                               | The GitHub mark                                  |
+| `home`                                                                      | The [homepage](./homepage.mdx) hero and sections |
+| [`kbd`](https://ui.shadcn.com/docs/components/base/kbd)                     | Keyboard keys                                    |
+| [`popover`](https://ui.shadcn.com/docs/components/base/popover)             | Extra content beside a button                    |
+| [`separator`](https://ui.shadcn.com/docs/components/base/separator)         | A line between sections                          |
+| [`sheet`](https://ui.shadcn.com/docs/components/base/sheet)                 | A panel that slides from the edge                |
+| `steps`                                                                     | Steps with one panel at a time                   |
+| `steps-list`                                                                | A numbered list of steps                         |
+| [`table`](https://ui.shadcn.com/docs/components/base/table)                 | Rows and columns                                 |
+| [`tabs`](https://ui.shadcn.com/docs/components/base/tabs)                   | Views the reader switches between                |
+| [`tooltip`](https://ui.shadcn.com/docs/components/base/tooltip)             | A hint shown on hover or focus                   |
+
+Two helpers are also available:
+
+| Import                                                                     | Use it for                                                       |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `import { cn } from '@lexibase/rdx/ui/lib/utils'`                          | Join Tailwind CSS classes, letting the last one win              |
+| `import { useLanguage } from '@lexibase/rdx/ui/providers/locale-provider'` | Read the active language, such as `pt-BR`, in a client component |
+
+These names stay the same until the next major version of RDX. The navbar, the
+sidebar, search, and the other parts of the site are internal and cannot be
+imported. Do not import from `@lexibase/rdx-ui`: it can change in any release.
+
+If you need a component that is not listed, add it to your project from
+[shadcn/ui](https://ui.shadcn.com/docs/components) or write your own.
