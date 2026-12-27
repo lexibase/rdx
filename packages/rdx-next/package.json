@@ -62,7 +62,7 @@
     "jiti": "^2.6.1",
     "prompts": "^2.4.2",
     "remark-gfm": "^4",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "peerDependencies": {
     "@lexibase/rdx-ui": "^5.0.0",
