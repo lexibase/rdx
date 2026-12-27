@@ -1,6 +1,6 @@
-# RDX public API — 7.4
+# RDX public API — 8.0
 
-This document describes the public API of RDX 7.4 See the release instructions
+This document describes the public API of RDX 8.0. See the release instructions
 in [PUBLISHING.md](./PUBLISHING.md).
 
 RDX 3.0 installs the complete shadcn Code Block and Dialog compositions. Markdown
@@ -33,21 +33,17 @@ framework selects the tested runtime and UI packages. Current package versions:
 
 | Package                  | Version |
 | ------------------------ | ------- |
-| @lexibase/rdx-types      | 2.10.0  |
-| @lexibase/rdx-core       | 4.1.0   |
-| @lexibase/rdx-ui         | 4.4.0   |
-| @lexibase/rdx-versioning | 1.5.0   |
-| @lexibase/rdx-i18n       | 1.0.17  |
-| @lexibase/rdx-changelog  | 0.1.9   |
-| @lexibase/rdx-next       | 7.4.0   |
-| @lexibase/rdx            | 7.4.0   |
-| @lexibase/create-rdx     | 7.4.0   |
+| @lexibase/rdx-types      | 3.0.0   |
+| @lexibase/rdx-core       | 5.0.0   |
+| @lexibase/rdx-ui         | 5.0.0   |
+| @lexibase/rdx-versioning | 2.0.0   |
+| @lexibase/rdx-i18n       | 2.0.0   |
+| @lexibase/rdx-changelog  | 0.2.0   |
+| @lexibase/rdx-next       | 8.0.0   |
+| @lexibase/rdx            | 8.0.0   |
+| @lexibase/create-rdx     | 8.0.0   |
 
 <!-- rdx:packages:end -->
-
-RDX 2.0 removes the published `ButtonLink` module. Use `Button` with `href`
-from `@lexibase/rdx/ui/components/button`. See the
-[upgrade guide](apps/web/docs/05-guides/updating.mdx#upgrade-from-rdx-1x-to-2x).
 
 ## Configuração e autoria
 
@@ -63,15 +59,16 @@ Chaves desconhecidas e tipos inválidos são erros, não opções ignoradas.
 
 Live documentation lives in the project's `docs/` folder.
 
-| Grupo      | Contrato e padrão                                                                                                           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `site`     | `name` é a única opção obrigatória; `url` (sem caminho), `basePath`, `description` (`''`), `lang` (`'en'`) e `since`        |
-| `navbar`   | `title`, `logo` (componente React ou imagem em `public/`), `github` (URL; omitir esconde o botão) e `themeToggle` (`false`) |
-| `homepage` | Boolean, padrão `false`; `true` carrega o export default de `components/home.tsx`                                           |
-| `docs`     | `search` e `toc`, ambos `true` por padrão; `editLink`; `code.themes` e `code.languages`                                     |
-| `theme`    | `'system'`, `'light'` ou `'dark'`; padrão `'system'`                                                                        |
-| `seo`      | `authors`, `keywords`, `icons`, `manifest`, `openGraph` e `twitter`, todos opcionais                                        |
-| `plugins`  | Array de objetos de plugins; padrão vazio; instalar um pacote não o ativa                                                   |
+| Grupo       | Contrato e padrão                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `site`      | `name` é a única opção obrigatória; `url` (sem caminho), `basePath`, `description` (`''`), `lang` (`'en'`) e `since`        |
+| `navbar`    | `title`, `logo` (componente React ou imagem em `public/`), `github` (URL; omitir esconde o botão) e `themeToggle` (`false`) |
+| `homepage`  | Boolean, padrão `false`; `true` carrega o export default de `components/home.tsx`                                           |
+| `docs`      | `search` e `toc`, ambos `true` por padrão; `editLink`; `code.themes` e `code.languages`                                     |
+| `theme`     | `'system'`, `'light'` ou `'dark'`; padrão `'system'`                                                                        |
+| `seo`       | `authors`, `keywords`, `icons`, `manifest`, `openGraph` e `twitter`, todos opcionais                                        |
+| `analytics` | `'vercel'` ou `{ script, attributes }`; sem a opção, nenhum script é adicionado                                             |
+| `plugins`   | Array de objetos de plugins; padrão vazio; instalar um pacote não o ativa                                                   |
 
 As opções da RDX 7 são erros que informam o novo lugar de cada uma. Plugins leem
 os mesmos grupos em `context.config`, por exemplo `context.config.site.lang`.
@@ -85,13 +82,18 @@ Current/Canary is indexed only without a published source. Archived editions,
 redirect aliases and internal search are excluded. The runtime exports
 `getRdxSitemap`, `getRdxRobots` and `getSourceRobots` for host integration.
 
+Os exports nomeados de `components/mdx.tsx` ficam disponíveis nas páginas `.mdx`,
+sem import e somente com props literais. `rdx version` guarda uma cópia deles em
+`_components/` da edição. Ver
+[Custom components](./apps/web/docs/04-features/custom-components.mdx).
+
 Pastas do primeiro nível formam categorias. Slugs preservam o caminho completo
 do arquivo MDX, sem a extensão. Os detalhes de frontmatter, componentes e links
 estão em [Writing pages](./apps/web/docs/03-writing-documentation/create-docs.mdx) e [Markdown](./apps/web/docs/03-writing-documentation/mdx-components.mdx).
 
 ## Comandos
 
-- `create-rdx [nome] [--lang <tag>] [--skip-install] [--no-agents-md] [--no-git]`:
+- `create-rdx [nome] [--lang <tag>] [--hosting <host>] [--skip-install] [--no-agents-md] [--no-git]`:
   cria uma nova pasta, com repositório Git e commit inicial; sem nome, pergunta.
   `--help`/`-h` e `--version`/`-v` são flags do **gerador**.
 - `rdx dev`, `rdx build`, `rdx start`: preparam o runtime e executam o Next.js;

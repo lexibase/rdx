@@ -1,9 +1,14 @@
 {
-  "version": "7.4.0",
+  "version": "8.0.0",
   "packages": {
-    "@lexibase/rdx-ui": "4.4.0",
-    "@lexibase/rdx-next": "7.4.0",
-    "@lexibase/rdx": "7.4.0",
-    "@lexibase/create-rdx": "7.4.0"
+    "@lexibase/rdx-types": "3.0.0",
+    "@lexibase/rdx-core": "5.0.0",
+    "@lexibase/rdx-ui": "5.0.0",
+    "@lexibase/rdx-versioning": "2.0.0",
+    "@lexibase/rdx-i18n": "2.0.0",
+    "@lexibase/rdx-changelog": "0.2.0",
+    "@lexibase/rdx-next": "8.0.0",
+    "@lexibase/rdx": "8.0.0",
+    "@lexibase/create-rdx": "8.0.0"
   }
 }

@@ -1,0 +1,143 @@
+---
+title: Homepage
+description: Show a landing page at the root of your site, from a template or your own component.
+order: 1
+prerequisites:
+  - ../02-getting-started/config.mdx
+---
+
+## How the homepage works
+
+By default, `/` redirects to `/docs`. To show a landing page there instead:
+
+1. Create `components/home.tsx` at the root of your project, with a component as
+   its default export. [Start from a template](#start-from-a-template) or
+   [write your own](#build-your-own-homepage).
+2. Set `homepage: true` in `rdx.config.ts`:
+
+```ts title="rdx.config.ts"
+import { defineConfig } from '@lexibase/rdx'
+
+export default defineConfig({
+  site: { name: 'My project' },
+  homepage: true,
+})
+```
+
+RDX finds the file by its name, so there is nothing to import. The navbar stays
+shared with the documentation, and `components/home.tsx` defines everything
+below it.
+
+If `homepage` is `true` and the file does not exist, `rdx check` and `rdx build`
+stop with an error. `rdx dev` shows a warning and keeps redirecting `/` to the
+documentation until you create it.
+
+## Start from a template
+
+Open **Templates** in the RDX site navbar. The **Video first** template pairs a
+wide video with a feature grid, a three-step setup guide, requirements, and a
+closing call to action.
+
+1. Select **Preview** and scroll through the landing page.
+2. Select **Copy code** and paste the full component into `components/home.tsx`
+   at the root of your project.
+3. Edit the content and links, then set `homepage: true` in `rdx.config.ts`.
+
+For **Video first**, put your video in `public/videos/` and update the video path
+in the component. If you use a poster image, add it to `public/` and update the
+poster path as well.
+
+Template accents follow the project's [highlight color](./appearance.mdx).
+The template already marks its text for translation and uses the documentation
+link for the active language. When you add languages, run `rdx i18n sync` to
+generate their `home.json` catalogs. See [Localize your homepage](./languages.mdx#localize-your-homepage).
+
+## Build your own homepage
+
+Create `components/home.tsx` inside your project-root `components/` folder. Use
+`<Home>` for the standard hero and add your own content in `<HomeSection>` tags.
+Each section fills at least the visible area below the navbar and grows to fit
+longer content.
+
+```tsx title="components/home.tsx"
+import type { RdxHomepageProps } from '@lexibase/rdx'
+import { Button } from '@lexibase/rdx/ui/components/button'
+import { Home, HomeSection } from '@lexibase/rdx/ui/components/home'
+
+export default function MyHome({ docsHref }: RdxHomepageProps) {
+  return (
+    <Home
+      title="My project"
+      description="Everything you need to get started."
+      buttons={[{ label: 'Read the docs', href: docsHref }]}
+      previewTitle="Get started"
+      previewDescription="Set up your project and build your first example."
+    >
+      <HomeSection
+        aria-labelledby="quickstart"
+        className="border-t bg-muted/20"
+      >
+        <div className="mx-auto max-w-xl space-y-4">
+          <h2 id="quickstart" className="text-3xl font-semibold">
+            Try it yourself
+          </h2>
+          <p>Follow the setup guide and build your first example.</p>
+          <Button href={docsHref} variant="outline">
+            Open the guide
+          </Button>
+        </div>
+      </HomeSection>
+    </Home>
+  )
+}
+```
+
+[React components](./react-components.mdx) lists everything you can import from
+`@lexibase/rdx/ui/`.
+
+Add, remove, or reorder `<HomeSection>` tags to shape your landing page. Each
+section can contain headings, images, buttons, or other React components.
+Pass `preview` to `<Home>` to replace the decorative hero preview. To compose
+every section yourself, use `<HomeSections>` as the outer wrapper.
+
+### Style your homepage
+
+Use Tailwind CSS classes in `components/home.tsx`, as in the example above. For
+styles that need plain CSS, such as an animation, define a class in
+[rdx.css](./appearance.mdx) and use it in your component:
+
+```css title="rdx.css"
+.hero-glow {
+  animation: hero-glow 4s ease-in-out infinite alternate;
+}
+
+@keyframes hero-glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+```
+
+```tsx title="components/home.tsx"
+<h2 id="quickstart" className="hero-glow text-3xl font-semibold">
+  Try it yourself
+</h2>
+```
+
+## Use the page details in your component
+
+RDX passes these props to the default export of `components/home.tsx`:
+
+| Prop       | Value                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| `docsHref` | Documentation address in the active language. Prefer it to a fixed `/docs`.                       |
+| `lang`     | Active language tag, such as `en` or `pt-BR`                                                      |
+| `basePath` | [Folder that serves the site](../05-guides/deployment.mdx#deploy-under-a-subpath), when it is set |
+| `t`        | Function that [translates a phrase](./languages.mdx#localize-your-homepage)                       |
+
+A component that starts with `'use client'` receives every prop except `t`,
+which only works on the server. Keep `components/home.tsx` as a server component
+and move the interactive parts to their own files.
